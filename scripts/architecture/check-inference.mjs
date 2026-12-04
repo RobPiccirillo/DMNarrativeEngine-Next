@@ -71,7 +71,10 @@ if (process.argv.includes('--capture-sites')) {
         + inventory.providerSites.map(s => `| ${s.id} | ${s.kind} | ${s.observation} | ${s.operations.join(', ')} | ${s.note} |`).join('\n') + '\n\n'
         + inventory.providerBoundaries.map(s => `- ${s.boundary}: ${s.note}`).join('\n') + '\n';
     const markdownPath = path.join(root, 'docs/architecture/inference-inventory.md');
-    if (process.argv.includes('--write-doc')) fs.writeFileSync(markdownPath, markdown);
-    else if (!fs.existsSync(markdownPath) || fs.readFileSync(markdownPath, 'utf8') !== markdown) throw new Error('Inference inventory Markdown is stale; run with --write-doc');
+    if (process.argv.includes('--write-doc')) {
+        const existing = fs.existsSync(markdownPath) ? fs.readFileSync(markdownPath, 'utf8') : '';
+        fs.writeFileSync(markdownPath, existing.includes('\r\n') ? markdown.replace(/\n/g, '\r\n') : markdown);
+    }
+    else if (!fs.existsSync(markdownPath) || fs.readFileSync(markdownPath, 'utf8').replace(/\r\n/g, '\n') !== markdown) throw new Error('Inference inventory Markdown is stale; run with --write-doc');
     console.log(`Inference gate PASS: ${operations.size} families; ${current.length} frontend sites; ${providerSites.length} server/provider sites. Dynamic/aliased/extension bypasses remain unverified.`);
 }

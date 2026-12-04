@@ -37,6 +37,9 @@ const msg = (id: string, role: ChatMessage['role'] = 'assistant', extra: Partial
 
 describe('Phase 3.2 — store-driven emit sites', () => {
     beforeEach(() => {
+        // Event ordering is under test; delayed browser persistence belongs to
+        // its own fixtures and must not escape into another event test.
+        vi.useFakeTimers();
         vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({}) })));
         modEventBus.reset();
         eventFaultStore.clear();
@@ -44,6 +47,8 @@ describe('Phase 3.2 — store-driven emit sites', () => {
     });
 
     afterEach(() => {
+        vi.clearAllTimers();
+        vi.useRealTimers();
         vi.unstubAllGlobals();
         modEventBus.reset();
         eventFaultStore.clear();

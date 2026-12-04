@@ -31,6 +31,14 @@ describe('focused writer boundary gate', () => {
         const scan = scanSource('src/store/example.ts', 'export function updateThing() { set({}); set({}); }');
         expect(checkWriterBoundaries(fixture(), [scan]).join('\n')).toContain('expected 1, found 2');
     });
+    it.each(['INSERT INTO rows VALUES (?) RETURNING id','UPDATE rows SET value=? RETURNING id','DELETE FROM rows WHERE id=? RETURNING id','REPLACE INTO rows VALUES (?) RETURNING id'])('classifies prepared SQL writes executed through getters: %s', sql => {
+        const scan=scanSource('server/newWriter.js',`export function write() { db.prepare(${JSON.stringify(sql)}).get(value); }`);
+        expect(scan.writers).toHaveLength(1);
+        expect(checkWriterBoundaries({ writers:[] },[scan]).join('\n')).toContain('unclassified writer');
+    });
+    it('keeps prepared SQL reads outside the writer scoreboard',()=>{
+        expect(scanSource('server/read.js',"function read() { return db.prepare('SELECT id FROM rows WHERE id=?').get(id); }").writers).toEqual([]);
+    });
 
     it('rejects stale source/symbol references', () => {
         expect(checkWriterBoundaries(fixture(), [scanSource('src/store/example.ts', 'export function renamed() {}')]).join('\n')).toContain('missing source symbol');

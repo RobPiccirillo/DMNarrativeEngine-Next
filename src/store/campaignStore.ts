@@ -3,7 +3,8 @@ import type { ArchiveChapter, Campaign, LoreChunk, GameContext, ChatMessage, Con
 import { affinityToPcRelation } from '../services/npc/agency/agencyBands';
 
 import { API_BASE as API } from '../lib/apiBase';
-import { putCampaignState, readStateSaveToken } from './campaignStateTransport';
+import { putCampaignState, readStateSaveToken, captureStateSaveToken,rememberStateSaveToken } from './campaignStateTransport';
+import { prepareCampaignLifecycleFreeze,forgetCampaignSession } from './campaignSession';
 
 export type CampaignState = {
     context: GameContext;
@@ -33,12 +34,88 @@ export async function saveCampaign(campaign: Campaign): Promise<void> {
     await campaignResourceRequest(campaign.id, `${API}/campaigns/${campaign.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(campaign),
+        body: JSON.stringify({ ...campaign,canonicalStorage:undefined }),
     });
 }
 
-export async function deleteCampaign(id: string): Promise<void> {
-    await campaignResourceRequest(id, `${API}/campaigns/${id}`, { method: 'DELETE' });
+export async function createCampaign(campaign: Campaign, requestId: string): Promise<{ canonical: boolean }> {
+    const capabilities = await fetch(`${API}/authority/capabilities`);
+    if (!capabilities.ok) throw new Error('campaign-creation-capabilities-unavailable');
+    const supported = await capabilities.json();
+    if (typeof supported.newEmptyInitialization !== 'boolean') throw new Error('invalid-campaign-creation-capabilities');
+    if (supported.newEmptyInitialization) {
+        const response = await fetch(`${API}/campaigns/${campaign.id}/authority/new-empty`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestId, name: campaign.name }),
+        });
+        if (!response.ok) { const result = await response.json().catch(() => ({})); throw new Error(result.code ?? 'canonical-campaign-creation-failed'); }
+        const result = await response.json();
+        if (result.stage !== 'ready' || result.authority?.selection !== 'sqlite') throw new Error('canonical-campaign-creation-not-ready');
+        // Capture current SQL storage before any defaults, roster or card
+        // initialization can write adopted fields through first-party adapters.
+        if (!await loadCampaignState(campaign.id) || captureStateSaveToken(campaign.id)?.format !== 'canonical-state-save-token-v1') throw new Error('canonical-campaign-storage-scope-unavailable');
+    }
+    await saveCampaign(campaign);
+    return { canonical: supported.newEmptyInitialization };
+}
+
+type DeletionStorage=NonNullable<Campaign['canonicalStorage']>;
+const storageFields=['campaignId','adoptionDigest','incarnation','generation','nonce'] as const;
+const sameDeletionStorage=(value:unknown,expected:DeletionStorage):boolean=>!!value && typeof value==='object' && storageFields.every(key=>(value as Record<string,unknown>)[key]===expected[key]);
+interface DeletionStatus { requestId:string;stage:string;storage:DeletionStorage;freezeToken?:string }
+interface DeletionRequest { requestId:string;storage:DeletionStorage;freezeToken?:string;sessionId?:string;initialToken:ReturnType<typeof captureStateSaveToken>;complete?:boolean;work?:Promise<void> }
+// Retry identity is operational transport state, scoped to the displayed
+// incarnation/currentness. It never supplies fictional state or authority.
+const deletionRequests=new Map<string,DeletionRequest>();
+async function deletionRequest<T>(id:string,action:string,body?:object):Promise<T> {
+    const url=`${API}/campaigns/${id}/authority/${action}`;
+    const response=body?await fetch(url,{ method:'POST',headers:{ 'Content-Type':'application/json' },body:JSON.stringify(body) }):await fetch(url);
+    const value=await response.json(); if(!response.ok) throw new Error(value.code ?? 'campaign-deletion-failed'); return value as T;
+}
+export async function deleteCampaign(id: string,expectedStorage?:Campaign['canonicalStorage']): Promise<void> {
+    if(!expectedStorage) {
+        const response=await campaignResourceRequest(id, `${API}/campaigns/${id}`, { method: 'DELETE' });
+        if(!response.ok) { const value=await response.json().catch(()=>({})); throw new Error(value.code ?? 'campaign-deletion-failed'); }
+        return;
+    }
+    if(storageFields.some(key=>typeof expectedStorage[key]!=='string' || !expectedStorage[key])) throw new Error('campaign-deletion-storage-required');
+    const storage=Object.freeze(Object.fromEntries(storageFields.map(key=>[key,expectedStorage[key]]))) as DeletionStorage,key=JSON.stringify([id,...storageFields.map(field=>storage[field])]);
+    let pending=deletionRequests.get(key);
+    if(!pending) { pending={ requestId:crypto.randomUUID(),storage,initialToken:captureStateSaveToken(id) }; deletionRequests.set(key,pending); }
+    if(pending.complete) return;
+    if(pending.work) return pending.work;
+    const command=pending;
+    const complete=()=>{
+        command.complete=true; forgetCampaignSession(id,command.sessionId);
+        const current=captureStateSaveToken(id),original=command.initialToken;
+        if(current?.format==='canonical-state-save-token-v1' && current.campaignId===storage.campaignId && current.storage.incarnation===storage.incarnation && current.storage.generation===storage.generation && current.storage.nonce===storage.nonce || current?.format==='legacy-state-save-token-v1' && original?.format==='legacy-state-save-token-v1' && current.campaignInstance===original.campaignInstance && current.storageToken===original.storageToken) rememberStateSaveToken(id,null);
+    };
+    command.work=(async()=>{
+        let existing:DeletionStatus|undefined;
+        try { existing=await deletionRequest<DeletionStatus>(id,'delete/status?requestId='+command.requestId); }
+        catch(error) { if(!(error instanceof Error) || error.message!=='unknown-delete-operation') throw error; }
+        if(existing && (existing.requestId!==command.requestId || !sameDeletionStorage(existing.storage,storage))) throw new Error('campaign-deletion-storage-changed');
+        if(existing?.stage==='deleted') { complete(); return; }
+        const capability=await fetch(`${API}/authority/capabilities`);
+        if(!capability.ok || (await capability.json()).campaignDeletion!==true) throw new Error('campaign-deletion-disabled');
+        if(!existing) {
+            const status=await deletionRequest<{ adopted:boolean;storage?:DeletionStorage;stage:string }>(id,'status');
+            if(status.adopted!==true || !sameDeletionStorage(status.storage,storage)) throw new Error('campaign-deletion-storage-changed');
+            if(status.stage==='shadow') throw new Error('campaign-deletion-requires-shadow-abort');
+        }
+        if(existing?.stage==='release-freeze' && existing.freezeToken) {
+            const fence=await deletionRequest<{ phase:string;releasedToken?:string }>(id,'freeze');
+            if(fence.phase==='open' && fence.releasedToken===existing.freezeToken) {
+                const completed=await deletionRequest<DeletionStatus>(id,'delete/resume',{ requestId:command.requestId,freezeToken:existing.freezeToken,storage });
+                if(completed.requestId!==command.requestId || completed.stage!=='deleted' || !sameDeletionStorage(completed.storage,storage)) throw new Error('campaign-deletion-not-complete');
+                complete(); return;
+            }
+        }
+        const frozen=await prepareCampaignLifecycleFreeze(id,existing?.freezeToken ?? command.freezeToken); command.freezeToken=frozen.token; command.sessionId=frozen.sessionId;
+        const result=await deletionRequest<DeletionStatus>(id,existing?'delete/resume':'delete',{ requestId:command.requestId,freezeToken:frozen.token,storage });
+        if(result.requestId!==command.requestId || result.stage!=='deleted' || !sameDeletionStorage(result.storage,storage)) throw new Error('campaign-deletion-not-complete');
+        complete();
+    })().finally(()=>{ command.work=undefined; });
+    return command.work;
 }
 
 export async function exportCampaign(id: string): Promise<void> {
@@ -90,6 +167,10 @@ export async function loadCampaignState(campaignId: string): Promise<CampaignSta
     if (!res.ok) return null;
     readStateSaveToken(campaignId, res);
     const record = await res.json();
+    const token = captureStateSaveToken(campaignId);
+    if ((token?.format === 'canonical-state-save-token-v1' || token?.storageToken?.startsWith('adopted-legacy-storage-v1:')) && record.playerCreationTemplate && !record.context?.playerCharacter) {
+        record.context = { ...record.context, characterProfileData: { ...record.context?.characterProfileData, hp: record.playerCreationTemplate.hp } };
+    }
     // pinnedExcerpts must be read back here. Every save path sends the field
     // explicitly, so the server's omitted-field preserve-guard never fires for
     // them — dropping the field on load means the next save writes [] over the
@@ -228,9 +309,74 @@ export async function listBackups(campaignId: string): Promise<BackupMeta[]> {
     return [];
 }
 
-export async function restoreBackup(campaignId: string, timestamp: number): Promise<boolean> {
-    const res = await campaignResourceRequest(campaignId, `${API}/campaigns/${campaignId}/backups/${timestamp}/restore`, { method: 'POST' });
-    return res.ok;
+interface RestoreStatus { requestId:string;timestamp:string;stage:string;storage:DeletionStorage;nextStorage:DeletionStorage;freezeToken:string }
+interface RestoreRequest { requestId:string;storage:DeletionStorage;freezeToken?:string;work?:Promise<boolean> }
+const restoreRequests=new Map<string,RestoreRequest>();
+async function restoreRequest<T>(id:string,action:string,body?:object):Promise<T> {
+    const response=body?await fetch(`${API}/campaigns/${id}/${action}`,{ method:'POST',headers:{ 'Content-Type':'application/json' },body:JSON.stringify(body) }):await fetch(`${API}/campaigns/${id}/${action}`);
+    const value=await response.json(); if(!response.ok) throw new Error(value.code ?? 'campaign-restoration-failed'); return value as T;
+}
+export async function restoreBackup(campaignId: string, timestamp: number,expectedStorage?:Campaign['canonicalStorage']): Promise<boolean> {
+    const captured=captureStateSaveToken(campaignId);
+    if(!expectedStorage && captured?.format==='canonical-state-save-token-v1') {
+        const current=await getCampaign(campaignId); expectedStorage=current?.canonicalStorage;
+        if(!expectedStorage || expectedStorage.campaignId!==captured.campaignId || (['incarnation','generation','nonce'] as const).some(key=>expectedStorage![key]!==captured.storage[key])) throw new Error('restore-storage-currentness-conflict');
+    }
+    if(!expectedStorage) {
+        if(captured?.storageToken?.startsWith('adopted-legacy-storage-v1:')) throw new Error('restore-requires-ready-sql-owner');
+        const res=await campaignResourceRequest(campaignId,`${API}/campaigns/${campaignId}/backups/${timestamp}/restore`,{ method:'POST' }); return res.ok;
+    }
+    if(!Number.isSafeInteger(timestamp) || timestamp<0 || storageFields.some(key=>typeof expectedStorage![key]!=='string' || !expectedStorage![key])) throw new Error('invalid-generation-restore-request');
+    const storage=Object.freeze(Object.fromEntries(storageFields.map(key=>[key,expectedStorage![key]]))) as DeletionStorage;
+    const key=JSON.stringify([campaignId,timestamp,...storageFields.map(field=>storage[field])]);
+    let pending=restoreRequests.get(key);
+    if(!pending) { pending={ requestId:crypto.randomUUID(),storage }; restoreRequests.set(key,pending); }
+    if(pending.work) return pending.work;
+    const command=pending;
+    command.work=(async()=>{
+        let existing:RestoreStatus|undefined;
+        try { existing=await restoreRequest<RestoreStatus>(campaignId,'authority/restore/status?requestId='+command.requestId); }
+        catch(error) { if(!(error instanceof Error) || error.message!=='unknown-restore-operation') throw error; }
+        const verify=(result:RestoreStatus)=>{
+            if(result.requestId!==command.requestId || String(result.timestamp)!==String(timestamp) || !sameDeletionStorage(result.storage,storage)) throw new Error('restore-operation-identity-conflict');
+        };
+        if(existing) verify(existing);
+        if(!existing) {
+            const status=await restoreRequest<{ selection:string;gate:string;storage:DeletionStorage }>(campaignId,'authority/status');
+            if(status.selection!=='sqlite' || status.gate!=='ready' || !sameDeletionStorage(status.storage,storage)) throw new Error('restore-storage-currentness-conflict');
+        }
+        let result=existing;
+        if(existing?.stage!=='ready') {
+            let released=false;
+            if(existing?.stage==='release-freeze') {
+                const fence=await restoreRequest<{ phase:string;releasedToken?:string }>(campaignId,'authority/freeze');
+                released=fence.phase==='open' && fence.releasedToken===existing.freezeToken;
+            }
+            if(released) command.freezeToken=existing!.freezeToken;
+            else {
+                const frozen=await prepareCampaignLifecycleFreeze(campaignId,existing?.freezeToken ?? command.freezeToken); command.freezeToken=frozen.token;
+                if(!existing) {
+                    const fence=await restoreRequest<{ phase:string;token:string }>(campaignId,'authority/freeze');
+                    if(fence.token!==frozen.token) throw new Error('campaign-freeze-fence-moved');
+                    if(fence.phase==='draining') await restoreRequest(campaignId,'authority/freeze/seal',{ token:frozen.token });
+                    else if(fence.phase!=='frozen') throw new Error('campaign-freeze-required');
+                }
+            }
+            const body={ requestId:command.requestId,timestamp,freezeToken:command.freezeToken,storage };
+            if(existing) result=await restoreRequest<RestoreStatus>(campaignId,'authority/restore/resume',body);
+            else result=(await restoreRequest<{ operation:RestoreStatus }>(campaignId,`backups/${timestamp}/restore`,{ requestId:command.requestId,freezeToken:command.freezeToken,storage })).operation;
+            verify(result);
+        }
+        if(!result || result.stage!=='ready') throw new Error('campaign-restoration-not-ready');
+        const current=await restoreRequest<{ storage:DeletionStorage;gate:string }>(campaignId,'authority/status');
+        if(current.gate!=='ready' || !sameDeletionStorage(current.storage,result.nextStorage)) throw new Error('restore-result-no-longer-current');
+        // Delayed writes retain their captured old tokens and fail at the sink.
+        // Rehydration obtains the new generation token through the normal path.
+        const token=captureStateSaveToken(campaignId);
+        if(token?.format==='canonical-state-save-token-v1' && token.campaignId===storage.campaignId && token.storage.incarnation===storage.incarnation && token.storage.generation===storage.generation && token.storage.nonce===storage.nonce) rememberStateSaveToken(campaignId,null);
+        return true;
+    })().finally(()=>{ command.work=undefined; });
+    return command.work;
 }
 
 export async function deleteBackup(campaignId: string, timestamp: number): Promise<boolean> {

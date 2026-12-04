@@ -1,0 +1,348 @@
+{
+  "suite": "phase-4-authority-v1",
+  "scope": "repository-foundations-and-mounted-sql-gameplay",
+  "status": "PASS_FOR_DECLARED_SCOPE",
+  "phase4Completion": "INCOMPLETE",
+  "productionCutoverEnabled": false,
+  "identityNormalization": "Generated identity/storage values omitted; exact visible hashes, owners, epochs, latch flags and query plans retained.",
+  "realCampaignsUsed": false,
+  "providersUsed": false,
+  "vectorsUsed": false,
+  "fixtures": [
+    {
+      "fixture": "empty",
+      "turns": 0,
+      "typedImport": "verified",
+      "shadowDivergence": "blocked",
+      "unverifiedCutover": "blocked",
+      "detachedSqlControlCutover": "coherent",
+      "precutoverArtifact": "restored-original-unavailable",
+      "cutoverArtifact": "restored-original-unavailable",
+      "privatePrewriteRollback": "permitted-higher-epoch-restart-reshadow-recutover",
+      "latches": [
+        {
+          "domain": "draft-messages",
+          "epoch": 4,
+          "latch": 1
+        },
+        {
+          "domain": "health-conditions",
+          "epoch": 4,
+          "latch": 1
+        },
+        {
+          "domain": "identity-control",
+          "epoch": 4,
+          "latch": 1
+        },
+        {
+          "domain": "inventory",
+          "epoch": 4,
+          "latch": 1
+        },
+        {
+          "domain": "narrative-evidence",
+          "epoch": 4,
+          "latch": 1
+        },
+        {
+          "domain": "presence-location",
+          "epoch": 4,
+          "latch": 1
+        }
+      ],
+      "firstMutation": "accepted",
+      "historicalReplay": "duplicate",
+      "postwriteRollback": "prohibited",
+      "boundedRows": 0,
+      "indexedQueryPlan": [
+        "SEARCH turns USING INDEX turns_page (campaign=? AND accepted_commit>?)"
+      ],
+      "visibleHashes": []
+    },
+    {
+      "fixture": "ten",
+      "turns": 10,
+      "typedImport": "verified",
+      "shadowDivergence": "blocked",
+      "unverifiedCutover": "blocked",
+      "detachedSqlControlCutover": "coherent",
+      "precutoverArtifact": "restored-original-unavailable",
+      "cutoverArtifact": "restored-original-unavailable",
+      "privatePrewriteRollback": "not-exercised-in-this-fixture",
+      "latches": [
+        {
+          "domain": "draft-messages",
+          "epoch": 2,
+          "latch": 1
+        },
+        {
+          "domain": "health-conditions",
+          "epoch": 2,
+          "latch": 1
+        },
+        {
+          "domain": "identity-control",
+          "epoch": 2,
+          "latch": 1
+        },
+        {
+          "domain": "inventory",
+          "epoch": 2,
+          "latch": 1
+        },
+        {
+          "domain": "narrative-evidence",
+          "epoch": 2,
+          "latch": 1
+        },
+        {
+          "domain": "presence-location",
+          "epoch": 2,
+          "latch": 1
+        }
+      ],
+      "firstMutation": "accepted",
+      "historicalReplay": "duplicate",
+      "postwriteRollback": "prohibited",
+      "boundedRows": 11,
+      "indexedQueryPlan": [
+        "SEARCH turns USING INDEX turns_page (campaign=? AND accepted_commit>?)"
+      ],
+      "visibleHashes": [
+        "story-visible-v1:sha256:3a2995e4e159fc46bd6141c27388c1dea181cc17c6c6f94b982fc50fd8f869f4",
+        "story-visible-v1:sha256:f7223c6387386528080a2b733597c0c532a0d3a02f8740a3b61ab298b42f3bee",
+        "story-visible-v1:sha256:2ec39f8b4d58d8e02aa94c5d7c88ed20095e6819bc26a146effbaff59e93078e",
+        "story-visible-v1:sha256:d06ea4e7dfbe1f4488497adf3f9b5e5f0328473c3ed01d0035b4748b726105eb",
+        "story-visible-v1:sha256:4b58a583d293961c34932b69e8a43c39d864549396e8e2efc68643241410a3e3",
+        "story-visible-v1:sha256:182a79ff82cfa5b3c78685669a9f8c583c24a516f863225e068d3bb43167df69",
+        "story-visible-v1:sha256:6d72b1f3338e8ca78112f1c7854bafdaef4ba0dfc97fe475061a459c2d146f12",
+        "story-visible-v1:sha256:76a56aa6b9f26b1a327d5dddd16128982d467be6c988ea3a5317f0469b5a3d02",
+        "story-visible-v1:sha256:f002abfd90e8645fc5b28cc24848e760df9af16d6843f414035472d6c8dfdad2",
+        "story-visible-v1:sha256:b1da383deecd6a0bda88565a0fd6c0ea00cc4ea7ede3d1ae6636fdfb5a8f36d8",
+        "story-visible-v1:sha256:c2e112b1d5246695987af1416dc988532e044b7426b5c40018e6887ddfe1fcec"
+      ]
+    },
+    {
+      "fixture": "history",
+      "turns": 250,
+      "typedImport": "verified",
+      "shadowDivergence": "blocked",
+      "unverifiedCutover": "blocked",
+      "detachedSqlControlCutover": "coherent",
+      "precutoverArtifact": "restored-original-unavailable",
+      "cutoverArtifact": "restored-original-unavailable",
+      "privatePrewriteRollback": "not-exercised-in-this-fixture",
+      "latches": [
+        {
+          "domain": "draft-messages",
+          "epoch": 2,
+          "latch": 1
+        },
+        {
+          "domain": "health-conditions",
+          "epoch": 2,
+          "latch": 1
+        },
+        {
+          "domain": "identity-control",
+          "epoch": 2,
+          "latch": 1
+        },
+        {
+          "domain": "inventory",
+          "epoch": 2,
+          "latch": 1
+        },
+        {
+          "domain": "narrative-evidence",
+          "epoch": 2,
+          "latch": 1
+        },
+        {
+          "domain": "presence-location",
+          "epoch": 2,
+          "latch": 1
+        }
+      ],
+      "firstMutation": "accepted",
+      "historicalReplay": "duplicate",
+      "postwriteRollback": "prohibited",
+      "boundedRows": 25,
+      "indexedQueryPlan": [
+        "SEARCH turns USING INDEX turns_page (campaign=? AND accepted_commit>?)"
+      ],
+      "visibleHashes": [
+        "story-visible-v1:sha256:3a2995e4e159fc46bd6141c27388c1dea181cc17c6c6f94b982fc50fd8f869f4",
+        "story-visible-v1:sha256:f7223c6387386528080a2b733597c0c532a0d3a02f8740a3b61ab298b42f3bee",
+        "story-visible-v1:sha256:2ec39f8b4d58d8e02aa94c5d7c88ed20095e6819bc26a146effbaff59e93078e",
+        "story-visible-v1:sha256:d06ea4e7dfbe1f4488497adf3f9b5e5f0328473c3ed01d0035b4748b726105eb",
+        "story-visible-v1:sha256:4b58a583d293961c34932b69e8a43c39d864549396e8e2efc68643241410a3e3",
+        "story-visible-v1:sha256:182a79ff82cfa5b3c78685669a9f8c583c24a516f863225e068d3bb43167df69",
+        "story-visible-v1:sha256:6d72b1f3338e8ca78112f1c7854bafdaef4ba0dfc97fe475061a459c2d146f12",
+        "story-visible-v1:sha256:76a56aa6b9f26b1a327d5dddd16128982d467be6c988ea3a5317f0469b5a3d02",
+        "story-visible-v1:sha256:f002abfd90e8645fc5b28cc24848e760df9af16d6843f414035472d6c8dfdad2",
+        "story-visible-v1:sha256:b1da383deecd6a0bda88565a0fd6c0ea00cc4ea7ede3d1ae6636fdfb5a8f36d8",
+        "story-visible-v1:sha256:1697cf39cf0afd449493a765702043e28e980195f099e31bd9e576e19a8a64d5",
+        "story-visible-v1:sha256:ec17b20cd42dd54b12f4ab1f220134f05ad6286c52d333380a71cbe970c9f885",
+        "story-visible-v1:sha256:da026c336fda7b29739caddba744768356e6375c872f25c8e0e1f67928cd3ff5",
+        "story-visible-v1:sha256:14c5d1669118aed8ee2c8ff28726991e19ff70627773c492de28e2802657124e",
+        "story-visible-v1:sha256:43132e92c6db0f07ae7d23cda05d3e942aea4f78c00560f1a4f545679be0a7b1",
+        "story-visible-v1:sha256:c884c03ddf4e5508e2923904d39aff527b9e9b0f1794baa59cc3abf2364f1012",
+        "story-visible-v1:sha256:3cad4916794da8fa7b6034658ab4fcb96db79802da7245cac064618dd9f78275",
+        "story-visible-v1:sha256:7f723ef0face344227941c364e47b03b58b4bfa8cacc2c5f94de1a55f75492bf",
+        "story-visible-v1:sha256:78d94eace1dd95fb48efb8e790b192f9562e715b5d3658a63b5c45a2bbe3d2a9",
+        "story-visible-v1:sha256:7d3fd12456d2e91280b7348c2051f7cadf796360d93484e5f077d766c1f684bb",
+        "story-visible-v1:sha256:531f663e166c78b7317a3e814c2866fdf3cb2ea5728b29a9cb2007a5b398000e",
+        "story-visible-v1:sha256:9aca0f0f6ea98acf9bfde4412c9dc20f53201403701ff5d7afe7a13a0065d540",
+        "story-visible-v1:sha256:d196d33ccb1c4e7b42f864e50f693fc4b67c3fd8b448d7b913b2f242a987728d",
+        "story-visible-v1:sha256:1ef7cfd35642f2616638ebe76e9f45856487cd598f4a029ba62351817044507a",
+        "story-visible-v1:sha256:63eba49c2f81e3b5c7ec8dc903aa560d01f1deaad6516b84398de8e1a9239d21"
+      ]
+    },
+    {
+      "fixture": "large-history",
+      "turns": 3000,
+      "typedImport": "verified",
+      "shadowDivergence": "blocked",
+      "unverifiedCutover": "blocked",
+      "detachedSqlControlCutover": "coherent",
+      "precutoverArtifact": "restored-original-unavailable",
+      "cutoverArtifact": "restored-original-unavailable",
+      "privatePrewriteRollback": "not-exercised-in-this-fixture",
+      "latches": [
+        {
+          "domain": "draft-messages",
+          "epoch": 2,
+          "latch": 1
+        },
+        {
+          "domain": "health-conditions",
+          "epoch": 2,
+          "latch": 1
+        },
+        {
+          "domain": "identity-control",
+          "epoch": 2,
+          "latch": 1
+        },
+        {
+          "domain": "inventory",
+          "epoch": 2,
+          "latch": 1
+        },
+        {
+          "domain": "narrative-evidence",
+          "epoch": 2,
+          "latch": 1
+        },
+        {
+          "domain": "presence-location",
+          "epoch": 2,
+          "latch": 1
+        }
+      ],
+      "firstMutation": "accepted",
+      "historicalReplay": "duplicate",
+      "postwriteRollback": "prohibited",
+      "boundedRows": 25,
+      "indexedQueryPlan": [
+        "SEARCH turns USING INDEX turns_page (campaign=? AND accepted_commit>?)"
+      ],
+      "visibleHashes": [
+        "story-visible-v1:sha256:3a2995e4e159fc46bd6141c27388c1dea181cc17c6c6f94b982fc50fd8f869f4",
+        "story-visible-v1:sha256:f7223c6387386528080a2b733597c0c532a0d3a02f8740a3b61ab298b42f3bee",
+        "story-visible-v1:sha256:2ec39f8b4d58d8e02aa94c5d7c88ed20095e6819bc26a146effbaff59e93078e",
+        "story-visible-v1:sha256:d06ea4e7dfbe1f4488497adf3f9b5e5f0328473c3ed01d0035b4748b726105eb",
+        "story-visible-v1:sha256:4b58a583d293961c34932b69e8a43c39d864549396e8e2efc68643241410a3e3",
+        "story-visible-v1:sha256:182a79ff82cfa5b3c78685669a9f8c583c24a516f863225e068d3bb43167df69",
+        "story-visible-v1:sha256:6d72b1f3338e8ca78112f1c7854bafdaef4ba0dfc97fe475061a459c2d146f12",
+        "story-visible-v1:sha256:76a56aa6b9f26b1a327d5dddd16128982d467be6c988ea3a5317f0469b5a3d02",
+        "story-visible-v1:sha256:f002abfd90e8645fc5b28cc24848e760df9af16d6843f414035472d6c8dfdad2",
+        "story-visible-v1:sha256:b1da383deecd6a0bda88565a0fd6c0ea00cc4ea7ede3d1ae6636fdfb5a8f36d8",
+        "story-visible-v1:sha256:1697cf39cf0afd449493a765702043e28e980195f099e31bd9e576e19a8a64d5",
+        "story-visible-v1:sha256:ec17b20cd42dd54b12f4ab1f220134f05ad6286c52d333380a71cbe970c9f885",
+        "story-visible-v1:sha256:da026c336fda7b29739caddba744768356e6375c872f25c8e0e1f67928cd3ff5",
+        "story-visible-v1:sha256:14c5d1669118aed8ee2c8ff28726991e19ff70627773c492de28e2802657124e",
+        "story-visible-v1:sha256:43132e92c6db0f07ae7d23cda05d3e942aea4f78c00560f1a4f545679be0a7b1",
+        "story-visible-v1:sha256:c884c03ddf4e5508e2923904d39aff527b9e9b0f1794baa59cc3abf2364f1012",
+        "story-visible-v1:sha256:3cad4916794da8fa7b6034658ab4fcb96db79802da7245cac064618dd9f78275",
+        "story-visible-v1:sha256:7f723ef0face344227941c364e47b03b58b4bfa8cacc2c5f94de1a55f75492bf",
+        "story-visible-v1:sha256:78d94eace1dd95fb48efb8e790b192f9562e715b5d3658a63b5c45a2bbe3d2a9",
+        "story-visible-v1:sha256:7d3fd12456d2e91280b7348c2051f7cadf796360d93484e5f077d766c1f684bb",
+        "story-visible-v1:sha256:531f663e166c78b7317a3e814c2866fdf3cb2ea5728b29a9cb2007a5b398000e",
+        "story-visible-v1:sha256:9aca0f0f6ea98acf9bfde4412c9dc20f53201403701ff5d7afe7a13a0065d540",
+        "story-visible-v1:sha256:d196d33ccb1c4e7b42f864e50f693fc4b67c3fd8b448d7b913b2f242a987728d",
+        "story-visible-v1:sha256:1ef7cfd35642f2616638ebe76e9f45856487cd598f4a029ba62351817044507a",
+        "story-visible-v1:sha256:63eba49c2f81e3b5c7ec8dc903aa560d01f1deaad6516b84398de8e1a9239d21"
+      ]
+    }
+  ],
+  "productionFixtures": [
+    {
+      "fixture": "shadow-currentness",
+      "scope": "repository-candidate-with-real-source-fingerprints",
+      "notificationGap": "blocked",
+      "sourceReturn": "fresh-comparison-required",
+      "restart": "proof-retained",
+      "candidateAuthority": "unchanged-legacy-owner"
+    },
+    {
+      "fixture": "mounted-production-authority",
+      "conversion": "repository-prepared-disposable-generation",
+      "cutoverLatch": false,
+      "mixedHealthFields": "annotations-preserved-without-core-latch",
+      "firstDraft": "whole-core-retired",
+      "acceptance": "shared-public-coordinator-sql",
+      "residual": "reconciled",
+      "exactStoryHash": "story-visible-v1:sha256:c2e112b1d5246695987af1416dc988532e044b7426b5c40018e6887ddfe1fcec",
+      "historicalRetry": "duplicate-after-reopen",
+      "changedSemanticIdentity": "rejected",
+      "legacyCoreRead": "rejected",
+      "legacyCoreWrite": "rejected",
+      "rawReplacement": "rejected",
+      "neverConvertedLegacy": "existing-read-write-path",
+      "missingDb": "blocked",
+      "corruptDb": "blocked",
+      "missingCatalog": "blocked",
+      "sourceBytes": "unchanged",
+      "modelCalls": 0,
+      "vectorCalls": 0
+    },
+    {
+      "fixture": "restored-generation-command-fence",
+      "scope": "private-native-restore-generation",
+      "fiction": "older-snapshot",
+      "currentness": "rotated",
+      "consumedCommand": "retained-displaced-outcome",
+      "staleGenerationCommand": "rejected",
+      "firstWriteLatch": "retained-all-core"
+    },
+    {
+      "fixture": "mounted-recorded-shadow-acceptance",
+      "scope": "public-phase3-acceptance-and-candidate-projection",
+      "acceptedTurns": 2,
+      "visibleHashes": [
+        "story-visible-v1:sha256:0bea0bd36e0f002715d73d8a6d64381a3c3a218ee61a4025dea252f91c2a46ac",
+        "story-visible-v1:sha256:9bd2c0c901348567aa5c6ba947e2f9155f9444a9518947c0ee134bfc25ade9d9"
+      ],
+      "sharedHealthCurrent": 8,
+      "exactOutcome": "retained",
+      "residualReconciliation": "completed",
+      "sourceBytes": "preserved",
+      "firstWriteLatch": "false-all-core",
+      "candidateGameplay": "rejected",
+      "finalSourceReadiness": "verified-against-original-baseline",
+      "remainderDrift": "blocked-and-fresh-comparison-required"
+    }
+  ],
+  "unfulfilled": [
+    "complete production authority/read/write routing matrix",
+    "full Phase 3 historical storage replacement matrix",
+    "complete host/module field command adapters",
+    "durable quiescence and catalog publication lifecycle",
+    "complete coherent-generation lifecycle/upgrade/transfer",
+    "full R01-R16 AC/X acceptance matrix",
+    "seven-input live SQLite smoke"
+  ]
+}

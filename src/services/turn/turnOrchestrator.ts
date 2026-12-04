@@ -20,6 +20,7 @@ import { hasFactPublishers } from '../mods/facts';
 import { isInferenceActivationPending, resolveInferencePolicy } from '../inference/inferencePolicy';
 import { getActiveCalls } from '../llm/utilityCallTracker';
 import { beginInferenceOperation } from '../inference/operationActivity';
+import { beginCampaignGeneration,campaignSessionsEnabled } from '../../store/campaignSession';
 
 export type TurnCallbacks = {
     drafts?: import('./drafts/runtime').DraftRuntimeCallbacks;
@@ -93,6 +94,7 @@ export type TurnCallbacks = {
 };
 
 export type TurnState = {
+    coreControl?: import('../../types').CoreControlSnapshot;
     effectAdapter?: import('./acceptance/effectAdapter').TurnEffectAdapter;
     input: string;
     displayInput: string;
@@ -172,6 +174,7 @@ export async function runTurn(
 ): Promise<void> {
     if (isInferenceActivationPending()) throw new Error('Inference profile activation is waiting for active work');
     if (resolveInferencePolicy(state.settings).constrained && getActiveCalls().length) throw new Error('Waiting for active model work to settle');
+    const endGeneration = campaignSessionsEnabled() ? await beginCampaignGeneration(state.activeCampaignId) : undefined;
     state = { ...state, settings: { ...state.settings } };
     const settled = beginInferenceOperation();
     try {
@@ -246,5 +249,5 @@ export async function runTurn(
 
         const genDeps = buildTurnPayload(ctx, state, callbacks);
         await runGenerationStage(ctx, state, callbacks, abortController, genDeps);
-    } finally { settled(); }
+    } finally { settled(); if (endGeneration) await endGeneration(); }
 }

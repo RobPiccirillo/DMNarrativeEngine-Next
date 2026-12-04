@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
     error: vi.fn(),
 }));
 vi.mock('../../../store/campaignStore', () => ({
-    saveCampaign: mocks.saveCampaign, getNPCLedger: async () => [], saveNPCLedger: mocks.saveNPCs,
+    createCampaign: mocks.saveCampaign, saveCampaign: mocks.saveCampaign, getNPCLedger: async () => [], saveNPCLedger: mocks.saveNPCs,
     getLoreChunks: async () => [], saveLoreChunks: mocks.saveLore,
 }));
 vi.mock('../../../services/campaignInit', () => ({ initializeCampaignState: mocks.initialize }));

@@ -1,0 +1,260 @@
+{
+  "suite": "phase-4-authority-v1",
+  "node": "v24.13.0",
+  "samples": [
+    {
+      "fixture": "empty",
+      "turns": 0,
+      "timingsMs": {
+        "sourceCaptureMs": 88.512,
+        "createSchemaMs": 35.355,
+        "typedImportMs": 18.469,
+        "independentVerificationMs": 16.057,
+        "precutoverBackupMs": 71.116,
+        "precutoverRestoreMs": 80.002,
+        "precutoverReopenMs": 4.352,
+        "cutoverBackupMs": 67.074,
+        "cutoverRestoreMs": 76.102,
+        "cutoverReopenMs": 3.746,
+        "rollbackReopenMs": 4.37,
+        "reshadowReopenMs": 4.251,
+        "pre-recutoverBackupMs": 69.997,
+        "pre-recutoverRestoreMs": 81.347,
+        "pre-recutoverReopenMs": 4.167,
+        "recutoverBackupMs": 76.652,
+        "recutoverRestoreMs": 78.993,
+        "recutoverReopenMs": 4.35,
+        "sqlTransactionMs": 3.688,
+        "boundedReadMs": 0.265
+      },
+      "walBytes": 111272,
+      "databaseBytes": 720896,
+      "walAfterCheckpointBytes": 111272,
+      "normalPageLimit": 25,
+      "normalPageQueryCount": 3,
+      "notes": "Native repository rehearsal; no production HTTP routing, full acceptance latency or physical write amplification measured."
+    },
+    {
+      "fixture": "mounted-production-authority",
+      "timingsMs": {
+        "prepareMs": 340.742,
+        "acceptanceWithResidualReconciliationMs": 459.575,
+        "restartBoundedReadMs": 50.636,
+        "exportMs": 70.569
+      },
+      "notes": "Mounted draft/acceptance routes with real SQL and residual reconciliation; repository-prepared disposable cutover, no model/vector work. No universal thresholds."
+    },
+    {
+      "fixture": "ten",
+      "turns": 10,
+      "timingsMs": {
+        "sourceCaptureMs": 88.685,
+        "createSchemaMs": 29.26,
+        "typedImportMs": 28.439,
+        "independentVerificationMs": 23.521,
+        "precutoverBackupMs": 137.132,
+        "precutoverRestoreMs": 134.742,
+        "precutoverReopenMs": 8.239,
+        "cutoverBackupMs": 133.278,
+        "cutoverRestoreMs": 131.269,
+        "cutoverReopenMs": 8.436,
+        "sqlTransactionMs": 7.611,
+        "boundedReadMs": 0.151
+      },
+      "walBytes": 107152,
+      "databaseBytes": 1048576,
+      "walAfterCheckpointBytes": 107152,
+      "normalPageLimit": 25,
+      "normalPageQueryCount": 3,
+      "notes": "Native repository rehearsal; no production HTTP routing, full acceptance latency or physical write amplification measured."
+    },
+    {
+      "fixture": "history",
+      "turns": 250,
+      "timingsMs": {
+        "sourceCaptureMs": 266.94,
+        "createSchemaMs": 52.793,
+        "typedImportMs": 550.089,
+        "independentVerificationMs": 243.518,
+        "precutoverBackupMs": 816.469,
+        "precutoverRestoreMs": 430.688,
+        "precutoverReopenMs": 61.926,
+        "cutoverBackupMs": 581.643,
+        "cutoverRestoreMs": 333.17,
+        "cutoverReopenMs": 55.47,
+        "restoreSourceNativeBackupMs": 285.5,
+        "sqlTransactionMs": 4.582,
+        "restoreGenerationMergeMs": 569.209,
+        "boundedReadMs": 0.294
+      },
+      "walBytes": 111272,
+      "databaseBytes": 4161536,
+      "walAfterCheckpointBytes": 111272,
+      "normalPageLimit": 25,
+      "normalPageQueryCount": 3,
+      "notes": "Native repository rehearsal; no production HTTP routing, full acceptance latency or physical write amplification measured."
+    },
+    {
+      "fixture": "large-history",
+      "turns": 3000,
+      "timingsMs": {
+        "sourceCaptureMs": 579.09,
+        "createSchemaMs": 653.319,
+        "typedImportMs": 12194.591,
+        "independentVerificationMs": 9371.621,
+        "precutoverBackupMs": 7359.938,
+        "precutoverRestoreMs": 2151.247,
+        "precutoverReopenMs": 754.402,
+        "cutoverBackupMs": 8354.426,
+        "cutoverRestoreMs": 2490.157,
+        "cutoverReopenMs": 780.593,
+        "sqlTransactionMs": 20.571,
+        "boundedReadMs": 0.364
+      },
+      "walBytes": 123632,
+      "databaseBytes": 41795584,
+      "walAfterCheckpointBytes": 123632,
+      "normalPageLimit": 25,
+      "normalPageQueryCount": 3,
+      "notes": "Native repository rehearsal; no production HTTP routing, full acceptance latency or physical write amplification measured."
+    },
+    {
+      "fixture": "mounted-recorded-shadow-acceptance",
+      "timingsMs": {
+        "acceptanceAndProjectionMs": 1114.212,
+        "finalCaptureMs": 352.528,
+        "finalVerificationMs": 902.42
+      },
+      "walBytes": 0,
+      "databaseBytes": 933888,
+      "notes": "Shared P3 HTTP commit plus mounted candidate projection, required residual reconciliation and independent sealed-source comparison; no provider or production freeze/cutover."
+    },
+    {
+      "fixture": "empty",
+      "turns": 0,
+      "timingsMs": {
+        "sourceCaptureMs": 229.637,
+        "createSchemaMs": 56.496,
+        "typedImportMs": 50.701,
+        "independentVerificationMs": 47.143,
+        "precutoverBackupMs": 156.528,
+        "precutoverRestoreMs": 174.811,
+        "precutoverReopenMs": 7.864,
+        "cutoverBackupMs": 126.93,
+        "cutoverRestoreMs": 154.556,
+        "cutoverReopenMs": 8.356,
+        "rollbackReopenMs": 8.698,
+        "reshadowReopenMs": 7.687,
+        "pre-recutoverBackupMs": 232.248,
+        "pre-recutoverRestoreMs": 191.295,
+        "pre-recutoverReopenMs": 11.189,
+        "recutoverBackupMs": 206.06,
+        "recutoverRestoreMs": 268.401,
+        "recutoverReopenMs": 9.756,
+        "sqlTransactionMs": 13.533,
+        "boundedReadMs": 0.14
+      },
+      "walBytes": 111272,
+      "databaseBytes": 720896,
+      "walAfterCheckpointBytes": 111272,
+      "normalPageLimit": 25,
+      "normalPageQueryCount": 3,
+      "notes": "Native repository rehearsal; no production HTTP routing, full acceptance latency or physical write amplification measured."
+    },
+    {
+      "fixture": "mounted-production-authority",
+      "timingsMs": {
+        "prepareMs": 212.096,
+        "acceptanceWithResidualReconciliationMs": 273.055,
+        "restartBoundedReadMs": 63.184,
+        "exportMs": 83.586
+      },
+      "notes": "Mounted draft/acceptance routes with real SQL and residual reconciliation; repository-prepared disposable cutover, no model/vector work. No universal thresholds."
+    },
+    {
+      "fixture": "ten",
+      "turns": 10,
+      "timingsMs": {
+        "sourceCaptureMs": 331.376,
+        "createSchemaMs": 61.37,
+        "typedImportMs": 77.102,
+        "independentVerificationMs": 43.464,
+        "precutoverBackupMs": 162.66,
+        "precutoverRestoreMs": 355.262,
+        "precutoverReopenMs": 7.97,
+        "cutoverBackupMs": 184.264,
+        "cutoverRestoreMs": 200.145,
+        "cutoverReopenMs": 9.449,
+        "sqlTransactionMs": 7.391,
+        "boundedReadMs": 0.247
+      },
+      "walBytes": 107152,
+      "databaseBytes": 1048576,
+      "walAfterCheckpointBytes": 107152,
+      "normalPageLimit": 25,
+      "normalPageQueryCount": 3,
+      "notes": "Native repository rehearsal; no production HTTP routing, full acceptance latency or physical write amplification measured."
+    },
+    {
+      "fixture": "history",
+      "turns": 250,
+      "timingsMs": {
+        "sourceCaptureMs": 281.325,
+        "createSchemaMs": 64.144,
+        "typedImportMs": 560.167,
+        "independentVerificationMs": 264.884,
+        "precutoverBackupMs": 641.537,
+        "precutoverRestoreMs": 368.264,
+        "precutoverReopenMs": 57.935,
+        "cutoverBackupMs": 841.863,
+        "cutoverRestoreMs": 413.011,
+        "cutoverReopenMs": 67.038,
+        "restoreSourceNativeBackupMs": 291.212,
+        "sqlTransactionMs": 5.498,
+        "restoreGenerationMergeMs": 517.743,
+        "boundedReadMs": 0.289
+      },
+      "walBytes": 140112,
+      "databaseBytes": 4198400,
+      "walAfterCheckpointBytes": 140112,
+      "normalPageLimit": 25,
+      "normalPageQueryCount": 3,
+      "notes": "Native repository rehearsal; no production HTTP routing, full acceptance latency or physical write amplification measured."
+    },
+    {
+      "fixture": "large-history",
+      "turns": 3000,
+      "timingsMs": {
+        "sourceCaptureMs": 252.12,
+        "createSchemaMs": 52.922,
+        "typedImportMs": 12675.766,
+        "independentVerificationMs": 11307.08,
+        "precutoverBackupMs": 7594.989,
+        "precutoverRestoreMs": 2112.126,
+        "precutoverReopenMs": 728.187,
+        "cutoverBackupMs": 7541.567,
+        "cutoverRestoreMs": 2181.042,
+        "cutoverReopenMs": 702.625,
+        "sqlTransactionMs": 4.629,
+        "boundedReadMs": 0.345
+      },
+      "walBytes": 148352,
+      "databaseBytes": 41836544,
+      "walAfterCheckpointBytes": 148352,
+      "normalPageLimit": 25,
+      "normalPageQueryCount": 3,
+      "notes": "Native repository rehearsal; no production HTTP routing, full acceptance latency or physical write amplification measured."
+    },
+    {
+      "fixture": "mounted-recorded-shadow-acceptance",
+      "timingsMs": {
+        "acceptanceAndProjectionMs": 533.551,
+        "finalCaptureMs": 158.146,
+        "finalVerificationMs": 211.9
+      },
+      "walBytes": 0,
+      "databaseBytes": 933888,
+      "notes": "Shared P3 HTTP commit plus mounted candidate projection, required residual reconciliation and independent sealed-source comparison; no provider or production freeze/cutover."
+    }
+  ]
+}

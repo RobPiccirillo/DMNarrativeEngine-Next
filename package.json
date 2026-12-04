@@ -21,6 +21,8 @@
     "check:inference": "npm run build --prefix packages/engine && node scripts/architecture/check-inference.mjs",
     "check:migration": "node scripts/architecture/check-migration.mjs",
     "test:phase2": "vitest run server/__tests__/campaignMigration src/architecture/__tests__/migrationBoundary.test.ts",
+    "test:phase4": "vitest run server/__tests__/phase4 src/architecture/__tests__/phase4Boundary.test.ts",
+    "eval:phase4": "node scripts/phase4/evaluate-authority.mjs --repeat",
     "eval:phase2": "node scripts/phase2/evaluate-persistence.mjs",
     "test:architecture": "vitest run src/architecture/__tests__",
     "eval": "node scripts/run-eval.mjs compare",

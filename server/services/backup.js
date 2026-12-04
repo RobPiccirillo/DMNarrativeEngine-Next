@@ -8,9 +8,11 @@ import { withCampaignLock } from '../lib/writeLock.js';
 import { assertOrdinaryCampaignWrite } from '../lib/acceptanceWriteGuard.js';
 import { randomUUID } from 'node:crypto';
 import { publishDurable } from '../lib/durablePublication.js';
+import { assertCampaignFileMutation } from '../lib/coreAuthorityBoundary.js';
 
 export function createBackup(id, opts = {}) {
     validateCampaignId(id);
+    assertCampaignFileMutation(path.join(CAMPAIGNS_DIR,id+'.state.json'));
     const { label = '', trigger = 'manual', isAuto = false } = opts;
     let now = Date.now();
     const hash = computeCampaignHash(id);
@@ -48,6 +50,7 @@ export function createBackup(id, opts = {}) {
     for (const name of files) {
         const src = path.join(CAMPAIGNS_DIR, name);
         const dst = path.join(backupPath, name);
+        assertCampaignFileMutation(path.join(CAMPAIGNS_DIR,id+'.state.json'));
         fs.copyFileSync(src, dst);
     }
     let lifecycleStatus;
@@ -96,6 +99,7 @@ export function createBackup(id, opts = {}) {
  */
 export function restoreBackup(id, ts) {
     validateCampaignId(id);
+    assertCampaignFileMutation(path.join(CAMPAIGNS_DIR,id+'.state.json'));
     if (!/^\d+$/.test(String(ts))) throw Object.assign(new Error('Invalid backup timestamp'), { statusCode: 400 });
     const backupPath = path.join(BACKUPS_DIR, id, String(ts));
     if (!fs.existsSync(backupPath)) {
@@ -118,6 +122,7 @@ export function restoreBackup(id, ts) {
     const metaName = `${id}.json`;
     for (const name of campaignFileNames(id)) {
         const dst = path.join(CAMPAIGNS_DIR, name);
+        assertCampaignFileMutation(dst);
         if (backupFiles.has(name)) {
             fs.copyFileSync(path.join(backupPath, name), dst);
         } else if (name !== metaName && fs.existsSync(dst)) {
@@ -164,6 +169,7 @@ async function restoreManagedBackup(id, backupPath, ts) {
     const proof = validateLifecycleBundle(bundle);
     if (proof.validation.unresolved) throw Object.assign(new Error('Recover and acknowledge the backed-up acceptance before playable restore'), { statusCode: 409 });
     return withCampaignLock(id, () => {
+        assertCampaignFileMutation(path.join(CAMPAIGNS_DIR,id+'.state.json'));
         const draftFile = path.join(CAMPAIGNS_DIR, id + '.drafts.json');
         const phase = fs.existsSync(draftFile) ? JSON.parse(fs.readFileSync(draftFile, 'utf8')).storageGuard?.phase : null;
         if (phase !== 'restoring') assertOrdinaryCampaignWrite(CAMPAIGNS_DIR, id);

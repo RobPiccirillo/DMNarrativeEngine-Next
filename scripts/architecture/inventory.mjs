@@ -140,5 +140,6 @@ export function renderInventory(registry) {
     return ['# Current writer inventory', '', 'Generated from `writer-inventory.json`; do not edit this projection independently.', '',
         '| Writer | Role | Source symbols | Domains / current authority | Migration |', '| --- | --- | --- | --- | --- |',
         ...rows.map(w => `| ${w.writerId} | ${w.role} | ${w.source}: ${w.symbols.join(', ')} | ${w.domains.map(d => `${d.id}: ${d.authority}`).join('; ')} | ${w.migration.phase ?? w.migration.preservationRationale} |`), '',
+        ...(registry.phase4FieldScoreboard ? ['## Phase 4 field migration scoreboard','','The mounted disposable SQL path has named field adapters and retired raw sinks. Each row remains in progress until its full producer/read/lifecycle matrix is certified; never-adopted legacy campaigns retain their existing path.','','| Fields | Legacy producers | Host adapter | SQL repository | Legacy sink retirement | Remainder | Status |','| --- | --- | --- | --- | --- | --- | --- |',...registry.phase4FieldScoreboard.map(row=>`| ${row.fields.join(', ')} | ${row.legacyProducers.join(', ')} | ${row.hostAdapter} | ${row.repository} | ${row.retiredSink} | ${row.remainder} | ${row.status} |`),''] : []),
     ].join('\n');
 }

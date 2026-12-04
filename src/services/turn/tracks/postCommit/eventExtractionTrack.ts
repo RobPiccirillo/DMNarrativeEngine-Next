@@ -29,6 +29,6 @@ export const eventExtractionTrack: PostTurnTrack<PostCommitTrackContext> = {
                 guardedSetArchiveIndex(updatedIndex);
                 console.log(`[Archive] Post-turn events extracted for scene #${entry.sceneId}`);
             }
-        }).catch(err => console.warn('[PostTurn] Background event extraction failed:', err));
+        }, true, ctx.activeCampaignId).catch(err => console.warn('[PostTurn] Background event extraction failed:', err));
     },
 };

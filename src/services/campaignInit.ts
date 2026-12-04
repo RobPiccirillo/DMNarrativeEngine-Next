@@ -48,6 +48,7 @@ export async function initializeCampaignState(params: {
     rulesFile: File | null;
     lootFile?: File | null;
     preparedWorld?: WorldImport;
+    initializeDefaults?: boolean;
 }): Promise<void> {
     const { campaignId, loreFile, rulesFile, lootFile } = params;
 
@@ -122,7 +123,7 @@ export async function initializeCampaignState(params: {
     }
 
     const existingState = await loadCampaignState(campaignId);
-    if (!existingState || rulesFile || seeds || lootTree) {
+    if (!existingState || params.initializeDefaults || rulesFile || seeds || lootTree) {
         const ctx = { ...DEFAULT_CONTEXT, ...(existingState?.context ?? {}) } as GameContext;
         if (rulesFile) ctx.rulesRaw = await rulesFile.text();
         if (lootTree) ctx.lootTree = lootTree;

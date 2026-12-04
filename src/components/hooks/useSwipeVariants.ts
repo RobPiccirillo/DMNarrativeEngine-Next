@@ -210,6 +210,7 @@ export function useSwipeVariants(messageId: string | null) {
             const temperature = getSwipeTemperature();
             const { variant } = await generateSwipeVariant(
                 {
+                    campaignId:store.activeCampaignId,
                     provider,
                     inferenceProfileId: store.settings.inferenceProfileId,
                     cachedPayload,

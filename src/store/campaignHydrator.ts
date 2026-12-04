@@ -1,4 +1,5 @@
 import { useAppStore } from './useAppStore';
+import { registerCampaignSession,runCampaignSwitch } from './campaignSession';
 import { loadDraftLifecycle } from '../services/turn/drafts/runtime';
 import {
     loadCampaignState, getLoreChunks, getNPCLedger,
@@ -260,6 +261,10 @@ export function rebuildSceneStamps(
 }
 
 export async function hydrateCampaign(campaignId: string) {
+    const admittedCurrentId = useAppStore.getState().activeCampaignId;
+    return runCampaignSwitch([admittedCurrentId, campaignId], async () => {
+    if (useAppStore.getState().activeCampaignId !== admittedCurrentId) throw new Error('stale-campaign-switch');
+    await registerCampaignSession(campaignId);
     let managedLifecycle = true;
     try { managedLifecycle = (await loadDraftLifecycle(campaignId)).managed; }
     catch (error) { console.warn('[Lifecycle] Read-only hydration:', error); }
@@ -369,6 +374,7 @@ export async function hydrateCampaign(campaignId: string) {
         console.warn('[Hydrator] Arc migration failed (non-fatal); context.arcs left intact:', e);
     }
 
+    if (useAppStore.getState().activeCampaignId !== admittedCurrentId) throw new Error('stale-campaign-switch');
     useAppStore.setState({
         context: finalContext,
         messages: finalMessages,
@@ -408,4 +414,5 @@ export async function hydrateCampaign(campaignId: string) {
     try { await loadDraftLifecycle(campaignId, true); }
     catch (error) { console.warn('[Lifecycle] Mutation remains blocked:', error); }
     emitCoreEvent('campaign.opened', { campaignId });
+    });
 }

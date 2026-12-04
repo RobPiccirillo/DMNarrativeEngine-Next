@@ -1,3 +1,4 @@
+import { captureCampaignQueueAdmission } from '../../../store/campaignSession';
 import { useAppStore } from '../../../store/useAppStore';
 import { resolveInferencePolicy } from '../../inference/inferencePolicy';
 import { enqueueTurnEffect } from '../acceptance/effectAdapter';
@@ -76,6 +77,8 @@ async function runNPCTrack(ctx: PostTurnTrackContext): Promise<void> {
             console.warn(`[NPC Update] Dropping update for NPC ${id} — campaign switched (${activeCampaignId} → ${currentId})`);
             return;
         }
+        captureCampaignQueueAdmission(activeCampaignId);
+        ctx.effects?.validateOptionalNpcProposal?.(id, patch);
         write.updateNPC(id, patch);
     };
 
@@ -111,7 +114,7 @@ async function runNPCTrack(ctx: PostTurnTrackContext): Promise<void> {
                         for (const npc of npcsDueForUpdate) {
                             guardedUpdateNPC(npc.id, { lastUpdateScene: sceneNow });
                         }
-                    },
+                    }, true, activeCampaignId,
                 ).catch(err => console.warn('[NPC Update] Background update failed:', err));
             }
         }
@@ -125,7 +128,8 @@ async function runNPCTrack(ctx: PostTurnTrackContext): Promise<void> {
                         `NPC-Drives-Backfill:${npcsNeedingDrives.map(n => n.name).join(',')}`,
                         () => useBroker
                             ? backfillNPCDrives(backfillProvider, allMsgs, npcsNeedingDrives, guardedUpdateNPC, modelCall)
-                            : backfillNPCDrives(backfillProvider, allMsgs, npcsNeedingDrives, guardedUpdateNPC)
+                            : backfillNPCDrives(backfillProvider, allMsgs, npcsNeedingDrives, guardedUpdateNPC),
+                        true, activeCampaignId,
                     ).catch(err => console.warn('[NPC Drives Backfill] Background backfill failed:', err));
                 }
             }

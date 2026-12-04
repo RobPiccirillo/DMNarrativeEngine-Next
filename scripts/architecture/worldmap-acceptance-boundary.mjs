@@ -54,7 +54,7 @@ export function checkWorldmapAcceptance(root) {
     const actual = Object.fromEntries(fs.readdirSync(directory).filter(name => name.endsWith('.js')).sort().map(name => [name, createHash('sha256').update(fs.readFileSync(path.join(directory, name))).digest('hex')]));
     if (JSON.stringify(Object.entries(actual).sort()) !== JSON.stringify(Object.entries(expected).sort())) errors.push('application worldmap source fingerprint changed without reviewed binding update');
     const privateSource = fs.readFileSync(path.join(root, seam), 'utf8');
-    for (const required of ['new WeakMap()', 'isLegacyAcceptanceCommand(command)', 'tables.includes(name)', 'locationFields.has(key)', 'scope.active = false', '../../../../public/bundled-mods/worldmap/runtime.js']) {
+    for (const required of ['new WeakMap()', 'isHostAcceptanceCommand(command)', 'acceptanceCampaign(command)', 'tables.includes(name)', 'locationFields.has(key)', 'scope.active = false', '../../../../public/bundled-mods/worldmap/runtime.js']) {
         if (!privateSource.includes(required)) errors.push(`private worldmap seam lost required containment: ${required}`);
     }
     for (const file of ['src/services/mods/modContext.ts', 'server/lib/modLoader.js', 'public/bundled-mods/worldmap/manifest.json']) {

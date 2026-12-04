@@ -32,9 +32,9 @@ export const pcDriftTrack: PostTurnTrack<PostCommitTrackContext> = {
                 (request) => facade.model.callJson('story', request, { retries: 1 }),
                 ctx.scanMessages,
                 pc,
-                guardedUpdatePlayerCharacter,
+                patch => { ctx.effects?.validateOptionalPlayerProposal?.(patch); guardedUpdatePlayerCharacter(patch); },
             );
             console.log('[Auto Bookkeeping] PC drift check completed at scene #' + ctx.sceneId);
-        }).catch(err => console.warn('[PC Updater] Background drift check failed:', err));
+        }, true, ctx.activeCampaignId).catch(err => console.warn('[PC Updater] Background drift check failed:', err));
     },
 };

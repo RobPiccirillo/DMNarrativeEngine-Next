@@ -112,6 +112,7 @@ export function useRetryStoryAI() {
 
             const { variant } = await generateSwipeVariant(
                 {
+                    campaignId:store.activeCampaignId,
                     provider,
                     inferenceProfileId: store.settings.inferenceProfileId,
                     cachedPayload,

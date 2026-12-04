@@ -34,6 +34,7 @@ import type { PostTurnTrackContext } from '../types';
 import { backgroundQueue } from '../../../infrastructure/backgroundQueue';
 import { extractNPCNames, classifyNPCNames, validateNPCCandidates } from '../../../npc/npcDetector';
 import { updateExistingNPCs, backfillNPCDrives } from '../../../chatEngine';
+import { validateOptionalNpcCoreProposal } from '../../acceptance/optionalCoreProposal';
 
 const mockBQ = vi.mocked({ ...backgroundQueue, push: backgroundQueue.pushModel });
 const mockExtract = vi.mocked(extractNPCNames);
@@ -80,6 +81,19 @@ const makeCtx = (over: {
         activeCampaignId: 'campaign-1',
     };
 };
+
+it('validates the optional model NPC proposal before the host callback receives adopted fields', async () => {
+    const keeper = npc({ condition: 'healthy' }), ctx = makeCtx({ npcLedger: [keeper] });
+    mockExtract.mockReturnValueOnce(['Mira']); mockValidate.mockResolvedValueOnce(['Mira']);
+    mockClassify.mockReturnValueOnce({ newNames: [], existingNpcs: [keeper] } as any);
+    mockUpdateExisting.mockImplementationOnce(async (_provider, _messages, _npcs, apply) => { apply(keeper.id, { condition: 'wounded' }); });
+    const jobs: Promise<unknown>[] = [], rejected: string[] = [];
+    ctx.effects = { validateOptionalNpcProposal: (_id, patch) => validateOptionalNpcCoreProposal(keeper, patch),
+        enqueue: (_label, work) => { const job = work().catch((error: Error) => { rejected.push(error.message); }); jobs.push(job); return job; },
+    } as any;
+    await npcTrack.run(ctx); await Promise.all(jobs);
+    expect(rejected).toContain('optional-npc-proposal-requires-confirmation'); expect(ctx.callbacks.updateNPC).not.toHaveBeenCalled();
+});
 
 describe('track.npc — metadata', () => {
     it('declares a stable id and is toggleable-by-default and on-by-default', () => {

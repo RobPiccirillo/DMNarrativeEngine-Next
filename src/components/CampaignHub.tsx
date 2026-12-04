@@ -29,6 +29,7 @@ export function CampaignHub() {
     const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
     const [isExporting, setIsExporting] = useState<string | null>(null);
     const [isImporting, setIsImporting] = useState(false);
+    const [isDeleting, setIsDeleting] = useState<string | null>(null);
     const importInputRef = useRef<HTMLInputElement>(null);
     const worldBuilderOpen = useAppStore(s => s.worldLoreModalOpen);
     const [modalOpen, setModalOpen] = useState(false);
@@ -107,15 +108,22 @@ export function CampaignHub() {
     };
 
     const handleDelete = async (id: string) => {
-        fetch(`${API}/campaigns/${id}/backup`, {
+        const campaign=campaigns.find(value=>value.id===id); if(!campaign || isDeleting) return;
+        setIsDeleting(id);
+        if(!campaign.canonicalStorage) fetch(`${API}/campaigns/${id}/backup`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ trigger: 'pre-delete-campaign', label: 'Auto-backup before deletion' }),
         }).catch(() => {});
 
-        await deleteCampaign(id);
-        setConfirmDelete(null);
-        refresh();
+        try {
+            if(campaign.canonicalStorage) await deleteCampaign(id,campaign.canonicalStorage); else await deleteCampaign(id);
+            setConfirmDelete(null); await refresh();
+        } catch(error) {
+            console.error('[Delete]',error);
+            alert(t(error instanceof Error && error.message==='campaign-drain-pending'?'hub.delete.waiting':error instanceof Error && error.message==='campaign-deletion-requires-shadow-abort'?'hub.delete.conversionPending':'hub.delete.failed'));
+            if(error instanceof Error && error.message==='campaign-deletion-storage-changed') { setConfirmDelete(null); await refresh(); }
+        } finally { setIsDeleting(null); }
     };
 
     return (
@@ -303,7 +311,7 @@ export function CampaignHub() {
 
             {/* ── Delete Confirmation ── */}
             {confirmDelete && (
-                <Backdrop onClick={() => setConfirmDelete(null)}>
+                <Backdrop onClick={() => { if(!isDeleting) setConfirmDelete(null); }}>
                     <div
                         style={{
                             background: 'var(--color-surface)', border: '1px solid rgba(192,57,43,0.4)',
@@ -312,11 +320,11 @@ export function CampaignHub() {
                         onClick={e => e.stopPropagation()}
                     >
                         <p style={{ color: 'var(--color-text-primary)', fontSize: 14, marginBottom: 20, lineHeight: 1.6, fontFamily: "'EB Garamond', serif" }}>
-                            {t('hub.delete.confirm')}
+                            {t(campaigns.find(value=>value.id===confirmDelete)?.canonicalStorage?'hub.delete.adoptedConfirm':'hub.delete.confirm')}
                         </p>
                         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                            <GhostBtn onClick={() => setConfirmDelete(null)}>{t('hub.delete.cancel')}</GhostBtn>
-                            <DangerBtn onClick={() => handleDelete(confirmDelete)}>{t('hub.delete.confirmAction')}</DangerBtn>
+                            <GhostBtn disabled={!!isDeleting} onClick={() => setConfirmDelete(null)}>{t('hub.delete.cancel')}</GhostBtn>
+                            <DangerBtn disabled={!!isDeleting} onClick={() => handleDelete(confirmDelete)}>{isDeleting?<><Loader2 size={14} className="animate-spin" />{t('hub.delete.preparing')}</>:t('hub.delete.confirmAction')}</DangerBtn>
                         </div>
                     </div>
                 </Backdrop>

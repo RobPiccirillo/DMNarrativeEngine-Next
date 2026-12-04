@@ -25,12 +25,13 @@ export const profileScanTrack: PostTurnTrack<PostCommitTrackContext> = {
                 ctx.storyModelCall,
             );
             if (!assertStillActive(ctx.activeCampaignId, 'Profile-Scan')) return;
+            ctx.effects?.validateOptionalProposal?.('profile', newProfile);
             ctx.guardedUpdateContext({
                 characterProfileData: newProfile,
                 characterProfileLastScene: ctx.sceneId,
             });
             (ctx.facade?.write.setCharacterProfileData ?? ctx.guardedSetCharacterProfileData)(newProfile);
             console.log(`[Auto Bookkeeping] Profile sheet updated at scene #${ctx.sceneId}`);
-        }).catch(err => console.warn('[Auto Bookkeeping] Profile scan failed:', err));
+        }, true, ctx.activeCampaignId).catch(err => console.warn('[Auto Bookkeeping] Profile scan failed:', err));
     },
 };

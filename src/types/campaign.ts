@@ -3,12 +3,13 @@
 import type { SceneStakes } from './character';
 import type { SceneImageAttachment } from './sceneImage';
 import type { DraftRef, RevisionRef, StoryHash } from '@narrative/engine/contracts/draftLifecycle';
+import type { StableId } from '@narrative/engine/contracts/identity';
 
 /** Swipe Generation v1 — a single generated variant of the latest GM reply.
  *  Lives on the latest assistant ChatMessage.swipeSet while the turn is
  *  pending commit (pendingCommit === true). Cleared on commit. */
 export type SwipeVariant = {
-    revisionId?: RevisionRef;
+    revisionId?: RevisionRef | StableId<'revision'>;
     contentHash?: StoryHash;
     id: string;
     text: string;
@@ -19,9 +20,9 @@ export type SwipeVariant = {
 };
 
 export type ChatMessage = {
-    draftSetId?: DraftRef;
-    selectedRevisionId?: RevisionRef;
-    displayedRevisionId?: RevisionRef;
+    draftSetId?: DraftRef | StableId<'draft'>;
+    selectedRevisionId?: RevisionRef | StableId<'revision'>;
+    displayedRevisionId?: RevisionRef | StableId<'revision'>;
     draftHash?: StoryHash;
     draftStatus?: string;
     id: string;
@@ -79,12 +80,15 @@ export type ChatMessage = {
     relationshipStances?: RelationshipStance[];
 };
 
+export type CanonicalCampaignStorage = Readonly<{ campaignId: string; adoptionDigest: string; incarnation: string; generation: string; nonce: string }>;
 export type Campaign = {
     id: string;
     name: string;
     coverImage: string; // base64 data URL
     createdAt: number;
     lastPlayedAt: number;
+    /** Host-supplied locator/currentness view; never persisted as campaign metadata. */
+    readonly canonicalStorage?: CanonicalCampaignStorage;
 };
 
 export type PinnedExcerpt = {
@@ -174,4 +178,8 @@ export type RelationshipStance = {
     forcedDeep: boolean;
     topRecords: RelationshipStanceRecord[];
     stance?: RelationshipStanceSlots;
+};
+export type CoreControlSnapshot = {
+    controllers: Record<string, { entity: string; controller: 'human' | 'engine' | 'none'; primaryPc: boolean; version: number }>;
+    source: { owner: 'sqlite.identity'; formatEpoch: number; storage: { campaignId: string; incarnation: string; generation: string; nonce: string }; version: string };
 };

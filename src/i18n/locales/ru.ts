@@ -30,6 +30,11 @@ export const ru: LocalePack = {
 
     strings: {
         'hub.delete.cancel': 'Отмена',
+        'hub.delete.adoptedConfirm': "Удалить эту кампанию? Копия для восстановления будет сохранена.",
+        'hub.delete.preparing': "Подготовка удаления…",
+        'hub.delete.failed': "Не удалось удалить кампанию. Повторите попытку.",
+        'hub.delete.waiting': "В другом окне ещё выполняется сохранение. Повторите попытку после его завершения.",
+        'hub.delete.conversionPending': "Завершите или отмените преобразование перед удалением этой кампании.",
         'hub.delete.confirmAction': 'Удалить',
         'header.settings.label': 'Настройки',
     },

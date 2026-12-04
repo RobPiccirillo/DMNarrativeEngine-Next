@@ -182,3 +182,21 @@ describe('HostFacade', () => {
     });
 
 });
+
+it('revokes stale host/mod write and model capabilities across a freeze epoch while retaining readonly snapshots',async()=>{
+    vi.useFakeTimers(); let epoch=0,phase='open';
+    vi.stubGlobal('fetch',vi.fn(async()=>({ ok:true,json:async()=>({ phase,epoch,token:null,required:[],acknowledged:[] }) })));
+    try {
+        const session=await import('../../../store/campaignSession'); session.enableCampaignSessions({ drain:async()=>{},revoke:vi.fn() }); await session.registerCampaignSession('one');
+        const callbacks=makeCallbacks(),tableWrite=vi.fn(async()=>{}),modelCall=vi.fn(async()=>({ content:'unused' }));
+        const facade=buildHostFacade(makeState('one'),callbacks,{ modelCall,table:{ read:async()=>[],write:tableWrite } });
+        await Promise.resolve(); epoch=2; await session.assertCampaignOpen('one');
+        expect(()=>facade.write.updateContext({ currentFeature:'stale' })).toThrow('stale-campaign-writer');
+        await expect(facade.table.write('mod.worldmap.places',[])).rejects.toThrow('stale-campaign-writer');
+        await expect(facade.model.call('story',{ prompt:'stale' })).rejects.toThrow('stale-campaign-writer');
+        expect(callbacks.updateContext).not.toHaveBeenCalled(); expect(tableWrite).not.toHaveBeenCalled(); expect(modelCall).not.toHaveBeenCalled();
+        facade.refresh().write.updateContext({ currentFeature:'fresh' }); expect(callbacks.updateContext).toHaveBeenCalledOnce();
+        phase='frozen'; await vi.advanceTimersByTimeAsync(500);
+        const readonly=buildHostFacade(makeState('one'),callbacks); expect(readonly.data.activeCampaignId).toBe('one'); expect(()=>readonly.write.updateContext({ currentFeature:'blocked' })).toThrow('campaign-queue-closed');
+    } finally { vi.clearAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.resetModules(); }
+});

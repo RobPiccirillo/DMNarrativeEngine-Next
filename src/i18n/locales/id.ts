@@ -29,6 +29,11 @@ export const id: LocalePack = {
 
     strings: {
         'hub.delete.cancel': 'Batal',
+        'hub.delete.adoptedConfirm': "Hapus kampanye ini? Salinan pemulihan akan disimpan.",
+        'hub.delete.preparing': "Menyiapkan penghapusan…",
+        'hub.delete.failed': "Kampanye tidak dapat dihapus. Silakan coba lagi.",
+        'hub.delete.waiting': "Jendela lain masih perlu menyelesaikan penyimpanan. Coba lagi setelah siap.",
+        'hub.delete.conversionPending': "Selesaikan atau batalkan konversi sebelum menghapus kampanye ini.",
         'hub.delete.confirmAction': 'Hapus',
         'header.settings.label': 'Pengaturan',
     },

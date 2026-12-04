@@ -1,4 +1,24 @@
 import { createAcceptanceRouter } from './server/routes/acceptance.js';
+import { createAuthorityRouter } from './server/services/canonicalAuthority/router.js';
+import { createCanonicalAuthorityRoutes,rejectRetiredLegacyRoutes } from './server/routes/canonicalAuthority.js';
+import { registerCoreAuthority,registerCampaignFreeze,legacyRemainderRequestScope } from './server/lib/coreAuthorityBoundary.js';
+import { createCampaignFreeze } from './server/services/canonicalAuthority/campaignFreeze.js';
+import { createCampaignFreezeRoutes,campaignFreezeRequestScope } from './server/routes/campaignFreeze.js';
+import { captureLegacyShadowOperations } from './server/routes/canonicalShadow.js';
+import { createShadowLifecycle } from './server/services/canonicalAuthority/shadowLifecycle.js';
+import { createShadowLifecycleRoutes } from './server/routes/canonicalShadowLifecycle.js';
+import { createGenerationRestore } from './server/services/canonicalAuthority/generationRestore.js';
+import { createCanonicalRestoreRoutes } from './server/routes/canonicalRestore.js';
+import { createGenerationRollback } from './server/services/canonicalAuthority/generationRollback.js';
+import { createCanonicalRollbackRoutes } from './server/routes/canonicalRollback.js';
+import { createEmptyCampaignLifecycle } from './server/services/canonicalAuthority/emptyCampaign.js';
+import { createCanonicalEmptyCampaignRoutes } from './server/routes/canonicalEmptyCampaign.js';
+import { createGenerationDelete } from './server/services/canonicalAuthority/generationDelete.js';
+import { createCanonicalDeleteRoutes } from './server/routes/canonicalDelete.js';
+import { createRecoveryStatus } from './server/services/canonicalAuthority/recoveryStatus.js';
+import { createCanonicalRecoveryRoutes } from './server/routes/canonicalRecovery.js';
+import { createSchemaUpgradeLifecycle } from './server/services/canonicalAuthority/schemaUpgrade.js';
+import { createCanonicalSchemaUpgradeRoutes } from './server/routes/canonicalSchemaUpgrade.js';
 import { acceptanceWriteGuard } from './server/lib/acceptanceWriteGuard.js';
 import express from 'express';
 import cors from 'cors';
@@ -37,10 +57,16 @@ import { acquireLease } from './server/lib/dataDirectoryLease.js';
 
 // Cooperating offline migration exclusion only; no campaign DB discovery/open.
 const dataLease = acquireLease(DATA_DIR, 'application-server');
-process.once('exit', () => dataLease.release());
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => process.exit(0));
 
 const app = express();
+const campaignFreeze=createCampaignFreeze({ dataRoot:DATA_DIR });
+app.use(createCanonicalRecoveryRoutes(createRecoveryStatus({ dataRoot:DATA_DIR,freeze:campaignFreeze })));
+const coreAuthority=createAuthorityRouter({ dataRoot:DATA_DIR,guardWrite:id=>campaignFreeze.assertWrite(id),recoveryFence:(id,token)=>campaignFreeze.assertFrozen(id,token),admissionFence:id=>campaignFreeze.openFence(id),sourceOptions:{ descriptorRoots:[BUNDLED_MODS_DIR,MODS_DIR],assetRoots:{ portraits:PUBLIC_ASSETS_DIR } },remainderFamilies:()=>serverTableRegistry.list().map(table=>table.fileSuffix.replace(/^\./,'').replace(/\.json$/,'')) });
+registerCoreAuthority(CAMPAIGNS_DIR,coreAuthority);
+registerCampaignFreeze(CAMPAIGNS_DIR,campaignFreeze);
+app.use(createCanonicalSchemaUpgradeRoutes(createSchemaUpgradeLifecycle({ dataRoot:DATA_DIR,lifetimeLease:dataLease,authority:coreAuthority,freeze:campaignFreeze,assetRoots:{ portraits:PUBLIC_ASSETS_DIR },enabled:phase4SqlEnabled })));
+process.once('exit',()=>{ coreAuthority.shutdown(); dataLease.release(); });
 const PORT = 3001;
 
 // Initialize vault
@@ -123,10 +149,22 @@ app.use(express.json({ limit: '64mb' }));
 app.use('/assets/portraits', express.static(PUBLIC_ASSETS_DIR));
 // Scene images only. This was express.static over the whole campaign data
 // directory, which served every state, archive and ledger file as well.
-app.use(createCampaignAssetsRouter());
+app.use(createCampaignAssetsRouter({ authority:coreAuthority }));
+app.use(createCampaignFreezeRoutes({ freeze:campaignFreeze,directory:CAMPAIGNS_DIR,authority:coreAuthority }));
+const phase4SqlEnabled=process.env.NARRATIVE_PHASE4_SQL_CORE==='1';
+app.use(createShadowLifecycleRoutes(createShadowLifecycle({ dataRoot:DATA_DIR,lifetimeLease:dataLease,authority:coreAuthority,freeze:campaignFreeze,cutoverEnabled:phase4SqlEnabled,sourceOptions:{ descriptorRoots:[BUNDLED_MODS_DIR,MODS_DIR],assetRoots:{ portraits:PUBLIC_ASSETS_DIR } } })));
+app.use(createCanonicalRestoreRoutes({ authority:coreAuthority,lifecycle:createGenerationRestore({ dataRoot:DATA_DIR,lifetimeLease:dataLease,authority:coreAuthority,freeze:campaignFreeze,assetRoots:{ portraits:PUBLIC_ASSETS_DIR } }) }));
+app.use(createCanonicalRollbackRoutes(createGenerationRollback({ dataRoot:DATA_DIR,lifetimeLease:dataLease,authority:coreAuthority,freeze:campaignFreeze,sourceOptions:{ descriptorRoots:[BUNDLED_MODS_DIR,MODS_DIR],assetRoots:{ portraits:PUBLIC_ASSETS_DIR } } })));
+app.use(createCanonicalEmptyCampaignRoutes(createEmptyCampaignLifecycle({ dataRoot:DATA_DIR,lifetimeLease:dataLease,authority:coreAuthority,freeze:campaignFreeze,enabled:phase4SqlEnabled })));
+app.use(createCanonicalDeleteRoutes(createGenerationDelete({ dataRoot:DATA_DIR,lifetimeLease:dataLease,authority:coreAuthority,freeze:campaignFreeze,enabled:phase4SqlEnabled,sourceOptions:{ assetRoots:{ portraits:PUBLIC_ASSETS_DIR } } })));
+app.use('/api/campaigns/:id',campaignFreezeRequestScope(campaignFreeze));
+app.use('/api/campaigns/:id',legacyRemainderRequestScope(CAMPAIGNS_DIR));
+app.use('/api/campaigns/:id',captureLegacyShadowOperations(coreAuthority,{ onFailure:code=>console.warn('[CanonicalShadow]',code) }));
+app.use(createCanonicalAuthorityRoutes(coreAuthority));
+app.use('/api/campaigns/:id',rejectRetiredLegacyRoutes(coreAuthority));
 app.use('/api/campaigns/:id', acceptanceWriteGuard(CAMPAIGNS_DIR));
 app.use(createLifecycleRouter());
-app.use(createAcceptanceRouter());
+app.use(createAcceptanceRouter(undefined,coreAuthority,{ trackOptional:(id,action)=>campaignFreeze.track(id,'optional-writer',action) }));
 
 // ─── Vector Search Init ───
 try {
@@ -144,7 +182,7 @@ warmupTts().catch(err => console.error('[TTS] Warmup failed:', err.message));
 // ─── Routes ───
 app.use(createVaultRouter(vault));
 app.use(createSettingsRouter());
-app.use(createCampaignsRouter());
+app.use(createCampaignsRouter({ authority:coreAuthority }));
 app.use(createArchiveRouter());
 app.use(createChaptersRouter());
 app.use(createTimelineRouter());

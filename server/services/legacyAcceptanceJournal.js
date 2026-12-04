@@ -64,8 +64,9 @@ function validDocument(document, instance) {
     if (pending.length > 1) fail('multiple-unresolved-commands');
     return document;
 }
+export { validDocument as verifyLegacyAcceptanceDocument };
 
-export function createLegacyAcceptanceJournal({ directory, storageId, campaignInstance, targets, allowDraftTarget = false, boundary = () => {} }) {
+export function createLegacyAcceptanceJournal({ directory, storageId, campaignInstance, targets, allowDraftTarget = false, boundary = () => {}, persistence,guardWrite=()=>{} }) {
     if (!/^[a-zA-Z0-9_-]+$/.test(storageId) || !text(campaignInstance)) fail('invalid-campaign-binding');
     const root = path.resolve(directory);
     const file = path.join(root, `${storageId}.acceptance.json`);
@@ -80,11 +81,13 @@ export function createLegacyAcceptanceJournal({ directory, storageId, campaignIn
         try { return action(); } finally { active = false; }
     };
     const publish = document => {
+        guardWrite();
         validDocument(document, campaignInstance);
+        if(persistence) { persistence.publish(document); return; }
         publishDurable(file, Buffer.from(JSON.stringify(document, null, 2)), point => boundary(`journal:${point}`));
     };
     const load = () => {
-        const document = readStrictJson(file);
+        const document = persistence?persistence.load():readStrictJson(file);
         if (document === null) return null;
         return validDocument(document, campaignInstance);
     };
@@ -221,10 +224,11 @@ export function createLegacyAcceptanceJournal({ directory, storageId, campaignIn
                         : step.kind === 'archive-append' ? Buffer.concat([(current ?? Buffer.alloc(0)).subarray(0, step.originalLength), recordedAfter]) : recordedAfter;
                     if (byteVersion(after) !== step.afterVersion) fail('prepared-write-payload-conflict');
                     boundary(`before-write:${id}`);
+                    guardWrite();
                     if (step.kind === 'archive-append' && !repair) {
                         const fd = fs.openSync(target, 'a');
                         try { fs.writeFileSync(fd, recordedAfter); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
-                    } else publishDurable(target, after, point => boundary(`target:${id}:${point}`));
+                    } else publishDurable(target, after, point => { boundary(`target:${id}:${point}`); guardWrite(); });
                     boundary(`after-write:${id}`);
                     if (byteVersion(readExact(target)) !== step.afterVersion) fail('target-verification-failed');
                     decision = repair ? 'owned-tail-repaired' : 'applied';

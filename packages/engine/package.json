@@ -7,6 +7,18 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
+    "./contracts/hostAcceptance": {
+      "types": "./dist/contracts/hostAcceptance.d.ts",
+      "import": "./dist/contracts/hostAcceptance.js"
+    },
+    "./contracts/canonicalCore": {
+      "types": "./dist/contracts/canonicalCore.d.ts",
+      "import": "./dist/contracts/canonicalCore.js"
+    },
+    "./contracts/canonicalDraftLifecycle": {
+      "types": "./dist/contracts/canonicalDraftLifecycle.d.ts",
+      "import": "./dist/contracts/canonicalDraftLifecycle.js"
+    },
     "./contracts/draftLifecycle": {
       "types": "./dist/contracts/draftLifecycle.d.ts",
       "import": "./dist/contracts/draftLifecycle.js"

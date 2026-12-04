@@ -14,7 +14,7 @@ import { campaignResourceRequest } from '../../store/campaignStateTransport';
 
 import { API_BASE as API } from '../../lib/apiBase';
 import type { TableDescriptor, RecordShape } from '@narrative/engine';
-import { captureStateSaveToken } from '../../store/campaignStateTransport';
+import { captureStateSaveToken,captureQueuedStateSaveToken } from '../../store/campaignStateTransport';
 import type { StateSaveToken } from '../../store/campaignStateTransport';
 
 type ArrayEmpty = [];
@@ -169,7 +169,7 @@ export function createDebouncedSave<T>(
         const { activeCampaignId } = getState();
         if (!activeCampaignId) return;
         if (timer) clearTimeout(timer);
-        captured = captureStateSaveToken(activeCampaignId);
+        captured = captureQueuedStateSaveToken(activeCampaignId);
         const token = captured;
         timer = setTimeout(() => {
             timer = null;

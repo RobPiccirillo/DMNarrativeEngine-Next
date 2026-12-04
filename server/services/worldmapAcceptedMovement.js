@@ -8,9 +8,10 @@ const keys = (value, allowed) => object(value) && Object.keys(value).every(key =
 
 export function validateWorldmapMovement(result, command, inputs) {
     semanticBytes(result);
-    if (!keys(result, ['format', 'commandId', 'campaignInstance', 'revisionId', 'hash', 'inputs', 'tables', 'routes', 'solverAfter'])
-        || result.format !== 'worldmap-accepted-movement-v1' || result.commandId !== command.commandId
-        || result.campaignInstance !== command.campaignInstance || result.revisionId !== command.payload.revisionId || result.hash !== command.payload.hash
+    const canonical=command.binding==='canonical-preparation-v1',scope=canonical?'campaignId':'campaignInstance';
+    if (!keys(result, ['format', 'commandId', scope, 'revisionId', 'hash', 'inputs', 'tables', 'routes', 'solverAfter'])
+        || result.format !== (canonical?'canonical-worldmap-accepted-movement-v1':'worldmap-accepted-movement-v1') || result.commandId !== command.commandId
+        || result[scope] !== command[scope] || result.revisionId !== command.payload.revisionId || result.hash !== command.payload.hash
         || semanticBytes(result.inputs) !== semanticBytes(inputs) || !object(result.tables) || !Array.isArray(result.routes)) fail();
     if (!keys(result.solverAfter, ['format', 'campaignId', 'transects', 'preference']) || result.solverAfter.format !== 'worldmap-solver-input-v1'
         || (result.solverAfter.transects !== null && !Array.isArray(result.solverAfter.transects))) fail();

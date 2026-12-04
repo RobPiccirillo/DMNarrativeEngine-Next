@@ -1,0 +1,117 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
+import express from 'express';
+import request from 'supertest';
+import { readyLifecycle } from '../../server/__tests__/fixtures/lifecycleCampaign.js';
+import { createAcceptanceCoordinator } from '../../server/services/acceptanceCoordinator.js';
+import { createAcceptanceRouter } from '../../server/routes/acceptance.js';
+import { createCampaignFreezeRoutes,campaignFreezeRequestScope } from '../../server/routes/campaignFreeze.js';
+import { createCanonicalAuthorityRoutes,rejectRetiredLegacyRoutes } from '../../server/routes/canonicalAuthority.js';
+import { createCanonicalRollbackRoutes } from '../../server/routes/canonicalRollback.js';
+import { createShadowLifecycleRoutes } from '../../server/routes/canonicalShadowLifecycle.js';
+import { createCanonicalRestoreRoutes } from '../../server/routes/canonicalRestore.js';
+import { createGenerationRestore } from '../../server/services/canonicalAuthority/generationRestore.js';
+import { createCampaignFreeze } from '../../server/services/canonicalAuthority/campaignFreeze.js';
+import { createAuthorityRouter } from '../../server/services/canonicalAuthority/router.js';
+import { createShadowLifecycle } from '../../server/services/canonicalAuthority/shadowLifecycle.js';
+import { createGenerationRollback } from '../../server/services/canonicalAuthority/generationRollback.js';
+import { acquireLease } from '../../server/lib/dataDirectoryLease.js';
+import { acceptanceCandidate } from '@narrative/engine/contracts/draftLifecycle';
+import { canonical,hash } from '../../server/repositories/live/value.js';
+
+export async function evaluateHostRollback(assert) {
+    const workspace=fs.mkdtempSync(path.join(os.tmpdir(),'phase4-host-rollback-eval-')),root=path.join(workspace,'data'),directory=path.join(root,'campaigns'),timings={};
+    const legacy=await readyLifecycle(directory,'source','Historical P3 Story — 雪.'),groups=['stakes','prologue','pressure','location','agency','repression','bookkeeping','travel','compute'];
+    const original=createAcceptanceCoordinator({ directory,authorityDirectory:path.join(root,'authority') }),prepared=await original.preflight('source',legacy.candidate,legacy.view.saveToken.storageToken),oldOutcome=await original.commit('source',{ ticketId:prepared.ticketId,command:prepared.command,bundle:{ groups } });
+    await original.acknowledge('source',oldOutcome.logicalKey,oldOutcome.outcome.head);
+    fs.writeFileSync(path.join(directory,'source.json'),JSON.stringify({ id:'source',name:'Existing P3 campaign' }));
+    const frozenBytes=fs.readdirSync(directory).map(file=>[file,hash(fs.readFileSync(path.join(directory,file)))]),lease=acquireLease(root,'application-server'),freeze=createCampaignFreeze({ dataRoot:root });
+    const authority=createAuthorityRouter({ dataRoot:root,guardWrite:id=>freeze.assertWrite(id),admissionFence:id=>freeze.openFence(id),recoveryFence:(id,token)=>freeze.assertFrozen(id,token) });
+    const conversion=createShadowLifecycle({ dataRoot:root,lifetimeLease:lease,authority,freeze,cutoverEnabled:true }),rollback=createGenerationRollback({ dataRoot:root,lifetimeLease:lease,authority,freeze }),restore=createGenerationRestore({ dataRoot:root,lifetimeLease:lease,authority,freeze });
+    const app=express(); app.use(express.json()); app.use(createCampaignFreezeRoutes({ freeze,directory,authority })); app.use(createCanonicalRollbackRoutes(rollback)); app.use(createCanonicalRestoreRoutes({ authority,lifecycle:restore })); app.use(createShadowLifecycleRoutes(conversion));
+    app.use('/api/campaigns/:id',campaignFreezeRequestScope(freeze)); app.use(createCanonicalAuthorityRoutes(authority)); app.use('/api/campaigns/:id',rejectRetiredLegacyRoutes(authority));
+    const coordinator=createAcceptanceCoordinator({ directory,authorityRouter:authority }); app.use(createAcceptanceRouter(coordinator,authority));
+    async function call(method,suffix,body,expected=200,extra={}) {
+        const token=authority.stateToken('source'),headers={ 'X-Campaign-Session':'first','X-Campaign-Writer-Epoch':String(freeze.inspect('source').epoch),'X-Phase3-State-Token':encodeURIComponent(JSON.stringify(token)),'X-Phase4-Storage':encodeURIComponent(JSON.stringify({ campaignId:token.campaignId,...token.storage })),...extra };
+        let pending=request(app)[method]('/api/campaigns/source'+suffix); for(const [key,value] of Object.entries(headers)) pending=pending.set(key,value);
+        const response=await pending.send(body); assert(response.status===expected,`rollback-http-${suffix}:${response.status}:${response.body.code ?? 'unexpected'}:${canonical(response.body.findings ?? [])}`); return response.body;
+    }
+    async function measured(name,action) { const start=performance.now(),result=await action(); timings[name]=Math.round((performance.now()-start)*1000)/1000; return result; }
+    const proofs=[];
+    try {
+        const requestId=randomUUID(),preview=await conversion.preview('source',{ requestId }); await conversion.publish('source',{ requestId,previewDigest:preview.report.digest });
+        for(const session of ['first','second']) freeze.register('source',session);
+        const frozen=freeze.prepare('source'); for(const session of ['first','second']) freeze.acknowledge('source',{ session,token:frozen.token,drained:true });
+        await conversion.prepare('source',{ requestId,freezeToken:frozen.token }); await conversion.convert('source',{ requestId,freezeToken:frozen.token });
+        const converted=JSON.parse(fs.readFileSync(path.join(root,'authority/campaign-operations/source',requestId,'operation.json'),'utf8')); proofs.push(converted.cutover.preProofWorkspace,converted.cutover.cutoverProofWorkspace);
+        assert(!authority.resolve('source').firstWrite,'rollback-eval-cutover-latched');
+        const historicalBackup=await freeze.withRequest({ campaign:'source',session:'first',epoch:freeze.inspect('source').epoch,category:'backup' },()=>authority.backupCurrent('source',{ label:'Before adopted legacy Story' }));
+        assert(canonical((await call('post','/acceptance/prepare',{ candidate:legacy.candidate,storageToken:'stale' })).outcome)===canonical(oldOutcome.outcome),'rollback-eval-imported-replay-changed');
+        const state=authority.hydrate('source').state;
+        await call('post','/core/state-save',{ requestId:randomUUID(),state:{ ...state,context:{ ...state.context,worldDay:4 } } });
+        assert(!authority.resolve('source').firstWrite,'rollback-eval-noncore-latched');
+        const oldBinding=authority.resolve('source').storage,drain=await call('post','/authority/freeze/prepare',{});
+        for(const session of ['first','second']) await call('post','/authority/freeze/acknowledge',{ session,token:drain.token,drained:true });
+        await call('post','/authority/freeze/seal',{ token:drain.token });
+        const rollbackId=randomUUID(),reversed=await measured('productionRollbackBothProofsPublicationMs',()=>call('post','/authority/rollback',{ requestId:rollbackId,freezeToken:drain.token }));
+        const reversedReceipt=JSON.parse(fs.readFileSync(path.join(root,'authority/rollback-operations/source',rollbackId,'operation.json'),'utf8')); proofs.push(reversedReceipt.preWorkspace,reversedReceipt.legacyWorkspace);
+        const selected=authority.resolve('source');
+        assert(reversed.stage==='ready' && selected.legacyAdapter && selected.epoch===3 && !selected.firstWrite && selected.storage.generation!==oldBinding.generation && selected.storage.nonce!==oldBinding.nonce,'rollback-eval-legacy-publication-failed');
+        assert(authority.hydrate('source').state.context.worldDay===4,'rollback-eval-current-noncore-lost');
+        assert(canonical((await call('post','/acceptance/prepare',{ candidate:legacy.candidate,storageToken:'stale' })).outcome)===canonical(oldOutcome.outcome),'rollback-eval-old-outcome-lost');
+        const current=authority.hydrate('source').state;
+        await call('post','/core/state-save',{ requestId:randomUUID(),state:{ ...current,messages:[...current.messages,{ id:'next-user',role:'user',content:'Continue.',timestamp:100 },{ id:'next-assistant',role:'assistant',content:'',timestamp:101 }] } });
+        const begun=await call('post','/lifecycle',{ action:'begin',transitionId:randomUUID(),kind:'initial',profileId:'constrained-local-v1',sourceMessageId:'next-user',assistantMessageId:'next-assistant',archivedUserText:'Continue.' });
+        const story='  Exact adopted-legacy Story — 雪.\n',finished=await call('post','/lifecycle',{ action:'finish',transitionId:randomUUID(),setId:begun.document.activeSetId,attemptId:begun.attempt.id,status:'completed',text:story,expectedVersion:begun.version });
+        const set=finished.document.sets.find(row=>row.id===finished.document.activeSetId),revision=set.revisions.find(row=>row.id===set.selectedRevisionId),working=authority.hydrate('source').state;
+        await call('post','/core/state-save',{ requestId:randomUUID(),state:{ ...working,messages:working.messages.map(row=>row.id==='next-assistant'?{ ...row,content:revision.text,draftSetId:set.id,selectedRevisionId:set.selectedRevisionId,displayedRevisionId:set.displayedRevisionId,draftHash:revision.hash,draftStatus:set.state,pendingCommit:true }:row) } });
+        const candidate=acceptanceCandidate(set,story),ticket=await call('post','/acceptance/prepare',{ candidate,storageToken:authority.stateToken('source').storageToken }); assert(ticket.command.expectedFormatEpoch===3,'rollback-eval-legacy-epoch-not-advanced');
+        const accepted=await measured('adoptedLegacyAcceptanceMs',()=>call('post','/acceptance/commit',{ ticketId:ticket.ticketId,command:ticket.command,bundle:{ groups } }));
+        await call('post','/acceptance/acknowledge',{ logicalKey:accepted.logicalKey,head:accepted.outcome.head });
+        authority.close();
+        const replay=await call('post','/acceptance/prepare',{ candidate,storageToken:'stale-restored-epoch' }); assert(replay.status==='duplicate' && canonical(replay.outcome)===canonical(accepted.outcome),'rollback-eval-new-legacy-replay-failed');
+        assert(authority.readScenes('source',['001','002']).length===2 && authority.readScenes('source',['002'])[0].content.includes(story),'rollback-eval-visible-story-changed');
+        const document=(await authority.inspectDrafts('source')).document,stored=document.sets.find(row=>row.id===set.id).revisions.find(row=>row.id===revision.id);
+        assert(stored.text===story && stored.hash===revision.hash && !authority.resolve('source').firstWrite,'rollback-eval-revision-or-latch-changed');
+        const shadowId=randomUUID(),shadowDrain=freeze.prepare('source');
+        for(const session of ['first','second']) freeze.acknowledge('source',{ session,token:shadowDrain.token,drained:true });
+        const reshaded=await measured('productionRetainedReshadowMs',()=>call('post','/authority/reshadow',{ requestId:shadowId,freezeToken:shadowDrain.token }));
+        assert(reshaded.report.status==='verified' && reshaded.report.identity==='retained-canonical-map' && authority.resolve('source').storage.campaignId===oldBinding.campaignId,'rollback-eval-reshadow-identity-failed');
+        const finalDrain=freeze.prepare('source');
+        for(const session of ['first','second']) freeze.acknowledge('source',{ session,token:finalDrain.token,drained:true });
+        await call('post','/authority/prepare',{ requestId:shadowId,freezeToken:finalDrain.token });
+        await measured('productionRecutoverBothProofsPublicationMs',()=>call('post','/authority/convert',{ requestId:shadowId,freezeToken:finalDrain.token }));
+        const recutoverReceipt=JSON.parse(fs.readFileSync(path.join(root,'authority/campaign-operations/source',shadowId,'operation.json'),'utf8')); proofs.push(recutoverReceipt.cutover.preProofWorkspace,recutoverReceipt.cutover.cutoverProofWorkspace);
+        assert(authority.resolve('source').epoch===4 && !authority.resolve('source').firstWrite,'rollback-eval-recutover-latched-or-wrong-epoch');
+        authority.close();
+        assert(canonical((await call('post','/acceptance/prepare',{ candidate,storageToken:'stale-epoch-three' })).outcome)===canonical(accepted.outcome),'rollback-eval-recutover-replay-lost');
+        assert(authority.readStory('source').rows.at(-1).hash===revision.hash,'rollback-eval-recutover-exact-story-lost');
+        const restoreDrain=freeze.prepare('source'); for(const session of ['first','second']) freeze.acknowledge('source',{ session,token:restoreDrain.token,drained:true });
+        await freeze.seal('source',{ token:restoreDrain.token,verifyResolved:()=>authority.assertQuiescent('source') });
+        const restoreId=randomUUID(); await measured('restoreBeforeLegacyAcceptanceWithBothProofsMs',()=>call('post','/backups/'+historicalBackup.timestamp+'/restore',{ requestId:restoreId,freezeToken:restoreDrain.token,storage:authority.resolve('source').storage }));
+        const restoreReceipt=JSON.parse(fs.readFileSync(path.join(root,'authority/restore-operations/source',restoreId,'operation.json'),'utf8')); proofs.push(restoreReceipt.preWorkspace,restoreReceipt.restoreWorkspace);
+        authority.close();
+        assert(authority.readStory('source').rows.length===1 && !authority.readStory('source').rows.some(row=>row.hash===revision.hash),'rollback-eval-displaced-legacy-story-restored');
+        assert(canonical((await call('post','/acceptance/prepare',{ candidate,storageToken:'pre-restore-legacy-token' })).outcome)===canonical(accepted.outcome),'rollback-eval-displaced-legacy-preflight-lost');
+        assert(canonical((await call('post','/acceptance/commit',{ command:ticket.command,bundle:{ groups } })).outcome)===canonical(accepted.outcome),'rollback-eval-displaced-legacy-bundle-lost');
+        assert(canonical(await call('post','/acceptance/acknowledge',{ logicalKey:accepted.logicalKey,head:accepted.outcome.head }))===canonical(accepted.outcome),'rollback-eval-displaced-legacy-ack-lost');
+        assert((await call('post','/acceptance/commit',{ command:ticket.command,bundle:{ groups:[] } },409)).code==='idempotency-key-reused','rollback-eval-displaced-legacy-changed-bundle-accepted');
+        const nativeState=authority.hydrate('source').state;
+        await call('post','/core/state-save',{ requestId:randomUUID(),state:{ ...nativeState,messages:[...nativeState.messages,{ id:'native-user',role:'user',content:'Continue in SQL.',timestamp:102 },{ id:'native-assistant',role:'assistant',content:'',timestamp:103 }] } });
+        await call('post','/lifecycle',{ action:'begin',transitionId:randomUUID(),kind:'initial',profileId:'constrained-local-v1',sourceMessageId:'native-user',assistantMessageId:'native-assistant',archivedUserText:'Continue in SQL.' });
+        assert(authority.resolve('source').stage==='retired' && authority.resolve('source').firstWrite,'rollback-eval-recutover-first-draft-not-latched');
+        const rollbackDenied=freeze.prepare('source'); for(const session of ['first','second']) freeze.acknowledge('source',{ session,token:rollbackDenied.token,drained:true });
+        await freeze.seal('source',{ token:rollbackDenied.token,verifyResolved:()=>authority.assertQuiescent('source') });
+        const denied=await call('post','/authority/rollback',{ requestId:randomUUID(),freezeToken:rollbackDenied.token },409);
+        assert(denied.code==='rollback-prohibited','rollback-eval-post-recutover-rollback-allowed');
+        assert(canonical(frozenBytes)===canonical(fs.readdirSync(directory).map(file=>[file,hash(fs.readFileSync(path.join(directory,file)))])),'rollback-eval-original-source-bytes-changed');
+        return { projection:{ fixture:'mounted-host-prewrite-rollback',source:'existing-accepted-phase3-campaign',cutover:'unwritten-whole-core-sql',historicalReplayAcrossCutover:'original-outcome',noncore:'latest-edits-retained',rollback:'whole-core-higher-epoch-new-currentness',recovery:'both-native-artifacts-restored-original-paths-denied',legacyCore:'sealed-source-only-no-sql-fiction-copyback',newLegacyAcceptance:'shared-public-coordinator-epoch-3-sql-outcomes',newLegacyReplay:'original-outcome-after-reopen',reshadow:'current-legacy-owner-same-canonical-map-independent-compare',recutover:'higher-epoch-four-both-native-proofs',recutoverReplay:'original-legacy-outcome-after-reopen',acceptedLegacyRevisionHash:revision.hash,retainedScenesBeforeRestore:2,restoredScenes:1,displacedLegacyReplay:'exact-public-bundle-outcome-without-story-reapplication',firstWriteLatch:'native-draft-all-core-retired',postWriteRollback:'permanently-rejected',sourceBytes:'unchanged',modelCalls:0,vectorCalls:0 },timingsMs:timings };
+    } finally {
+        authority.close(); lease.release();
+        for(const proof of proofs) { if(path.dirname(path.resolve(proof))!==path.resolve(os.tmpdir()) || !path.basename(proof).startsWith('phase4-isolated-proof-')) throw new Error('unsafe-rollback-proof-cleanup'); fs.rmSync(proof,{ recursive:true,force:true }); }
+        if(path.dirname(workspace)!==path.resolve(os.tmpdir()) || !path.basename(workspace).startsWith('phase4-host-rollback-eval-')) throw new Error('unsafe-rollback-eval-cleanup'); fs.rmSync(workspace,{ recursive:true,force:true });
+    }
+}

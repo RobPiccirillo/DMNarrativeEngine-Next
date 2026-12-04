@@ -1,4 +1,5 @@
 import { guardOrdinaryCampaignFile } from '../lib/acceptanceWriteGuard.js';
+import { assertLegacyCoreFile,readCanonicalArchiveIndex,writeCanonicalArchiveAnnotations } from '../lib/coreAuthorityBoundary.js';
 /**
  * Archive Repository — pure file I/O layer.
  *
@@ -31,6 +32,7 @@ export function appendSceneBlock(campaignId, blockText) {
 /** Read the full archive markdown as a UTF-8 string. Returns '' if the file is missing. */
 export function readArchiveMd(campaignId) {
     const fp = archivePath(campaignId);
+    assertLegacyCoreFile(fp);
     if (!fs.existsSync(fp)) return '';
     return fs.readFileSync(fp, 'utf-8');
 }
@@ -43,22 +45,26 @@ export function readArchiveMd(campaignId) {
  * through `writeJson`'s tmp+rename; this one did not.
  */
 export function writeArchiveMd(campaignId, text) {
+    assertLegacyCoreFile(archivePath(campaignId));
     if (maintainLegacyArchive(path.dirname(archivePath(campaignId)), campaignId, [{ target: 'archive', after: Buffer.from(text, 'utf8') }])) return;
     writeTextAtomic(archivePath(campaignId), text);
 }
 
 /** Does the archive markdown file exist on disk? */
 export function archiveMdExists(campaignId) {
+    assertLegacyCoreFile(archivePath(campaignId));
     return fs.existsSync(archivePath(campaignId));
 }
 
 /** Pre-resolved variant of `archiveMdExists` for callers that already hold a path. */
 export function pathExists(p) {
+    assertLegacyCoreFile(p);
     return fs.existsSync(p);
 }
 
 /** Delete a list of resolved file paths (used by the clear route). No-op if missing. */
 export function deleteFiles(paths) {
+    for (const file of paths) assertLegacyCoreFile(file);
     const archive = paths.find(file => file.endsWith('.archive.md'));
     if (archive) {
         const id = path.basename(archive).slice(0, -'.archive.md'.length);
@@ -75,19 +81,21 @@ export function deleteFiles(paths) {
 
 /** Read the index as an array. Returns `fallback` (default []) if missing/corrupt. */
 export function readIndex(campaignId, fallback = []) {
-    return readJson(archiveIndexPath(campaignId), fallback);
+    return readIndexAt(archiveIndexPath(campaignId), fallback);
 }
 
 /** Overwrite the full index. */
 export function writeIndex(campaignId, entries) {
-    writeJson(archiveIndexPath(campaignId), entries);
+    writeIndexAt(archiveIndexPath(campaignId), entries);
 }
 
 /** Pre-resolved variants — used by append/edit-sync where the path is already computed. */
 export function readIndexAt(idxPath, fallback = []) {
+    const projected=readCanonicalArchiveIndex(idxPath); if(projected.handled) return projected.value;
     return readJson(idxPath, fallback);
 }
 export function writeIndexAt(idxPath, entries) {
+    if(writeCanonicalArchiveAnnotations(idxPath,entries)) return;
     writeJson(idxPath, entries);
 }
 

@@ -6,6 +6,7 @@ import { extractAndStripSceneStakes } from './sceneStakesTag';
 import { getToolDefinitions } from './toolHandlers';
 import { resolveToolHandler } from './toolRegistry';
 import { renderHistoricalEvidence } from '../inference/historicalEvidence';
+import { runCampaignGeneration } from '../../store/campaignSession';
 
 // ── Constants ──────────────────────────────────────────────────────────
 export const MAX_CONTINUE_TOOL_CALLS = 3;
@@ -14,6 +15,7 @@ export const SCENE_CONTINUE_DIVIDER = '\n\n---\n\n';
 // ── Types ──────────────────────────────────────────────────────────────
 
 export interface SceneContinueOptions {
+    campaignId?: string | null;
     inferenceProfileId?: 'current' | 'constrained-local-v1';
     provider: LLMProvider | EndpointConfig | ProviderConfig;
     /** Snapshot path: getCachedSwipePayload(). Fallback path: freshly built payload (§6). */
@@ -150,6 +152,9 @@ export function generateSceneContinuation(
     opts: SceneContinueOptions,
     onChunk: (partialText: string) => void,   // continuation text only — caller does the merge
 ): Promise<SceneContinueResult> {
+    return runCampaignGeneration(opts.campaignId ?? null,()=>generateContinuation(opts,onChunk));
+}
+function generateContinuation(opts: SceneContinueOptions,onChunk: (partialText: string) => void): Promise<SceneContinueResult> {
     const { provider, basePayload, assistantText, directive, modelName, temperature, abortSignal } = opts;
     const constrained = opts.inferenceProfileId === 'constrained-local-v1';
     const allowDiceTool = !constrained && opts.allowDiceTool;

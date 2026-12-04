@@ -1,19 +1,23 @@
 import type { AttemptKind, AttemptRef, DraftRef, DraftRevision, DraftSet, GenerationAttempt, RevisionRef } from '@narrative/engine/contracts/draftLifecycle';
+import type { CanonicalDraftSet,CanonicalAttempt,CanonicalDraftRevision } from '@narrative/engine/contracts/canonicalDraftLifecycle';
+import type { StableId } from '@narrative/engine/contracts/identity';
 import type { ChatMessage, SwipeVariant } from '../../../types';
 import { useAppStore } from '../../../store/useAppStore';
 import { saveCampaignState } from '../../../store/campaignStore';
 import { API_BASE } from '../../../lib/apiBase';
-import { rememberStateSaveToken } from '../../../store/campaignStateTransport';
+import { rememberStateSaveToken,canonicalStorageHeaders } from '../../../store/campaignStateTransport';
 import type { StateSaveToken } from '../../../store/campaignStateTransport';
 
 export interface LifecycleView {
+    binding?: 'canonical-lifecycle-v1';
     campaignId: string;
     managed: boolean;
     version?: string;
     head?: string;
     saveToken?: StateSaveToken;
-    document?: { schemaVersion: 1; campaignInstance: string; activeSetId: DraftRef | null; sets: DraftSet[]; conflicts: { code: string }[];
-        storageGuard?: { format: 'legacy-storage-scope-v1'; storageId: string; token: string; phase: string; assetAliases?: Record<string, string> } };
+    document?: { schemaVersion: 1; activeSetId: DraftRef | StableId<'draft'> | null; sets: (DraftSet | CanonicalDraftSet)[]; conflicts: { code: string }[] } & (
+        { campaignInstance: string; campaignId?: never; storageGuard?: { format: 'legacy-storage-scope-v1'; storageId: string; token: string; phase: string; assetAliases?: Record<string, string> } }
+        | { campaignId: StableId<'campaign'>; campaignInstance?: never; storageGuard?: never });
     pendingAcceptance?: { logicalKey: string; status: string } | null;
     unacknowledged?: { logicalKey: string; outcome: unknown }[];
     status: 'ready' | 'saving' | 'unsaved' | 'conflict' | 'recovering';
@@ -21,7 +25,7 @@ export interface LifecycleView {
     unsavedRequest?: Record<string, unknown>;
 }
 
-export interface DraftAttemptHandle { campaignId: string; setId: DraftRef; attemptId: AttemptRef; kind: AttemptKind; selectionVersion?: string; displayEpoch?: number }
+export interface DraftAttemptHandle { campaignId: string; setId: DraftRef | StableId<'draft'>; attemptId: AttemptRef | StableId<'generation-attempt'>; kind: AttemptKind; selectionVersion?: string; displayEpoch?: number }
 const displayEpochs = new Map<string, number>();
 const displayKey = (campaign: string, set: string) => campaign + ':' + set;
 export function ownsDraftDisplay(handle: DraftAttemptHandle): boolean {
@@ -43,7 +47,7 @@ function serialize<T>(id: string, operation: () => Promise<T>): Promise<T> {
     return next;
 }
 
-export function activeDraft(view = useAppStore.getState().draftLifecycle): DraftSet | undefined {
+export function activeDraft(view = useAppStore.getState().draftLifecycle): DraftSet | CanonicalDraftSet | undefined {
     return view?.document?.sets.find(set => set.id === view.document?.activeSetId);
 }
 
@@ -71,9 +75,9 @@ function project(id: string, view: LifecycleView, applyText: boolean, syncVarian
     useAppStore.setState({ draftLifecycle: view, messages });
 }
 
-async function transport(id: string, body?: Record<string, unknown>): Promise<LifecycleView & { attempt?: GenerationAttempt; revision?: DraftRevision }> {
+async function transport(id: string, body?: Record<string, unknown>): Promise<LifecycleView & { attempt?: GenerationAttempt | CanonicalAttempt; revision?: DraftRevision | CanonicalDraftRevision }> {
     const response = await fetch(`${API_BASE}/campaigns/${id}/lifecycle`, body ? {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...canonicalStorageHeaders(id) }, body: JSON.stringify(body),
     } : undefined);
     const value = await response.json();
     if (!response.ok) throw Object.assign(new Error(value.code ?? `HTTP ${response.status}`), { code: value.code, status: response.status });
@@ -151,7 +155,7 @@ export async function finishDraftAttempt(handle: DraftAttemptHandle | null, stat
     });
 }
 
-export async function chooseDraftRevision(messageId: string, revisionId: RevisionRef, displayedText: string): Promise<void> {
+export async function chooseDraftRevision(messageId: string, revisionId: RevisionRef | StableId<'revision'>, displayedText: string): Promise<void> {
     const store = useAppStore.getState(), set = activeDraft();
     if (!store.activeCampaignId || !set || set.assistantMessageId !== messageId) return;
     const key = displayKey(store.activeCampaignId, set.id); displayEpochs.set(key, (displayEpochs.get(key) ?? 0) + 1);

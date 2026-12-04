@@ -22,7 +22,7 @@ const CAMPAIGN_ID = /^[a-zA-Z0-9_-]+$/;
 // `<id>.png`; the other extensions cover images a provider may return later.
 const IMAGE_FILE = /^[a-zA-Z0-9_-]+\.(png|jpe?g|webp|gif|avif)$/i;
 
-export function createCampaignAssetsRouter() {
+export function createCampaignAssetsRouter({ authority }={}) {
     const router = Router();
 
     router.get('/assets/campaigns/:campaignId/scene-images/:file', (req, res) => {
@@ -31,6 +31,13 @@ export function createCampaignAssetsRouter() {
             res.status(404).end();
             return;
         }
+        try {
+            const selected=authority?.resolve(campaignId);
+            if(selected?.selection==='sqlite' || selected?.legacyAdapter) {
+                const asset=authority.readAsset(campaignId,`/assets/campaigns/${campaignId}/scene-images/${file}`);
+                res.set('Cache-Control','private, no-cache').set('X-Content-Type-Options','nosniff').set('ETag','"'+asset.hash+'"').type(asset.type).send(asset.bytes); return;
+            }
+        } catch(error) { res.status(error.statusCode ?? 409).json({ code:error.code ?? error.message }); return; }
         // `root` confines the lookup to this campaign's image folder even if a
         // name slipped past the patterns above; dotfiles are refused outright.
         res.sendFile(file, {

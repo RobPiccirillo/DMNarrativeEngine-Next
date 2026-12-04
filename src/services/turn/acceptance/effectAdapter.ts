@@ -1,3 +1,4 @@
+import { runCampaignOptionalWork } from '../../../store/campaignSession';
 import { backgroundQueue } from '../../infrastructure/backgroundQueue';
 import type { api } from '../../llm/apiClient';
 import type { useAppStore } from '../../../store/useAppStore';
@@ -6,6 +7,10 @@ import type { RelationshipMemoryCollections } from '../../../store/relationshipM
 import type { DivergenceRegister } from '../../../types';
 
 export interface TurnEffectAdapter {
+    validateOptionalProposal?: (kind: 'profile' | 'inventory', value: import('../../../types').CharacterProfile | import('../../../types').InventoryItem[]) => void;
+    validateOptionalNpcProposal?: (id: string, patch: Partial<import('../../../types').NPCEntry>) => void;
+    validateOptionalPresenceProposal?: (place: string | null, feature: string | null) => void;
+    validateOptionalPlayerProposal?: (patch: Partial<import('../../../types').PlayerCharacter>) => void;
     generationPosition?: string | null;
     recorded?: { now: number; randomFor: (writer: 'agency' | 'repression') => () => number; newId: (writer?: 'agency' | 'location') => string };
     modelCall?: import('../hostFacade').HostFacadeBuildOptions['modelCall'];
@@ -25,7 +30,10 @@ export interface TurnEffectAdapter {
     saveDivergence: (id: string, value: DivergenceRegister) => Promise<void>;
 }
 
-export function enqueueTurnEffect(adapter: TurnEffectAdapter | undefined, label: string, work: () => Promise<void>, model = true): Promise<void> {
+export function enqueueTurnEffect(adapter: TurnEffectAdapter | undefined, label: string, work: () => Promise<void>, model = true, campaignId: string | null = null): Promise<void> {
     if (adapter) return adapter.enqueue(label, work, model);
-    return model ? backgroundQueue.pushModel(label, work) : backgroundQueue.push(label, work);
+    return runCampaignOptionalWork(campaignId, assertCurrent => {
+        const checked = async () => { assertCurrent(); await work(); };
+        return model ? backgroundQueue.pushModel(label, checked) : backgroundQueue.push(label, checked);
+    });
 }

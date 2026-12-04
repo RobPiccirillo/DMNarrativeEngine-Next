@@ -58,6 +58,14 @@ export function runAgencyTick(
     facade?: HostFacade,
 ): void {
     if (!npcLedger || npcLedger.length === 0) return;
+    if (state.coreControl) {
+        npcLedger = npcLedger.filter(npc => {
+            const control = state.coreControl!.controllers[npc.id];
+            if (!control) throw new Error('missing-canonical-npc-control');
+            return control.controller === 'engine';
+        });
+        if (npcLedger.length === 0) return;
+    }
 
     const writeCallbacks = facade
         ? { ...callbacks, updateContext: facade.write.updateContext, updateNPC: facade.write.updateNPC }
@@ -410,7 +418,7 @@ function runTimeskipPath(
                     });
                 }
             }
-        }).catch((e) => console.warn('[AgencyTick] Timeskip-Narration queue push failed:', e));
+        }, true, state.activeCampaignId).catch((e) => console.warn('[AgencyTick] Timeskip-Narration queue push failed:', e));
     }
 }
 

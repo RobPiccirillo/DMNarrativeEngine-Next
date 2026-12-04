@@ -1,6 +1,6 @@
 import { createWorldMapRuntime } from '../../../../public/bundled-mods/worldmap/runtime.js';
 import sourceBinding from './worldmapSource.json';
-import { isLegacyAcceptanceCommand } from '@narrative/engine/contracts/legacyAcceptance';
+import { isHostAcceptanceCommand,acceptanceCampaign } from '@narrative/engine/contracts/hostAcceptance';
 const expectedSource = Object.freeze({ ...sourceBinding });
 
 const capabilities = new WeakMap();
@@ -62,7 +62,7 @@ function checked(capability, command) {
 
 export async function createWorldMapPreparation(command, inputs, store, frozen, liveCampaign = () => store.getState().activeCampaignId) {
     if (!binding?.active) fail('worldmap-bundled-source-unavailable');
-    if (!isLegacyAcceptanceCommand(command) || command.payload?.campaignInstance !== command.campaignInstance
+    if (!isHostAcceptanceCommand(command) || (command.payload?.campaignInstance ?? command.payload?.campaignId) !== acceptanceCampaign(command)
         || command.payload?.revisionId !== frozen.revisionId || command.payload?.hash !== frozen.hash
         || !Number.isSafeInteger(inputs?.now) || !inputs.worldSeed || !inputs.journeyId) fail('invalid-worldmap-preparation-binding');
     const current = binding;
@@ -119,7 +119,7 @@ export async function createWorldMapPreparation(command, inputs, store, frozen, 
         finish: (cap, boundCommand) => invoke(cap, boundCommand, async () => {
             checked(cap, boundCommand); await runtime.drain(); check();
             if (runtimeVersion(current.runtime) !== originalRuntimeVersion) fail('worldmap-runtime-source-version-conflict');
-            return JSON.parse(JSON.stringify({ format: 'worldmap-accepted-movement-v1', commandId: command.commandId, campaignInstance: command.campaignInstance,
+            return JSON.parse(JSON.stringify({ ...(command.binding==='canonical-preparation-v1'?{ format:'canonical-worldmap-accepted-movement-v1',campaignId:command.campaignId }:{ format:'worldmap-accepted-movement-v1',campaignInstance:command.campaignInstance }), commandId: command.commandId,
                 revisionId: frozen.revisionId, hash: frozen.hash, inputs, tables: Object.fromEntries(Object.entries(changes).filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(originals[name]))),
                 routes, solverAfter: runtime.solverInputs(campaignId),
             }));
@@ -130,7 +130,7 @@ export async function createWorldMapPreparation(command, inputs, store, frozen, 
 
 export function installWorldMapPublication(command, outcome, store, state, tables, install) {
     if (publication) fail('worldmap-publication-in-progress');
-    if (!isLegacyAcceptanceCommand(command) || outcome.revisionId !== command.payload.revisionId || outcome.hash !== command.payload.hash
+    if (!isHostAcceptanceCommand(command) || outcome.revisionId !== command.payload.revisionId || outcome.hash !== command.payload.hash
         || !outcome.head || !state.messages.some(message => message.id === command.payload.assistantMessageId && message.acceptanceBinding?.commandId === command.commandId)) fail('invalid-worldmap-publication');
     const campaignId = store.getState().activeCampaignId;
     if (outcome.worldmapProjection) binding?.runtime.installRecordedProjection(campaignId,

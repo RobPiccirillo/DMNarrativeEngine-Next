@@ -17,8 +17,9 @@
  */
 
 import fs from 'fs';
+import { legacyScenesByIds } from './legacyArchiveReads.js';
 import path from 'path';
-import { createRequire } from 'module';
+import { openArchiveFile } from './archiveFileOpener.js';
 
 import {
     extractIndexKeywords, extractNPCNames, estimateImportance,
@@ -45,6 +46,8 @@ import {
     searchArchiveCandidates, searchLoreCandidates,
 } from './vectorService.js';
 import { archiveEvents, ARCHIVE_WRITTEN } from './archiveEvents.js';
+import { archiveEditIndex } from './archiveEditIndex.js';
+import { readCanonicalArchiveScenes,readCanonicalArchiveStatus,createCanonicalArchiveExport,assertLegacyCoreFile } from '../lib/coreAuthorityBoundary.js';
 import {
     CHAPTER_SCENE_TARGET, sceneNumbersFromIndex, computeRefit,
     repairChaptersAfterSceneDelete, repointChapterIds, nextChapterNumber, formatChapterId,
@@ -53,16 +56,6 @@ import {
 // ─── Electron shell (lazy, optional) ───────────────────────────────────────
 // Loaded at module init exactly like the original archive.js. Stays null outside
 // Electron, and that's fine — the open-archive route falls back to child_process.
-const require_ = createRequire(import.meta.url);
-let shell = null;
-if (process.versions.electron) {
-    try {
-        const electron = require_('electron');
-        shell = electron.shell;
-    } catch (e) {
-        console.warn('[Archive] Could not load Electron shell:', e.message);
-    }
-}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 1. Append a scene (the main POST /api/campaigns/:id/archive path)
@@ -245,12 +238,14 @@ export function clearArchive(campaignId) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 export function getNextScene(campaignId) {
+    const native=readCanonicalArchiveStatus(archivePath(campaignId)); if(native.handled) return native.value.next;
     const next = getNextSceneNumber(campaignId);
     const padded = String(next).padStart(3, '0');
     return { sceneNumber: next, sceneId: padded };
 }
 
 export function getArchiveStatus(campaignId) {
+    const native=readCanonicalArchiveStatus(archivePath(campaignId)); if(native.handled) return { exists:native.value.exists,sceneCount:native.value.sceneCount };
     if (!archiveMdExists(campaignId)) return { exists: false, sceneCount: 0 };
     const nextScene = getNextSceneNumber(campaignId);
     return { exists: true, sceneCount: nextScene - 1 };
@@ -296,22 +291,13 @@ export function patchEvents(campaignId, patches) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 export function fetchScenesByIds(campaignId, idsParam) {
+    const native=readCanonicalArchiveScenes(archivePath(campaignId),idsParam.split(',').map(id=>id.trim()).filter(Boolean)); if(native.handled) return native.value;
     if (!archiveMdExists(campaignId)) return [];
     const ids = idsParam.split(',').map(s => s.trim()).filter(Boolean);
     if (ids.length === 0) return [];
 
     const raw = readArchiveMd(campaignId);
-    const sceneBlocks = raw.split(/^(?=## SCENE )/m);
-    const result = [];
-    for (const block of sceneBlocks) {
-        const match = block.match(/^## SCENE (\d+)/);
-        if (!match) continue;
-        const sceneId = match[1].padStart(3, '0');
-        if (ids.includes(sceneId)) {
-            result.push({ sceneId, content: block.trim() });
-        }
-    }
-    return result;
+    return legacyScenesByIds(raw,ids);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -763,27 +749,9 @@ export async function updateSceneAssistant(campaignId, sceneIdParam, assistantCo
 
         // Rebuild the index entry (mirrors appendScene's index construction) and re-embed.
         const idxp = archiveIndexPath(campaignId);
-        const combinedText = `${userContent}\n${assistantContent}`;
-        const keywords = extractIndexKeywords(combinedText);
-        const npcNames = extractNPCNames(assistantContent);
-        const { witnesses, mentioned: npcOnlyMentioned } = extractWitnessesHeuristic(npcNames, userContent, assistantContent);
         const entries = readIndexAt(idxp, []);
         const existing = entries.find(e => parseInt(e.sceneId, 10) === targetNum);
-        const timestamp = existing?.timestamp ?? Date.now();
-        const clientImportance = existing?.importance;
-        const newIndexEntry = {
-            sceneId: targetId,
-            timestamp,
-            keywords,
-            keywordStrengths: extractKeywordStrengths(combinedText, keywords),
-            npcsMentioned: npcOnlyMentioned,
-            witnesses,
-            npcStrengths: extractNPCStrengths(assistantContent, [...npcOnlyMentioned, ...witnesses]),
-            importance: (typeof clientImportance === 'number' && clientImportance >= 1 && clientImportance <= 10)
-                ? clientImportance
-                : estimateImportance(combinedText),
-            userSnippet: userContent.slice(0, 120),
-        };
+        const newIndexEntry = archiveEditIndex({ sceneId:targetId,userContent,assistantContent,existing });
         writeIndexAt(idxp, entries.map(e => parseInt(e.sceneId, 10) === targetNum ? newIndexEntry : e));
         return { userContent, newIndexEntry };
     });
@@ -817,35 +785,13 @@ export function openArchive(campaignId, callback) {
         err.statusCode = 400;
         return void callback(err);
     }
-    const fp = archivePath(campaignId);
-    if (!fs.existsSync(fp)) {
-        const err = new Error('No archive yet');
-        err.statusCode = 404;
-        return void callback(err);
-    }
-
-    if (shell) {
-        shell.openPath(fp).then(errorMsg => {
-            if (errorMsg) {
-                console.warn('[Archive] shell.openPath returned error:', errorMsg);
-                const err = new Error(`Failed to open archive: ${errorMsg}`);
-                err.statusCode = 500;
-                callback(err);
-            } else {
-                callback(null);
-            }
-        }).catch(err => callback(err));
+    const fp=archivePath(campaignId),projected=createCanonicalArchiveExport(fp);
+    if(projected.handled) {
+        Promise.resolve(projected.value).then(result=>openArchiveFile(result.file,callback)).catch(callback);
         return;
     }
-
-    const cmd = process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open';
-    const args = process.platform === 'win32' ? ['/c', 'start', '""', fp] : [fp];
-
-    import('child_process').then(({ execFile }) => {
-        execFile(cmd, args, (err) => {
-            callback(err || null);
-        });
-    }).catch(err => callback(err));
+    assertLegacyCoreFile(fp);
+    openArchiveFile(fp,callback);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

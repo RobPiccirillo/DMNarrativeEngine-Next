@@ -46,6 +46,18 @@ function seedCampaign(id, name = 'Test Campaign') {
 }
 
 describe('managed lifecycle backup and restore', () => {
+    it('rejects direct legacy backup/restore service calls for an adopted campaign before copying frozen evidence',async()=>{
+        seedCampaign('adopted');
+        const { registerCoreAuthority }=await import('../lib/coreAuthorityBoundary.js');
+        const release=registerCoreAuthority(CAMPAIGNS_DIR,{ resolve:()=>({ selection:'sqlite',adopted:true,gate:'ready' }) });
+        const file=path.join(CAMPAIGNS_DIR,'adopted.state.json'),before=fs.readFileSync(file);
+        try {
+            expect(()=>createBackup('adopted')).toThrow('legacy-core-access-retired');
+            expect(()=>restoreBackup('adopted','1')).toThrow('legacy-core-access-retired');
+            expect(fs.existsSync(path.join(BACKUPS_DIR,'adopted'))).toBe(false);
+            expect(fs.readFileSync(file)).toEqual(before);
+        } finally { release(); }
+    });
     it('restores the selected revision and embedded image after original files are unavailable', async () => {
         const { readyLifecycle } = await import('./fixtures/lifecycleCampaign.js');
         const f = await readyLifecycle(CAMPAIGNS_DIR, 'portable-backup');
