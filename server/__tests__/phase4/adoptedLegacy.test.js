@@ -38,6 +38,8 @@ import { byteVersion } from '../../lib/durablePublication.js';
 import { acquireLease } from '../../lib/dataDirectoryLease.js';
 import { createShadowLifecycle } from '../../services/canonicalAuthority/shadowLifecycle.js';
 import { createGenerationRollback } from '../../services/canonicalAuthority/generationRollback.js';
+import { createGenerationRestore } from '../../services/canonicalAuthority/generationRestore.js';
+import { createCanonicalRestoreRoutes } from '../../routes/canonicalRestore.js';
 
 const roots=[],handles=[],routers=[],releases=[],lifetimes=[],proofs=[];
 afterEach(()=>{
@@ -67,8 +69,46 @@ async function publishLegacyFixture(dataRoot) {
     const reversed=JSON.parse(fs.readFileSync(path.join(dataRoot,'authority/rollback-operations/source',rollbackId,'operation.json'),'utf8')); proofs.push(reversed.preWorkspace,reversed.legacyWorkspace);
     freeze.register('source','renderer');
     const authority=Object.freeze(Object.fromEntries(Object.entries(coreAuthority).map(([key,value])=>[key,typeof value==='function'?(...args)=>freeze.withRequest({ campaign:'source',session:'renderer',epoch:freeze.read('source').epoch,category:'save' },()=>value(...args)):value])));
-    return { authority,freeze,lease,generationRoot:path.dirname(createStorageCatalog(dataRoot).inspect('source').dbFile) };
+    return { authority,coreAuthority,freeze,lease,generationRoot:path.dirname(createStorageCatalog(dataRoot).inspect('source').dbFile) };
 }
+it('restores an adopted-legacy snapshot with SQL replay fences and accepts new legacy play at higher currentness',async()=>{
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),'phase4-adopted-legacy-')); roots.push(root);
+    const dataRoot=path.join(root,'data'),directory=path.join(dataRoot,'campaigns');
+    const legacy=await readyLifecycle(directory,'source','Original accepted Story.'),first=createAcceptanceCoordinator({ directory,authorityDirectory:path.join(dataRoot,'authority') });
+    const ticket=await first.preflight('source',legacy.candidate,legacy.view.saveToken.storageToken),original=await first.commit('source',{ ticketId:ticket.ticketId,command:ticket.command,bundle:{ groups:['stakes','prologue','pressure','location','agency','repression','bookkeeping','travel','compute'] } });
+    await first.acknowledge('source',original.logicalKey,original.outcome.head);
+    const f=await publishLegacyFixture(dataRoot),storage=f.authority.resolve('source').storage;
+    const backup=await f.freeze.withRequest({ campaign:'source',session:'renderer',epoch:f.freeze.read('source').epoch,category:'backup' },()=>f.coreAuthority.backupCurrent('source',{ label:'Legacy snapshot' }));
+    const displaced=await acceptNextPublishedLegacy(f.authority,directory,'Displaced legacy Story.'),stale=f.authority.stateToken('source');
+    const frozen=f.freeze.prepare('source'); f.freeze.acknowledge('source',{ session:'renderer',token:frozen.token,drained:true });
+    await f.freeze.seal('source',{ token:frozen.token,verifyResolved:()=>f.authority.assertQuiescent('source') });
+    const lifecycle=createGenerationRestore({ dataRoot,lifetimeLease:f.lease,authority:f.coreAuthority,freeze:f.freeze }),app=express(); app.use(express.json()); app.use(createCanonicalRestoreRoutes({ authority:f.coreAuthority,lifecycle }));
+    const body={ requestId:randomUUID(),freezeToken:frozen.token,storage };
+    try { await lifecycle.restore('source',{ ...body,timestamp:backup.timestamp }); } catch(error) { expect.fail(error.detail ?? error.stack); }
+    const result=await request(app).post('/api/campaigns/source/backups/'+backup.timestamp+'/restore').send(body);
+    expect(result.status,JSON.stringify(result.body)).toBe(200);
+    const receipt=JSON.parse(fs.readFileSync(path.join(dataRoot,'authority/restore-operations/source',body.requestId,'operation.json'),'utf8')); proofs.push(receipt.preWorkspace,receipt.restoreWorkspace);
+    expect(f.authority.resolve('source')).toMatchObject({ legacyAdapter:true,stage:'legacy',epoch:4,firstWrite:false,gate:'ready' });
+    expect(f.authority.stateToken('source').storageToken).not.toBe(stale.storageToken);
+    expect(f.authority.readScenes('source',['002'])).toEqual([]);
+    const coordinator=createAcceptanceCoordinator({ directory,authorityRouter:f.authority });
+    expect((await coordinator.preflight('source',displaced.candidate,'obsolete')).outcome).toEqual(displaced.accepted.outcome);
+    expect((await coordinator.recover('source',original.logicalKey)).outcome).toEqual(original.outcome);
+    await expect(f.authority.saveState('source',{ requestId:randomUUID(),state:f.authority.hydrate('source').state },stale)).rejects.toThrow();
+    expect((await request(app).post('/api/campaigns/source/backups/'+backup.timestamp+'/restore').send(body)).body).toEqual(result.body);
+    const fresh=await acceptNextPublishedLegacy(f.authority,directory,'Fresh restored legacy Story.');
+    expect(f.authority.readScenes('source',[fresh.accepted.outcome.sceneId])[0].content).toContain('Fresh restored legacy Story.');
+    expect(fs.existsSync(path.join(path.dirname(createStorageCatalog(dataRoot).inspect('source').dbFile),'legacy-owner/source.acceptance.json'))).toBe(false);
+    const forward=createShadowLifecycle({ dataRoot,lifetimeLease:f.lease,authority:f.coreAuthority,freeze:f.freeze,cutoverEnabled:true }),reshadowId=randomUUID(),preparing=f.freeze.prepare('source');
+    f.freeze.acknowledge('source',{ session:'renderer',token:preparing.token,drained:true });
+    await forward.reshadow('source',{ requestId:reshadowId,freezeToken:preparing.token });
+    const final=f.freeze.prepare('source'); f.freeze.acknowledge('source',{ session:'renderer',token:final.token,drained:true });
+    await forward.prepare('source',{ requestId:reshadowId,freezeToken:final.token });
+    await forward.convert('source',{ requestId:reshadowId,freezeToken:final.token });
+    const operation=JSON.parse(fs.readFileSync(path.join(dataRoot,'authority/campaign-operations/source',reshadowId,'operation.json'),'utf8')); proofs.push(operation.cutover.preProofWorkspace,operation.cutover.cutoverProofWorkspace);
+    expect(f.authority.resolve('source')).toMatchObject({ stage:'sqlite',epoch:5,firstWrite:false });
+    expect(f.authority.readStory('source',{ limit:25 }).rows.at(-1).text).toBe('Fresh restored legacy Story.');
+},60000);
 async function acceptNextPublishedLegacy(authority,directory,text) {
     const state=authority.hydrate('source').state;
     await authority.saveState('source',{ requestId:randomUUID(),state:{ ...state,messages:[...state.messages,{ id:'published-user',role:'user',content:'Continue.' },{ id:'published-assistant',role:'assistant',content:'' }] } },authority.stateToken('source'));

@@ -54,14 +54,25 @@ export function createGenerationRestore({ dataRoot,lifetimeLease,authority,freez
         const parent=inside('authority','restore-operations',id),work=inside('authority','restore-operations',id,requestId);
         return { parent,work,file:inside('authority','restore-operations',id,requestId,'operation.json') };
     }
-    async function restore(id,{ requestId,timestamp,freezeToken,storage }) {
+    async function restore(id,{ requestId,timestamp,freezeToken,storage,sourceArtifact,newStorageKey }) {
         owned(); const files=location(id,requestId);
         const lease=acquireCampaignOperationLease(root,id);
         try {
             let record=read(files.file);
             if(record && (record.storageKey!==id || String(record.timestamp)!==String(timestamp))) fail('restore-operation-identity-conflict');
             if(record && storage && canonical(storage)!==canonical(record.oldBinding)) fail('restore-operation-identity-conflict');
+            if(record && (record.newStorageKey ?? null)!==(newStorageKey ?? null)) fail('restore-operation-identity-conflict');
             if(record?.stage==='ready') return status(id,{ requestId });
+            if(record?.newStorageKey && ['rename-locator','release-freeze'].includes(record.stage)) {
+                const entry=catalog.read()?.entries.find(row=>row.storageKey===record.newStorageKey);
+                if(entry?.phase==='ready' && ['campaignId','incarnation','generation','nonce'].every(key=>entry[key]===record.nextBinding[key])) {
+                    authority.closeCampaign(id);
+                    const released=freeze.inspect(id);
+                    if(released.phase==='draining' && !released.resumeRequired) await freeze.seal(id,{ token:freezeToken,verifyResolved:()=>{ if(canonical(authority.resolve(record.newStorageKey).storage)!==canonical(record.nextBinding)) fail('rename-publication-conflict'); } });
+                    if(released.phase!=='open' && !released.resumeRequired) freeze.releaseReady(id,{ token:freezeToken,assertReady:()=>{ if(canonical(authority.resolve(record.newStorageKey).storage)!==canonical(record.nextBinding)) fail('rename-publication-conflict'); } });
+                    save(files.file,{ ...record,stage:'ready' }); return status(id,{ requestId });
+                }
+            }
             if(record?.stage==='release-freeze') {
                 const released=freeze.inspect(id);
                 if(released.phase==='open' && released.releasedToken===freezeToken) {
@@ -96,9 +107,14 @@ export function createGenerationRestore({ dataRoot,lifetimeLease,authority,freez
             if(!record) {
                 authority.assertQuiescent(id); const selected=authority.resolve(id),entry=catalog.inspect(id);
                 if(storage && canonical(storage)!==canonical(selected.storage)) fail('restore-storage-currentness-conflict');
-                if(selected.selection!=='sqlite' || selected.gate!=='ready') fail('restore-requires-ready-sql-owner');
-                const source=backups.restoreSource(entry.binding,timestamp),target=source.manifest;
-                if(target.state.storage.gate!=='ready' || target.state.control.some(row=>!['sqlite','retired'].includes(row.stage))) fail('restore-requires-ready-sql-backup');
+                if(selected.selection!=='sqlite' && !selected.legacyAdapter || selected.gate!=='ready') fail('restore-requires-ready-sql-owner');
+                if(newStorageKey && (!/^[a-zA-Z0-9_-]{1,100}$/.test(newStorageKey) || newStorageKey===id || catalog.read()?.entries.some(row=>row.storageKey===newStorageKey) || fs.existsSync(path.join(root,'campaigns',newStorageKey+'.json')))) fail('storage-rename-target-conflict');
+                if(newStorageKey && selected.legacyAdapter) fail('storage-rename-requires-canonical-owner');
+                const source=sourceArtifact?{ directory:sourceArtifact,manifest:verifyLiveBackup(sourceArtifact) }:backups.restoreSource(entry.binding,timestamp),target=source.manifest;
+                if(newStorageKey && canonical(target.state)!==canonical(inspectRecoveryState(entry.dbFile))) fail('rename-snapshot-not-current');
+                const legacyTarget=target.state.legacyAdapter && target.state.control.every(row=>row.stage==='legacy' && !row.first_write);
+                if(target.state.storage.gate!=='ready' || !legacyTarget && target.state.control.some(row=>!['sqlite','retired'].includes(row.stage))) fail('restore-requires-ready-sql-backup');
+                if(legacyTarget && selected.firstWrite) fail('restore-legacy-after-new-owner-write-prohibited');
                 if(canonical(inspectPlayableRecoveryState(path.join(source.directory,'campaign.sqlite')))!==canonical(target.state)) fail('restore-source-semantic-conflict');
                 const previousEvidence=fs.readFileSync(path.join(source.directory,'evidence','readiness.json')),readiness=JSON.parse(previousEvidence.toString('utf8'));
                 const { digest:checksum,...body }=readiness;
@@ -106,7 +122,7 @@ export function createGenerationRestore({ dataRoot,lifetimeLease,authority,freez
                 const oldBinding=selected.storage,nextBinding={ ...oldBinding,generation:randomUUID(),nonce:randomUUID() };
                 fs.mkdirSync(files.work,{ recursive:true });
                 record=save(files.file,{ format:'whole-generation-restore-v1',storageKey:id,requestId,timestamp:String(timestamp),stage:'pre-backup',freezeToken,freezeDigest:fence,
-                    oldBinding,nextBinding,rootKey:entry.binding.rootKey,oldDb:entry.dbFile,oldState:inspectRecoveryState(entry.dbFile),source:source.directory,parentBackupDigest:target.digest,
+                    oldBinding,nextBinding,newStorageKey:newStorageKey ?? null,rootKey:entry.binding.rootKey,oldDb:entry.dbFile,oldState:inspectRecoveryState(entry.dbFile),source:source.directory,parentBackupDigest:target.digest,
                     expectedFirstWrite:Number(Boolean(selected.firstWrite || target.state.control[0].first_write)),sourceDigest:readiness.sourceDigest,previousEvidence:previousEvidence.toString('base64'),preArtifact:path.join(files.work,'displaced-generation'),restoreArtifact:path.join(files.work,'restored-generation') });
                 boundary('restore-intent-published');
             }
@@ -141,7 +157,7 @@ export function createGenerationRestore({ dataRoot,lifetimeLease,authority,freez
             if(record.stage==='merge-control') {
                 mergeEvidence(path.join(record.preArtifact,'evidence'),path.join(newRoot,'evidence'),assertCurrent);
                 const origin=inside('live-campaigns',record.rootKey,'generations',record.nextBinding.generation,'evidence','asset-source-'+record.parentBackupDigest); fs.mkdirSync(origin,{ recursive:true });
-                for(const name of ['manifest.json','assets-manifest.json']) {
+                for(const name of ['manifest.json','assets-manifest.json','catalog.json']) {
                     const file=path.join(origin,name),bytes=fs.readFileSync(path.join(record.source,name)); assertCurrent();
                     if(fs.existsSync(file)) { if(!fs.readFileSync(file).equals(bytes)) fail('restore-asset-origin-conflict'); }
                     else publishDurable(file,bytes);
@@ -167,16 +183,35 @@ export function createGenerationRestore({ dataRoot,lifetimeLease,authority,freez
             }
             if(record.stage==='open-readiness') {
                 await withCampaignLock(id,()=>publishRestoredReadiness({ generationRoot:newRoot,binding:record.nextBinding,sourceDigest:record.sourceDigest,parentBackupDigest:record.parentBackupDigest,preProof:record.preProof,restoreProof:record.restoreProof,previousEvidence:Buffer.from(record.previousEvidence,'base64'),assertCurrent }));
-                boundary('restore-sql-readiness-returned'); advance('release-freeze');
+                boundary('restore-sql-readiness-returned'); advance(record.newStorageKey?'rename-locator':'release-freeze');
+            }
+            if(record.stage==='rename-locator') {
+                assertCurrent(); authority.closeCampaign(id);
+                const document=catalog.read(),old=document.entries.find(row=>row.storageKey===id);
+                catalog.replace(document.version,entries=>[
+                    ...entries.map(row=>row.storageKey===id?{ ...row,phase:'deleted',relocatedTo:record.newStorageKey,relocationRequest:requestId }:row),
+                    { ...old,storageKey:record.newStorageKey,legacyStorageKey:old.legacyStorageKey ?? id,phase:'ready',previousStorageKey:id,operationStorageKey:id,operation:requestId },
+                ]);
+                boundary('rename-locator-published'); record=save(files.file,{ ...record,stage:'release-freeze' });
             }
             if(record.stage==='release-freeze') {
                 authority.closeCampaign(id);
-                freeze.releaseReady(id,{ token:freezeToken,assertReady:()=>authority.assertQuiescent(id) });
+                freeze.releaseReady(id,{ token:freezeToken,assertReady:()=>authority.assertQuiescent(record.newStorageKey ?? id) });
                 boundary('restore-freeze-released'); record=save(files.file,{ ...record,stage:'ready' });
             }
             return status(id,{ requestId });
         } finally { lease.release(); }
     }
-    function status(id,{ requestId }) { owned(); const record=read(location(id,requestId).file); if(!record) fail('unknown-restore-operation'); return { format:record.format,requestId,storageKey:id,timestamp:record.timestamp,stage:record.stage,storage:record.oldBinding,nextStorage:record.nextBinding,freezeToken:record.resumePending?.token ?? record.freezeToken,oldGeneration:record.oldBinding.generation,generation:record.nextBinding.generation,firstWrite:Boolean(record.expectedFirstWrite) }; }
-    return Object.freeze({ restore,status });
+    function status(id,{ requestId }) { owned(); const record=read(location(id,requestId).file); if(!record) fail('unknown-restore-operation'); return { format:record.format,requestId,storageKey:id,...(record.newStorageKey?{ newStorageKey:record.newStorageKey }:{}),timestamp:record.timestamp,stage:record.stage,storage:record.oldBinding,nextStorage:record.nextBinding,freezeToken:record.resumePending?.token ?? record.freezeToken,oldGeneration:record.oldBinding.generation,generation:record.nextBinding.generation,firstWrite:Boolean(record.expectedFirstWrite) }; }
+    async function rename(id,{ requestId,freezeToken,storage,newStorageKey }) {
+        owned(); const files=location(id,requestId),record=read(files.file);
+        if(record) return restore(id,{ requestId,freezeToken,storage,timestamp:'storage-rename',newStorageKey });
+        if(!/^[a-zA-Z0-9_-]{1,100}$/.test(newStorageKey ?? '') || id===newStorageKey) fail('storage-rename-target-conflict');
+        if(freeze.inspect(id).phase==='draining') await freeze.seal(id,{ token:freezeToken,verifyResolved:()=>authority.assertQuiescent(id) });
+        freeze.assertFrozen(id,freezeToken);
+        fs.mkdirSync(files.work,{ recursive:true }); const artifact=path.join(files.work,'rename-source');
+        if(!fs.existsSync(artifact)) await authority.backupGeneration(id,{ destination:artifact,freezeToken });
+        return restore(id,{ requestId,freezeToken,storage,timestamp:'storage-rename',newStorageKey,sourceArtifact:artifact });
+    }
+    return Object.freeze({ restore,status,rename });
 }

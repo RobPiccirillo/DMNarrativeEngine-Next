@@ -71,6 +71,6 @@ export function createShadowComparisonContext({ db,campaign,input,baselineSnapsh
         return reference?resolve(reference,kind):(add('mapping-missing-or-ambiguous',family+locator),null);
     };
     const operational=auditShadowOperationalHistory({ db,campaign,add });
-    const core=auditShadowCoreHistory({ baseline,currentDocuments:input.documents,operations:[...projected,...refreshes].sort((a,b)=>a.projected_commit-b.projected_commit),resolve,collectionBinding,resolveCollection:()=>by('state','$/context/inventoryItems:collection-holder','entity'),db,campaign,add,additionalStateWrites:operational.nativeStateWrites });
+    const core=auditShadowCoreHistory({ baseline,currentDocuments:input.documents,operations:[...projected,...refreshes].sort((a,b)=>a.projected_commit-b.projected_commit),resolve,collectionBinding,resolveCollection:()=>by('state','$/context/inventoryItems:collection-holder','entity'),db,campaign,add,additionalStateWrites:operational.nativeStateWrites,additionalLifecycleWrites:operational.restoreWrites });
     return { baseline,anchor,mappings,by,core,operational,records:core.records,operations:projected,refreshes,manifest:baseline.manifest.digest };
 }

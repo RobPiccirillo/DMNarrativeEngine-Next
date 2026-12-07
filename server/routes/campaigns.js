@@ -24,7 +24,7 @@ export function createCampaignsRouter({ authority }={}) {
         // hand-written negative substring filter (campaigns.js:20-33) which had
         // already drifted against the transfer.js filter and would drift again
         // on every mod-declared table.
-        const files = fs.readdirSync(CAMPAIGNS_DIR).filter(f => isCampaignMetaFile(f));
+        const files = fs.readdirSync(CAMPAIGNS_DIR).filter(f => isCampaignMetaFile(f) && (authority?.isLegacyListingLocator?.(f.slice(0,-5)) ?? true));
         const campaigns = files
             .map(f => {
                 const data = readJson(path.join(CAMPAIGNS_DIR, f));

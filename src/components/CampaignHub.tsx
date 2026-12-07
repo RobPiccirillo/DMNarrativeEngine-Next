@@ -29,6 +29,7 @@ export function CampaignHub() {
     const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
     const [isExporting, setIsExporting] = useState<string | null>(null);
     const [isImporting, setIsImporting] = useState(false);
+    const [portableImport,setPortableImport]=useState<{ bundle:unknown;sourceKey:string;copyKey:string;requestId:string;mode?:'copy'|'continuation' } | null>(null);
     const [isDeleting, setIsDeleting] = useState<string | null>(null);
     const importInputRef = useRef<HTMLInputElement>(null);
     const worldBuilderOpen = useAppStore(s => s.worldLoreModalOpen);
@@ -96,6 +97,9 @@ export function CampaignHub() {
         setIsImporting(true);
         try {
             const bundle = JSON.parse(await file.text());
+            if(bundle?.format==='phase4-portable-campaign-v1') {
+                setPortableImport({ bundle,sourceKey:bundle.storageKey,copyKey:'copy-'+crypto.randomUUID(),requestId:crypto.randomUUID() }); return;
+            }
             const result = await importCampaign(bundle);
             await refresh();
             alert(t('hub.import.success', { name: result.name }));
@@ -105,6 +109,16 @@ export function CampaignHub() {
         } finally {
             setIsImporting(false);
         }
+    };
+
+    const importPortable=async(mode:'copy'|'continuation')=>{
+        if(!portableImport || isImporting || portableImport.mode && portableImport.mode!==mode) return;
+        const pending={ ...portableImport,mode }; setPortableImport(pending); setIsImporting(true);
+        try {
+            const result=await importCampaign(pending.bundle,{ mode,requestId:pending.requestId,storageKey:mode==='copy'?pending.copyKey:pending.sourceKey });
+            setPortableImport(null); await refresh(); alert(t('hub.import.success',{ name:result.name }));
+        } catch(error) { console.error('[Portable import]',error); alert(t('hub.import.failed')); }
+        finally { setIsImporting(false); }
     };
 
     const handleDelete = async (id: string) => {
@@ -149,6 +163,15 @@ export function CampaignHub() {
             }} />
 
             <input ref={importInputRef} type="file" accept=".campaign,.json" style={{ display: 'none' }} onChange={handleImportFile} />
+            {portableImport && <Backdrop onClick={()=>{ if(!isImporting && !portableImport.mode) setPortableImport(null); }}>
+                <div role="dialog" aria-modal="true" aria-label={t('hub.import.portableTitle')} onClick={event=>event.stopPropagation()} style={{ background:'var(--color-void)',padding:24,border:'1px solid var(--color-terminal)',maxWidth:520 }}>
+                    <h2>{t('hub.import.portableTitle')}</h2>
+                    <p>{t('hub.import.portableHelp')}</p>
+                    <GhostBtn disabled={isImporting || portableImport.mode==='copy'} onClick={()=>void importPortable('continuation')}>{t('hub.import.continuation')}</GhostBtn>
+                    <GhostBtn disabled={isImporting || portableImport.mode==='continuation'} onClick={()=>void importPortable('copy')}>{t('hub.import.copy')}</GhostBtn>
+                    {!portableImport.mode && <GhostBtn disabled={isImporting} onClick={()=>setPortableImport(null)}>{t('hub.import.cancel')}</GhostBtn>}
+                </div>
+            </Backdrop>}
 
             {/* Import button */}
             <button

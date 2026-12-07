@@ -1,5 +1,19 @@
 # December 2 production integration evidence
 
+## December 5: mounted schema-upgrade publication and termination evidence
+
+The checkpoint's existing host schema-upgrade service is mounted before gameplay middleware. Production-route validation now covers successful publication plus nine injected interruption boundaries. The 23-test recovery/upgrade run passes (`upgrade-restart-20261205.log`), including renewed host lifetime/freeze after restart, repeated recovery proof, immutable original database, identity/latch preservation, fresh generation/nonce, reopened hydration and exact receipt replay. Once both proofs and the catalog/portable generation are published, coherent reads are allowed even if final receipt recording remains pending.
+
+Four actual process-termination cases pass (`upgrade-process-20261205.log`): rebind commit, readiness commit, published generation before freeze release, and freeze release before final receipt. A fresh process resumes under explicit exact-token lease recovery, renews renderer drains/proofs where required, preserves source bytes and opens the same coherent SQL owner. This is process-crash evidence, not power-loss certification.
+
+The mounted upgrade scenario is included in the repeated authority evaluator. Four repository fixtures plus nine production scenarios pass byte-stably (`evaluator-upgrade-20261205.log`), SHA-256 `26bc4b3cfeb756260c1728820bac63de05807a9a79b54078bf0ee3b2e2c7958b`. The evaluator still explicitly reports Phase 4 INCOMPLETE. The writer registry now classifies the eight schema-upgrade surfaces missing at the checkpoint, with 248 total entries; repeated writer reports have identical SHA-256 `cc6460f900cbaba83228d39f8ade784c5a9f9a22a8676e484e3154e3bec34f8c`.
+
+The application regression run passed 6,425 tests with 3 skipped in 473 passing files (`application-20261205.log`); subsequent process-only additions pass their scoped run. Engine/purity passes 476 tests, architecture tests pass 150, contract typecheck/build/inference/migration/i18n/scoped lint/diff whitespace pass. Phase 0 keeps its VALID baseline and known target findings; five deterministic scenarios are byte-stable. Phase 1L's seven unpinned constrained scenarios are byte-stable. Phase 2 evaluation and Phase 3's 312 assertions pass without repinning. The full Phase 4 integration run is still pending at this evidence entry. The referenced graph rebuilding script is absent from this checkout.
+
+The complete Phase 4 integration run subsequently passed 390 tests in 21 files (`phase4-20261205.log`, 1331.37 seconds). The four new process-only cases were added after broad-suite collection and passed separately; they are not included in that 390 count. These results close the recorded checkpoint regression runs, not final implementation acceptance.
+
+Transfer/copy/rename, adopted-legacy snapshot restore, bounded gameplay closure, complete producer/read certification, complete startup reconstruction and the full acceptance/evaluator matrix still prevent completion. The live smoke remains gated on that implementation closure. No real campaign, independent review, merge/tag or later phase was undertaken.
+
 Phase 4 remains INCOMPLETE. This records implementation evidence, not independent review or approval to convert real campaigns. The mounted host conversion is disabled by default; all conversion validation uses disposable roots. The November 30 shadow-only descriptions are historical checkpoints, superseded for the capabilities below.
 
 Latest December 3 evidence is appended below. Earlier counts and open-work descriptions retain their checkpoint dates; they are not final closure results.

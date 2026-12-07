@@ -3,6 +3,12 @@ import { Router } from 'express';
 export function createCanonicalRestoreRoutes({ authority,lifecycle }) {
     const router=Router();
     const validStorage=value=>value && typeof value==='object' && !Array.isArray(value) && Object.keys(value).length===5 && ['campaignId','adoptionDigest','incarnation','generation','nonce'].every(key=>typeof value[key]==='string' && value[key]);
+    router.post('/api/campaigns/:id/authority/rename',async(req,res)=>{
+        try {
+            if(!req.body || !validStorage(req.body.storage) || Object.keys(req.body).some(key=>!['requestId','freezeToken','storage','newStorageKey'].includes(key))) throw new Error('invalid-storage-rename-request');
+            res.json(await lifecycle.rename(req.params.id,req.body));
+        } catch(error) { res.status(error.statusCode ?? 409).json({ code:error.code ?? error.message }); }
+    });
     router.post('/api/campaigns/:id/backups/:ts/restore',async(req,res,next)=>{
         try {
             if(!authority.resolve(req.params.id).adopted) return next();

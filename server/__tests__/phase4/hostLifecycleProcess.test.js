@@ -12,12 +12,12 @@ const roots=[];
 afterEach(()=>{
     for(const root of roots.splice(0)) {
         if(path.dirname(root)!==path.resolve(os.tmpdir()) || !path.basename(root).startsWith('phase4-host-process-')) throw new Error('unsafe-process-cleanup');
-        for(const directory of ['campaign-operations','restore-operations','rollback-operations','empty-campaign-operations','delete-operations'].flatMap(family=>['source','new'].map(id=>path.join(root,'data/authority',family,id)))) {
+        for(const directory of ['campaign-operations','restore-operations','rollback-operations','empty-campaign-operations','delete-operations','schema-upgrade-operations'].flatMap(family=>['source','new'].map(id=>path.join(root,'data/authority',family,id)))) {
             if(!fs.existsSync(directory)) continue;
             for(const entry of fs.readdirSync(directory,{ withFileTypes:true })) if(entry.isDirectory() && !entry.isSymbolicLink()) {
                 const file=path.join(directory,entry.name,'operation.json'); if(!fs.existsSync(file)) continue;
                 const record=JSON.parse(fs.readFileSync(file,'utf8'));
-                for(const workspace of [record.cutover?.preProofWorkspace,record.cutover?.cutoverProofWorkspace,record.preWorkspace,record.restoreWorkspace,record.legacyWorkspace,record.proofWorkspace,...(record.recoveryWorkspaces ?? [])].filter(Boolean)) {
+                for(const workspace of [record.cutover?.preProofWorkspace,record.cutover?.cutoverProofWorkspace,record.preWorkspace,record.upgradeWorkspace,record.restoreWorkspace,record.legacyWorkspace,record.proofWorkspace,...(record.recoveryWorkspaces ?? [])].filter(Boolean)) {
                     if(path.dirname(workspace)!==path.resolve(os.tmpdir()) || !path.basename(workspace).startsWith('phase4-isolated-proof-')) throw new Error('unsafe-proof-cleanup');
                     fs.rmSync(workspace,{ recursive:true,force:true });
                 }
@@ -48,18 +48,22 @@ for(const [action,point] of [
     ['convert','sql-cutover-returned'],['convert','cutover-generation-published'],['convert','sql-readiness-returned'],['convert','cutover-freeze-released'],
     ['restore','restore-sql-committed'],['restore','restore-generation-backup'],['restore','restore-sql-readiness-returned'],['restore','restore-freeze-released'],
     ['rollback','rollback-sql-committed'],['rollback','rollback-legacy-backup'],['rollback','rollback-sql-readiness-returned'],['rollback','rollback-freeze-released'],
-]) it(`recovers a terminated production host at ${point} through exact-token lease recovery and a fresh process`,()=>{
+    ['upgrade','schema-upgrade-rebind-committed'],['upgrade','schema-upgrade-readiness-committed'],['upgrade','host-schema-upgrade-release-freeze'],['upgrade','schema-upgrade-freeze-released'],
+    ['restore-legacy','restore-sql-committed'],['restore-legacy','restore-freeze-released'],
+    ['rename','restore-sql-readiness-returned'],['rename','rename-locator-published'],
+]) it(`recovers a terminated production host ${action} at ${point} through exact-token lease recovery and a fresh process`,()=>{
     const f=fixture();
     if(action!=='convert') { const initialized=f.run('convert',randomUUID()); expect(initialized.status,initialized.stderr).toBe(0); }
+    if(action==='restore-legacy') { const rolled=f.run('rollback',randomUUID()); expect(rolled.status,rolled.stderr).toBe(0); }
     const requestId=randomUUID(),stopped=f.run(action,requestId,point); expect(stopped.status,stopped.stderr).toBe(71);
     expect(inspectLease(f.data)).not.toBeNull(); f.recover();
     const resumed=f.run('resume-'+action,requestId); expect(resumed.status,resumed.stderr).toBe(0);
-    const result=JSON.parse(resumed.stdout); expect(result).toMatchObject({ phase:'ready',authority:{ stage:action==='rollback'?'legacy':'sqlite',gate:'ready',firstWrite:false } });
-    const entry=createStorageCatalog(f.data).inspect('source'),db=openLiveCampaignDb({ file:entry.dbFile,mode:'inspect-readonly' });
+    const result=JSON.parse(resumed.stdout); expect(result).toMatchObject({ phase:'ready',authority:{ stage:['rollback','restore-legacy'].includes(action)?'legacy':'sqlite',gate:'ready',firstWrite:false } });
+    const entry=createStorageCatalog(f.data).inspect(action==='rename'?'renamed':'source'),db=openLiveCampaignDb({ file:entry.dbFile,mode:'inspect-readonly' });
     try {
         expect(db.prepare("SELECT count(*) n FROM core_transitions WHERE action='commit-cutover'").get().n).toBe(1);
-        expect(db.prepare("SELECT count(*) n FROM core_transitions WHERE action='snapshot-restore'").get().n).toBe(Number(action==='restore'));
-        expect(db.prepare("SELECT count(*) n FROM core_transitions WHERE action='rollback'").get().n).toBe(Number(action==='rollback'));
+        expect(db.prepare("SELECT count(*) n FROM core_transitions WHERE action='snapshot-restore'").get().n).toBe(Number(action.startsWith('restore') || action==='rename'));
+        expect(db.prepare("SELECT count(*) n FROM core_transitions WHERE action='rollback'").get().n).toBe(Number(['rollback','restore-legacy'].includes(action)));
         expect(db.prepare('SELECT sum(first_write) n FROM domain_authority').get().n).toBe(0);
     } finally { db.close(); }
     for(const [file,bytes] of f.source) expect(fs.readFileSync(path.join(f.directory,file))).toEqual(bytes);

@@ -17,7 +17,8 @@ export function openVerifiedRestoreReadiness({ file,binding,sourceDigest,parentB
         assertCurrent(); const state=recoveryState(db),campaign=binding.campaignId;
         const proof={ kind:'snapshot-restore',parentBackupDigest,preProof,cutoverProof:restoreProof },proofDigest=digest(proof);
         const transition=db.prepare('SELECT * FROM core_transitions WHERE campaign=? AND generation=?').get(campaign,state.control[0].control_generation);
-        if(transition?.action!=='snapshot-restore' || transition.source_digest!==parentBackupDigest || state.control.some(row=>!['sqlite','retired'].includes(row.stage)) || !['recovery','ready'].includes(state.storage.gate)) fail('restored-generation-required');
+        const legacy=state.legacyAdapter && state.control.every(row=>row.stage==='legacy' && !row.first_write);
+        if(transition?.action!=='snapshot-restore' || transition.source_digest!==parentBackupDigest || !legacy && state.control.some(row=>!['sqlite','retired'].includes(row.stage)) || !['recovery','ready'].includes(state.storage.gate)) fail('restored-generation-required');
         proofChecksum(preProof,campaign); proofChecksum(restoreProof,campaign);
         const provenance=db.prepare('SELECT semantic FROM provenance WHERE campaign=? AND id=? AND origin=? AND writer=?').get(campaign,transition.verification_id,'recovery-repair','host.snapshot-restore');
         const evidence=provenance?JSON.parse(provenance.semantic):null;
@@ -30,6 +31,8 @@ export function openVerifiedRestoreReadiness({ file,binding,sourceDigest,parentB
         }
         if(restoreProof.sourceGeneration!==binding.generation || restoreProof.controlGeneration!==state.control[0].control_generation || restoreProof.head!==state.head.sequence || restoreProof.semanticDigest!==state.semanticDigest) fail('stale-recovery-proof');
         db.prepare('INSERT INTO generation_readiness VALUES (?,?,?,?,?,?,?,?,?)').run(campaign,binding.generation,binding.nonce,state.control[0].control_generation,sourceDigest,preProof.artifactDigest,restoreProof.artifactDigest,canonical(proof),proofDigest);
-        new AuthorityRepository(db,campaign).openReadiness(restoreProof); assertCurrent(); return recoveryState(db);
+        if(legacy) db.prepare("UPDATE campaign_storage SET gate='ready' WHERE campaign=?").run(campaign);
+        else new AuthorityRepository(db,campaign).openReadiness(restoreProof);
+        assertCurrent(); return recoveryState(db);
     }); } finally { db.close(); }
 }

@@ -17,7 +17,7 @@ const proof=verifyIsolatedLiveRestore({ backup:request.backup,restoreRoot:reques
 const { digest:prior,...body }=proof;
 if(digest(body)!==prior) fail('restore-proof-checksum-mismatch');
 if(path.resolve(request.runtime?.dataRoot ?? '')!==path.join(path.dirname(request.restoreRoot),'runtime')) fail('isolated-runtime-root-conflict');
-const productionRuntime=verifyIsolatedProductionRuntime({ backup:request.backup,runtime:request.runtime,owner:request.runtimeOwner });
+const productionRuntime=await verifyIsolatedProductionRuntime({ backup:request.backup,runtime:request.runtime,owner:request.runtimeOwner });
 const schemaUpgradeSources=verifySchemaUpgradeSources(request.restoreRoot);
 const result={ ...body,productionRuntime,...(schemaUpgradeSources.length?{ schemaUpgradeSources }:{}),sourceIsolation:{ method:'node-permission-process-v1',deniedRoots:request.unavailableRoots.length,rootsDigest:digest(request.unavailableRoots) } };
 process.stdout.write(canonical({ ...result,digest:digest(result) }));

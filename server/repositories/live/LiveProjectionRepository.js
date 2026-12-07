@@ -5,17 +5,17 @@ import { fail } from './value.js';
 /** Current compatibility views, distinct from sealed-source reconstruction. */
 export class LiveProjectionRepository {
     constructor(db,campaign) { this.db=db; this.campaign=campaign; }
-    project(remainders,{ messageOffset=0,messageLimit=100,includeIndex=false }={}) {
+    project(remainders,{ messageOffset=0,messageLimit=100,includeIndex=false,indexLimit=null }={}) {
         const all=(sql,...args)=>this.db.prepare(sql).all(this.campaign,...args),one=(sql,...args)=>this.db.prepare(sql).get(this.campaign,...args);
-        const mappings=[...all("SELECT kind,canonical_id,compatibility_ref FROM identity_adoptions WHERE campaign=? AND kind IN('entity','item') AND compatibility_ref IS NOT NULL"),...all('SELECT kind,canonical_id,alias AS compatibility_ref FROM runtime_aliases WHERE campaign=?')],aliasCache=new Map();
+        const mappings=[...all("SELECT kind,canonical_id,compatibility_ref FROM identity_adoptions WHERE campaign=? AND kind IN('entity','item') AND compatibility_ref IS NOT NULL"),...all("SELECT kind,canonical_id,alias AS compatibility_ref FROM runtime_aliases WHERE campaign=? AND kind IN('entity','item')")],aliasCache=new Map();
         const alias=(id,kind)=>{
             const key=kind+':'+id; if(aliasCache.has(key)) return aliasCache.get(key);
-            const value=mappings.find(row=>row.kind===kind && row.canonical_id===id)?.compatibility_ref ?? one('SELECT compatibility_ref FROM identity_adoptions WHERE campaign=? AND kind=? AND canonical_id=? AND compatibility_ref IS NOT NULL ORDER BY rowid LIMIT 1',kind,id)?.compatibility_ref ?? one('SELECT compatibility_ref FROM shadow_identity_bindings WHERE campaign=? AND kind=? AND canonical_id=? ORDER BY compatibility_ref LIMIT 1',kind,id)?.compatibility_ref ?? id;
+            const value=mappings.find(row=>row.kind===kind && row.canonical_id===id)?.compatibility_ref ?? one('SELECT alias FROM runtime_aliases WHERE campaign=? AND kind=? AND canonical_id=? ORDER BY alias LIMIT 1',kind,id)?.alias ?? one('SELECT compatibility_ref FROM identity_adoptions WHERE campaign=? AND kind=? AND canonical_id=? AND compatibility_ref IS NOT NULL ORDER BY rowid LIMIT 1',kind,id)?.compatibility_ref ?? one('SELECT compatibility_ref FROM shadow_identity_bindings WHERE campaign=? AND kind=? AND canonical_id=? ORDER BY compatibility_ref LIMIT 1',kind,id)?.compatibility_ref ?? id;
             aliasCache.set(key,value); return value;
         };
         const resolve=(reference,kind)=>{ const ids=[...new Set(mappings.filter(row=>row.kind===kind && row.compatibility_ref===reference).map(row=>row.canonical_id))]; if(ids.length!==1) fail('unbound-projection-remainder'); return ids[0]; };
         const clean=row=>{ const value=structuredClone(row ?? {}); delete value.compatibilityRef; return value; };
-        const joined=structuredClone(remainders),entities=all('SELECT e.*,e.rowid AS allocation_order,c.controller,c.primary_pc FROM entities e JOIN entity_control c ON c.campaign=e.campaign AND c.entity=e.id WHERE e.campaign=? AND e.tombstone=0');
+        const joined=structuredClone({ ...remainders,state:{ ...remainders.state,messages:[] } }),entities=all('SELECT e.*,e.rowid AS allocation_order,c.controller,c.primary_pc FROM entities e JOIN entity_control c ON c.campaign=e.campaign AND c.entity=e.id WHERE e.campaign=? AND e.tombstone=0');
         const aliases=all('SELECT entity,alias FROM entity_aliases WHERE campaign=? ORDER BY ordinal'),health=all('SELECT * FROM health_resources WHERE campaign=?'),conditions=all('SELECT * FROM conditions WHERE campaign=? AND ended_commit IS NULL ORDER BY ordinal'),presence=all('SELECT * FROM presence WHERE campaign=?');
         const layouts=all("SELECT * FROM legacy_core_layout WHERE campaign=? AND (family<>'state' OR locator NOT LIKE 'messages/%' OR CAST(substr(locator,10) AS INTEGER)>=? AND CAST(substr(locator,10) AS INTEGER)<?)",messageOffset,messageOffset+messageLimit).map(row=>({ ...row,binding:JSON.parse(row.binding),fields:JSON.parse(row.fields) }));
         const actor=(entity,remainder)=>{
@@ -36,7 +36,7 @@ export class LiveProjectionRepository {
             const residuals=remainders[family] ?? [],byId=new Map(residuals.map(row=>[resolve(row.compatibilityRef,'entity'),row])),order=new Map([...byId.keys()].map((id,index)=>[id,index]));
             if(residuals.length || entities.some(row=>row.kind===kind)) joined[family]=entities.filter(row=>row.kind===kind).sort((a,b)=>(order.get(a.id) ?? residuals.length+a.allocation_order)-(order.get(b.id) ?? residuals.length+b.allocation_order)).map(row=>actor(row,byId.get(row.id)));
         }
-        const state=joined.state ?? fail('missing-live-state-remainder'),context=state.context ?? fail('missing-live-context-remainder'),pc=entities.find(row=>row.primary_pc===1),originalMessages=state.messages ?? [];
+        const state=joined.state ?? fail('missing-live-state-remainder'),context=state.context ?? fail('missing-live-context-remainder'),pc=entities.find(row=>row.primary_pc===1),originalMessages=remainders.state.messages ?? [];
         if(pc) {
             context.playerCharacter=actor(pc,context.playerCharacter);
             if(context.characterProfileData) {
@@ -56,9 +56,14 @@ export class LiveProjectionRepository {
         if(remainders['host.compatibility']?.inventory==='legacy-lines-v1' || layouts.some(row=>row.family==='state' && row.locator==='context' && row.binding.inventoryTextProjection)) context.inventory=legacyInventoryLines(context.inventoryItems);
         delete context.inventoryRemainders;
         const accepted=all('SELECT m.*,t.tombstone,r.text,r.user_text,a.display_alias FROM accepted_message_links m JOIN turns t ON t.campaign=m.campaign AND t.id=m.turn_id JOIN turn_revisions r ON r.campaign=t.campaign AND r.id=t.current_revision LEFT JOIN turn_scene_aliases a ON a.campaign=t.campaign AND a.turn_id=t.id WHERE m.campaign=? AND m.ordinal>=? AND m.ordinal<? ORDER BY m.ordinal',messageOffset,messageOffset+messageLimit);
-        const index=includeIndex?all('SELECT t.id,r.hash,r.draft_revision,a.display_alias FROM turns t JOIN turn_revisions r ON r.campaign=t.campaign AND r.id=t.original_revision JOIN turn_scene_aliases a ON a.campaign=t.campaign AND a.turn_id=t.id WHERE t.campaign=? AND t.tombstone=0 ORDER BY t.accepted_commit'):[];
-        const ids=[...new Set([...accepted.map(row=>row.turn_id),...index.map(row=>row.id)])],scenes=[...new Set([...accepted,...index].map(row=>row.display_alias).filter(Boolean))];
-        const acceptanceOutcomes=[...all("SELECT command_id,semantic_format,result FROM command_outcomes WHERE campaign=? AND domain='narrative-evidence' AND json_extract(result,'$.turnId') IN(SELECT value FROM json_each(?))",JSON.stringify(ids)),...all("SELECT command_id,semantic_format,result FROM command_outcomes WHERE campaign=? AND semantic_format='legacy-story-accept-v1' AND json_extract(result,'$.sceneId') IN(SELECT value FROM json_each(?))",JSON.stringify(scenes))].map(row=>({ ...row,value:JSON.parse(row.result) }));
+        const index=includeIndex?(indexLimit===null?all('SELECT t.id,r.hash,r.draft_revision,a.display_alias FROM turns t JOIN turn_revisions r ON r.campaign=t.campaign AND r.id=t.original_revision JOIN turn_scene_aliases a ON a.campaign=t.campaign AND a.turn_id=t.id WHERE t.campaign=? AND t.tombstone=0 ORDER BY t.accepted_commit'):all('SELECT t.id,r.hash,r.draft_revision,a.display_alias FROM turns t JOIN turn_revisions r ON r.campaign=t.campaign AND r.id=t.original_revision JOIN turn_scene_aliases a ON a.campaign=t.campaign AND a.turn_id=t.id WHERE t.campaign=? AND t.tombstone=0 ORDER BY t.accepted_commit DESC LIMIT ?',indexLimit).reverse()):[];
+        const ids=[...new Set([...accepted.map(row=>row.turn_id),...index.map(row=>row.id)])];
+        const acceptanceOutcomes=ids.flatMap(id=>{
+            const origin=one('SELECT c.command_id,l.operation_key FROM turns t JOIN commits c ON c.campaign=t.campaign AND c.sequence=t.accepted_commit LEFT JOIN turn_revision_lineage l ON l.campaign=t.campaign AND l.revision=t.original_revision WHERE t.campaign=? AND t.id=?',id);
+            const native=origin?.command_id?one("SELECT command_id,semantic_format,result FROM command_outcomes WHERE campaign=? AND command_id=? AND domain='narrative-evidence'",origin.command_id):null;
+            const row=native ?? (origin?.operation_key?one("SELECT command_id,semantic_format,result FROM command_outcomes WHERE campaign=? AND domain='narrative-evidence' AND mode='command-id' AND logical_key=?",origin.operation_key):null);
+            return row?[{ ...row,value:JSON.parse(row.result) }]:[];
+        });
         const indexNotes=new Map((remainders['archive.index'] ?? []).map(row=>[row.compatibilityRef,row]));
         if(includeIndex) joined['archive.index']=index.map(row=>{
             const outcome=acceptanceOutcomes.find(value=>value.value.turnId===row.id || value.semantic_format==='legacy-story-accept-v1' && value.value.sceneId===row.display_alias);

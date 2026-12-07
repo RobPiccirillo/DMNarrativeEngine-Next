@@ -24,7 +24,7 @@ export function criticalSourceFacts(documents) {
 }
 /** Independently derive audit keys and versions from sealed baseline fields and
  * closed source effects. No production field adapter or mutation service is used. */
-export function auditShadowCoreHistory({ baseline,currentDocuments,operations,resolve,resolveCollection,collectionBinding,db,campaign,add,additionalStateWrites=0 }) {
+export function auditShadowCoreHistory({ baseline,currentDocuments,operations,resolve,resolveCollection,collectionBinding,db,campaign,add,additionalStateWrites=0,additionalLifecycleWrites=0 }) {
     const frames=new Map([...baseline.documents].map(([key,value])=>[key,structuredClone(value)])),versions=new Map(),conditionHistory=[],conditionMax=new Map(),activeConditions=new Map(),records=new Map(),retiredEntities=[],retiredHealth=[],retiredPresence=[],retiredItems=[],ownershipHistory=[];
     let stageVersion=frames.get('state').onStageNpcIds===undefined?0:1;
     const versionKey=(domain,key)=>domain+':'+key;
@@ -139,7 +139,7 @@ export function auditShadowCoreHistory({ baseline,currentDocuments,operations,re
     ]) compare('shadow-row-version-coverage-mismatch:'+domain,db.prepare(query).all(campaign),[...versions].filter(([key])=>key.startsWith(domain+':')).map(([key,version])=>({ key:key.slice(domain.length+1),version })));
     if(db.prepare('SELECT count(*) n FROM entity_control WHERE campaign=? AND version<>1').get(campaign).n) add('shadow-control-version-mismatch','$');
     const storage=db.prepare('SELECT on_stage_version,lifecycle_version,state_version FROM campaign_storage WHERE campaign=?').get(campaign),accepted=operations.filter(row=>row.kind==='acceptance').length;
-    if(storage.on_stage_version!==stageVersion || storage.lifecycle_version!==accepted || storage.state_version!==accepted+operations.filter(row=>row.kind==='refresh').length+additionalStateWrites) add('shadow-storage-version-mismatch','$');
+    if(storage.on_stage_version!==stageVersion || storage.lifecycle_version!==accepted+additionalLifecycleWrites || storage.state_version!==accepted+operations.filter(row=>row.kind==='refresh').length+additionalStateWrites) add('shadow-storage-version-mismatch','$');
     compare('shadow-retired-entity-mismatch',db.prepare('SELECT e.id,e.kind,e.name,e.version,e.tombstone,c.controller,c.primary_pc FROM entities e JOIN entity_control c ON c.campaign=e.campaign AND c.entity=e.id WHERE e.campaign=? AND e.tombstone=1').all(campaign),retiredEntities);
     compare('shadow-retired-item-mismatch',db.prepare('SELECT id,label,category,quantity,equipped,status,compartment,version,tombstone FROM items WHERE campaign=? AND tombstone=1').all(campaign),retiredItems);
     compare('shadow-ownership-history-mismatch',db.prepare('SELECT item,holder,holder_kind,start_commit,end_commit,version FROM item_ownership WHERE campaign=?').all(campaign),ownershipHistory);

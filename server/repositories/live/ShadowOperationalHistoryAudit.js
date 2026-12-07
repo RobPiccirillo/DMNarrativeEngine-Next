@@ -1,4 +1,4 @@
-import { canonical,hash } from './value.js';
+import { canonical,hash,digest } from './value.js';
 import { parseStableId,getStableIdCampaign } from '@narrative/engine/contracts/identity';
 import { assertLegacyRemainder } from '../../services/canonicalAuthority/remainderFields.js';
 
@@ -44,5 +44,15 @@ export function auditShadowOperationalHistory({ db,campaign,add }) {
         } catch(error) { add('shadow-operational-receipt-conflict:'+error.message,row.logical_key); }
     }
     for(const row of db.prepare('SELECT operation_key,status FROM adopted_legacy_file_intents WHERE campaign=?').all(campaign)) if(row.status!=='completed' || !outcomes.some(outcome=>outcome.logical_key===row.operation_key)) add('shadow-unresolved-file-intent',row.operation_key);
-    return { outcomeCount:outcomes.length,nativeStateWrites,provenance,changeSets };
+    let restoreWrites=0;
+    for(const row of db.prepare("SELECT p.*,t.source_digest,t.proof_digest FROM provenance p JOIN core_transitions t ON t.campaign=p.campaign AND t.verification_id=p.id AND t.action='snapshot-restore' WHERE p.campaign=?").all(campaign)) {
+        try {
+            const evidence=JSON.parse(row.semantic);
+            if(row.origin!=='recovery-repair' || row.writer!=='host.snapshot-restore' || row.commit_sequence!==null || evidence.parentBackupDigest!==row.source_digest || evidence.proofDigest!==row.proof_digest || evidence.proofDigest!==digest({ target:evidence.targetSemanticDigest,displaced:evidence.displacedSemanticDigest })) throw new Error('restore-control-provenance');
+            provenance.add(row.id); nativeStateWrites++; restoreWrites++;
+        } catch(error) { add('shadow-operational-receipt-conflict:'+error.message,row.id); }
+    }
+    const displacedStory=db.prepare("SELECT logical_key,semantic,semantic_digest FROM command_outcomes WHERE campaign=? AND semantic_format='legacy-story-accept-v1' AND disposition='displaced'").all(campaign);
+    for(const row of displacedStory) if(hash(row.semantic)!==row.semantic_digest || !db.prepare('SELECT 1 FROM legacy_replay_envelopes WHERE campaign=? AND operation_key=?').get(campaign,row.logical_key)) add('shadow-displaced-replay-evidence-missing',row.logical_key);
+    return { outcomeCount:outcomes.length+displacedStory.length,nativeStateWrites,restoreWrites,provenance,changeSets };
 }

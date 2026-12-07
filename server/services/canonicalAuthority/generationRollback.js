@@ -103,7 +103,7 @@ export function createGenerationRollback({ dataRoot,lifetimeLease,authority,free
             if(!record) {
                 const selected=authority.resolve(id); if(selected.firstWrite || selected.stage==='retired') fail('rollback-prohibited');
                 if(selected.selection!=='sqlite' || selected.gate!=='ready') fail('rollback-requires-ready-unwritten-sql');
-                if(selected.initialization==='new-empty') fail('rollback-has-no-legacy-owner');
+                if(['new-empty','canonical-copy'].includes(selected.initialization)) fail('rollback-has-no-legacy-owner');
                 authority.assertQuiescent(id); const entry=catalog.inspect(id),oldRoot=path.dirname(entry.dbFile),previous=fs.readFileSync(path.join(oldRoot,'evidence/readiness.json'));
                 const sourceDigest=JSON.parse(previous.toString('utf8')).sourceDigest,source=snapshot(path.join(oldRoot,'evidence'),sourceDigest);
                 if(!source) fail('missing-bound-final-source-evidence');

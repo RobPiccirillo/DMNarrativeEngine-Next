@@ -11,7 +11,7 @@ function assertNoAutonomousHumanGoals(before,after) {
 }
 
 /** Turns the shared Phase 3 host plans into core commands plus checked residual data. */
-export function prepareAcceptanceFields({ db,campaign,plans,previous,remainders,targetRegistry,candidate,additionalMessageLinks=[] }) {
+export function prepareAcceptanceFields({ db,campaign,plans,previous,remainders,targetRegistry,candidate,additionalMessageLinks=[],messageOrdinalOffset=0 }) {
     const view=structuredClone(previous),familyFor=target=>targetRegistry[target]?.replace(/^\./,'').replace(/\.json$/,'') ?? fail('unbound-effect-family');
     const byTarget={ state:'state',npcs:'npcs',locations:'locations',index:'archive.index',chapters:'archive.chapters',entities:'entities',timeline:'timeline',divergence:'divergence',relationshipNpcToMc:'relationship-memory.npc-to-mc',relationshipNpcToNpc:'relationship-memory.npc-to-npc' };
     for(const plan of plans) {
@@ -45,9 +45,12 @@ export function prepareAcceptanceFields({ db,campaign,plans,previous,remainders,
     const incomingState=structuredClone(view.state);
     const inventoryWritten=plans.some(plan=>plan.target==='state' && plan.kind==='json-fields' && plan.changes.some(change=>change.path.length===2 && change.path[0]==='context' && change.path[1]==='inventory'));
     if(!inventoryWritten && (remainders['host.compatibility']?.inventory==='legacy-lines-v1' || db.prepare("SELECT 1 FROM legacy_core_layout WHERE campaign=? AND family='state' AND locator='context' AND json_extract(binding,'$.inventoryTextProjection')=1").get(campaign))) delete incomingState.context.inventory;
-    const { after,operations }=new HostStateRepository(db,campaign).prepare({ incoming:incomingState,previous:previous.state,remainders,acceptingMessageIds:[candidate.assistantMessageId,...additionalMessageLinks.map(row=>row.legacy_id)],additionalMessageLinks,records });
+    const { after,operations }=new HostStateRepository(db,campaign).prepare({ incoming:incomingState,previous:previous.state,remainders,acceptingMessageIds:[candidate.assistantMessageId,...additionalMessageLinks.map(row=>row.legacy_id)],additionalMessageLinks,records,messageOrdinalOffset });
     Object.assign(after,families);
-    if(view['archive.index']) after['archive.index']=view['archive.index'].map(row=>({ compatibilityRef:row.sceneId,...strip(row,['sceneId','acceptanceCommandId','revisionId','contentHash']) }));
+    if(view['archive.index']) {
+        const window=new Set(previous['archive.index']?.map(row=>row.sceneId) ?? []);
+        after['archive.index']=[...(remainders['archive.index'] ?? []).filter(row=>!window.has(row.compatibilityRef)),...view['archive.index'].map(row=>({ compatibilityRef:row.sceneId,...strip(row,['sceneId','acceptanceCommandId','revisionId','contentHash']) }))];
+    }
     for(const [family,value] of Object.entries(view)) if(!['state','npcs','locations','mod-enemies-instances','archive.index','drafts','acceptance','host.compatibility'].includes(family)) after[family]=structuredClone(value);
     // Presence and inventory references must be released before actor retirement.
     // Keep creation/update order stable; this is shared by live acceptance and shadow.

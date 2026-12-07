@@ -350,6 +350,11 @@ export const en = {
     'chat.lifecycle.retrySaving': 'Retry saving draft',
     'chat.lifecycle.recoverAcceptance': 'Recover acceptance',
     'chat.lifecycle.regenerate': 'Regenerate response',
+    'hub.import.portableTitle': 'Import saved campaign',
+    'hub.import.portableHelp': 'Continue preserves campaign identity and history. It is available when this campaign is not already active here. An independent copy keeps the story and characters with a new identity.',
+    'hub.import.continuation': 'Continue this campaign',
+    'hub.import.copy': 'Create independent copy',
+    'hub.import.cancel': 'Cancel',
     'chat.lifecycle.architectureBlocked': 'Scene acceptance is blocked on this development branch. The native world-map writer needs a safe preparation boundary.',
 } as const;
 

@@ -12,6 +12,8 @@ import { createCampaignFreeze } from '../../services/canonicalAuthority/campaign
 import { createEmptyCampaignLifecycle } from '../../services/canonicalAuthority/emptyCampaign.js';
 import { createRecoveryStatus } from '../../services/canonicalAuthority/recoveryStatus.js';
 import { createCanonicalRecoveryRoutes } from '../../routes/canonicalRecovery.js';
+import { createSchemaUpgradeLifecycle } from '../../services/canonicalAuthority/schemaUpgrade.js';
+import { createCanonicalSchemaUpgradeRoutes } from '../../routes/canonicalSchemaUpgrade.js';
 import { createStorageCatalog } from '../../services/canonicalAdoption/storageCatalog.js';
 import { openLiveCampaignDb } from '../../db/liveCampaignDb.js';
 import { canonical,digest,hash } from '../../repositories/live/value.js';
@@ -23,6 +25,14 @@ afterEach(()=>{ for(const f of fixtures.splice(0)) {
     if(fs.existsSync(parent)) for(const name of fs.readdirSync(parent)) {
         const receipt=JSON.parse(fs.readFileSync(path.join(parent,name,'operation.json'),'utf8'));
         for(const workspace of [receipt.proofWorkspace,...(receipt.recoveryWorkspaces ?? [])].filter(Boolean)) {
+            if(path.dirname(path.resolve(workspace))!==path.resolve(os.tmpdir()) || !path.basename(workspace).startsWith('phase4-isolated-proof-')) throw new Error('unsafe-proof-cleanup');
+            fs.rmSync(workspace,{ recursive:true,force:true });
+        }
+    }
+    const upgrades=path.join(f.root,'authority/schema-upgrade-operations/new');
+    if(fs.existsSync(upgrades)) for(const name of fs.readdirSync(upgrades)) {
+        const receipt=JSON.parse(fs.readFileSync(path.join(upgrades,name,'operation.json'),'utf8'));
+        for(const workspace of [receipt.preWorkspace,receipt.upgradeWorkspace,...(receipt.recoveryWorkspaces ?? [])].filter(Boolean)) {
             if(path.dirname(path.resolve(workspace))!==path.resolve(os.tmpdir()) || !path.basename(workspace).startsWith('phase4-isolated-proof-')) throw new Error('unsafe-proof-cleanup');
             fs.rmSync(workspace,{ recursive:true,force:true });
         }
@@ -59,6 +69,49 @@ it('reports never-adopted legacy without creating a catalog, database, freeze or
     const f=await fixture(false),before=bytes(f.root);
     expect(f.recovery.inspect('legacy')).toMatchObject({ state:'never-adopted-legacy',adopted:false,gameplay:'legacy',blockers:[] }); expect(bytes(f.root)).toEqual(before);
 });
+for(const interruption of [null,'schema-upgrade-intent','host-schema-upgrade-upgrade-copy','host-schema-upgrade-pre-backup','host-schema-upgrade-pre-proof','schema-upgrade-rebind-committed','host-schema-upgrade-generation-proof','schema-upgrade-readiness-committed','host-schema-upgrade-release-freeze','schema-upgrade-freeze-released']) it(`publishes a historical schema through mounted upgrade and exact retry after ${interruption ?? 'normal completion'}`,async()=>{
+    const f=await fixture(),catalog=createStorageCatalog(f.root),entry=catalog.inspect('new'),storage=f.authority.resolve('new').storage;
+    f.authority.close();
+    const historical=new Database(entry.dbFile);
+    historical.exec('DROP INDEX legacy_outcome_candidate; DROP TABLE legacy_replay_envelopes; DROP TABLE legacy_owner_anchors;');
+    historical.prepare('DELETE FROM live_schema_migrations WHERE version>20').run(); historical.pragma('user_version = 20'); historical.close();
+    const original=hash(fs.readFileSync(entry.dbFile));
+    expect(f.recovery.inspect('new').state).toBe('schema-upgrade-required');
+    let interrupted=false;
+    const openLifecycle=()=>createSchemaUpgradeLifecycle({ dataRoot:f.root,lifetimeLease:f.lease,authority:f.authority,freeze:f.freeze,enabled:true,boundary:point=>{
+        if(point===interruption && !interrupted) { interrupted=true; throw new Error('test-upgrade-interruption'); }
+    } });
+    const openApp=()=>{ const app=express(); app.use(express.json()); app.use(createCanonicalSchemaUpgradeRoutes(openLifecycle())); return app; };
+    let app=openApp();
+    const prepared=await request(app).post('/api/campaigns/new/authority/upgrade/prepare').send({ storage });
+    expect(prepared.status,JSON.stringify(prepared.body)).toBe(200);
+    const body={ requestId:randomUUID(),storage,freezeToken:prepared.body.token };
+    let upgraded=await request(app).post('/api/campaigns/new/authority/upgrade').send(body);
+    if(interruption) {
+        expect(upgraded.body).toEqual({ code:'test-upgrade-interruption' });
+        expect(hash(fs.readFileSync(entry.dbFile))).toBe(original);
+        if(!['schema-upgrade-freeze-released','host-schema-upgrade-release-freeze'].includes(interruption)) expect(()=>f.authority.hydrate('new')).toThrow();
+        else expect(f.authority.resolve('new').storage.generation).not.toBe(storage.generation);
+        if(interruption==='host-schema-upgrade-generation-proof') {
+            f.authority.close(); f.lease.release();
+            f.lease=acquireLease(f.root,'application-server'); f.freeze=createCampaignFreeze({ dataRoot:f.root });
+            f.authority=createAuthorityRouter({ dataRoot:f.root,guardWrite:id=>f.freeze.assertWrite(id),recoveryFence:(id,token)=>f.freeze.assertFrozen(id,token),admissionFence:id=>f.freeze.openFence(id) });
+            f.recovery=createRecoveryStatus({ dataRoot:f.root,freeze:f.freeze }); app=openApp();
+            expect((await request(app).post('/api/campaigns/new/authority/upgrade/resume').send(body)).status).toBe(409);
+            body.freezeToken=f.freeze.resume('new',{ token:body.freezeToken,expectedEpoch:f.freeze.inspect('new').epoch }).token;
+        }
+        upgraded=await request(app).post('/api/campaigns/new/authority/upgrade/resume').send(body);
+    }
+    expect(upgraded.status,JSON.stringify(upgraded.body)).toBe(200);
+    expect(upgraded.body).toMatchObject({ stage:'ready',fromVersion:20,toVersion:22 });
+    const current=f.authority.resolve('new');
+    expect(current.storage.campaignId).toBe(storage.campaignId);
+    expect(current.storage.generation).not.toBe(storage.generation); expect(current.storage.nonce).not.toBe(storage.nonce);
+    expect(hash(fs.readFileSync(entry.dbFile))).toBe(original);
+    expect(f.authority.hydrate('new').state.messages).toEqual([]);
+    expect((await request(app).post('/api/campaigns/new/authority/upgrade/resume').send(body)).body).toEqual(upgraded.body);
+    expect(f.recovery.inspect('new')).toMatchObject({ state:'sqlite-ready',gameplay:'sqlite',blockers:[] });
+},30000);
 for(const damage of ['missing-db','corrupt-db','missing-catalog','missing-portable','missing-control','missing-genesis','missing-readiness','nonce-mismatch','unexpected-sidecar']) it(`reports ${damage} recovery-only without creating storage or selecting legacy`,async()=>{
     const f=await fixture(),entry=createStorageCatalog(f.root).inspect('new'),generation=path.dirname(entry.dbFile);
     if(damage==='missing-db') fs.renameSync(entry.dbFile,entry.dbFile+'.unavailable');

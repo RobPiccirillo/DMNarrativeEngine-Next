@@ -13,8 +13,7 @@ import { backupLiveGeneration } from './backup.js';
 import { exportCanonicalStory } from './storyExport.js';
 import { verifyRecoveryEvidence } from '../canonicalAdoption/recoveryEvidence.js';
 import { createLiveBackupCatalog } from './backupCatalog.js';
-import { readRestoredGenerationAsset } from './generationAssets.js';
-import { assetLocation } from '../../lib/legacyAssetReferences.js';
+import { readRestoredGenerationAsset,generationAssetLocation } from './generationAssets.js';
 import { adoptedLegacySourceFiles } from '../canonicalAdoption/adoptedLegacySource.js';
 
 /** The catalog locates/fences storage; only the opened SQL control rows select an owner. */
@@ -104,9 +103,9 @@ export function createAuthorityRouter({ dataRoot,guardWrite=()=>{},remainderFami
         if(currentness?.storageToken!==undefined) {
             if(!selected.legacyAdapter || currentness.storageToken!==adoptedLegacy(storageKey,selected).stateToken().storageToken) fail('stale-storage-currentness');
         } else if(currentness && (currentness.generation!==selected.storage.generation || currentness.nonce!==selected.storage.nonce)) fail('stale-storage-currentness');
-        const location=assetLocation(reference,storageKey);
+        const connection=connections.get(storageKey),parentBackupDigest=connection.repository.recovery.restoredAssetSource(),location=generationAssetLocation({ generationRoot:connection.generationRoot,parentBackupDigest,storageKey,reference });
         if(!/\.(?:png|jpe?g|webp|gif|avif|bmp)$/i.test(location.relative)) fail('unsupported-campaign-image-type');
-        const connection=connections.get(storageKey),restored=readRestoredGenerationAsset({ generationRoot:connection.generationRoot,parentBackupDigest:connection.repository.recovery.restoredAssetSource(),storageKey,reference });
+        const restored=readRestoredGenerationAsset({ generationRoot:connection.generationRoot,parentBackupDigest,storageKey,reference });
         if(restored) return { ...restored,type:path.extname(location.relative) };
         const assetRoot=location.group==='portraits'?sourceOptions.assetRoots?.portraits:root;
         if(!assetRoot) fail('asset-root-required');
@@ -318,7 +317,7 @@ export function createAuthorityRouter({ dataRoot,guardWrite=()=>{},remainderFami
         if(selected.legacyAdapter) return { state:adoptedLegacy(storageKey,selected).readState() };
         if(selected.selection!=='sqlite') fail('candidate-authority-unavailable');
         const connection=connections.get(storageKey),{ remainders }=readRemainders(connection);
-        return connection.repository.project(remainders,{ messageOffset:0,messageLimit:remainders.state.messages.length });
+        return connection.repository.project(remainders,{ messageOffset:Math.max(0,remainders.state.messages.length-200),messageLimit:200 });
     }
     function inspectDrafts(storageKey) {
         const selected=resolve(storageKey);
@@ -351,8 +350,12 @@ export function createAuthorityRouter({ dataRoot,guardWrite=()=>{},remainderFami
         if(selected.selection!=='sqlite') fail('candidate-authority-unavailable');
         const connection=connections.get(storageKey);
         const expected=stateToken(storageKey); if(!token || canonical(token)!==canonical(expected)) fail('canonical-state-version-conflict');
-        const snapshot=writeSnapshot(storageKey,selected),previous=connection.repository.project(snapshot.remainders,{ messageOffset:0,messageLimit:snapshot.remainders.state.messages.length }).state;
-        const result=connection.repository.saveState(request,{ previous,remainders:snapshot.remainders,storage:{ campaignId:expected.campaignId,...expected.storage },expectedVersion:expected.coreVersion,makeLegacyStep:snapshot.makeLegacyStep,assertResidualCurrent:snapshot.assertResidualCurrent });
+        const snapshot=writeSnapshot(storageKey,selected),messages=snapshot.remainders.state.messages;
+        if(!Array.isArray(request.state?.messages) || request.state.messages.length>200) fail('invalid-checked-message-window');
+        const first=request.state.messages[0]?.id,found=messages.findIndex(row=>(row.compatibilityRef ?? row.id)===first),messageOrdinalOffset=Math.max(0,found);
+        if(messageOrdinalOffset<Math.max(0,messages.length-200)) fail('stale-checked-message-window');
+        const previous=connection.repository.project(snapshot.remainders,{ messageOffset:messageOrdinalOffset,messageLimit:200 }).state;
+        const result=connection.repository.saveState(request,{ previous,messageOrdinalOffset,remainders:snapshot.remainders,storage:{ campaignId:expected.campaignId,...expected.storage },expectedVersion:expected.coreVersion,makeLegacyStep:snapshot.makeLegacyStep,assertResidualCurrent:snapshot.assertResidualCurrent });
         reconcileEffects(storageKey,connection);
         return { ...result,saveToken:stateToken(storageKey) };
     }); }
@@ -363,6 +366,7 @@ export function createAuthorityRouter({ dataRoot,guardWrite=()=>{},remainderFami
         if(selected.selection!=='sqlite') fail('candidate-authority-unavailable');
         const connection=connections.get(storageKey),{ remainders }=readRemainders(connection);
         if(['npcs','locations','mod-enemies-instances'].includes(family)) return connection.repository.project(remainders,{ messageOffset:0,messageLimit:0 })[family] ?? [];
+        if(family==='metadata') return { ...structuredClone(remainders.metadata ?? {}),id:storageKey };
         return structuredClone(remainders[family] ?? null);
     }
     function saveCollectionSync(storageKey,request,token) {
@@ -443,8 +447,8 @@ export function createAuthorityRouter({ dataRoot,guardWrite=()=>{},remainderFami
         const connection=connections.get(storageKey),store=connection.repository.acceptanceStorage,{ campaignId,incarnation,generation,nonce }=selected.storage,storage={ campaignId,incarnation,generation,nonce };
         const familyFor=target=>({ index:'archive.index',chapters:'archive.chapters',relationshipNpcToMc:'relationship-memory.npc-to-mc',relationshipNpcToNpc:'relationship-memory.npc-to-npc',lore:'lore' })[target] ?? targetRegistry[target]?.replace(/^\./,'').replace(/\.json$/,'') ?? fail('unknown-canonical-read-target');
         const snapshot=()=>{
-            const captured=writeSnapshot(storageKey,selected),view=connection.repository.project(captured.remainders,{ messageOffset:0,messageLimit:captured.remainders.state.messages.length,includeIndex:true }),sqlVersion=connection.repository.tokenInfo();
-            return { ...captured,view,sqlVersion };
+            const captured=writeSnapshot(storageKey,selected),messageOrdinalOffset=Math.max(0,captured.remainders.state.messages.length-200),view=connection.repository.project(captured.remainders,{ messageOffset:messageOrdinalOffset,messageLimit:200,includeIndex:true,indexLimit:100 }),sqlVersion=connection.repository.tokenInfo();
+            return { ...captured,view,sqlVersion,messageOrdinalOffset };
         };
         function read(target,fallback=null) {
             if(target==='drafts') return connection.repository.inspectDrafts().document;
@@ -465,7 +469,7 @@ export function createAuthorityRouter({ dataRoot,guardWrite=()=>{},remainderFami
                     if(canonical(connection.repository.tokenInfo())!==canonical(captured.sqlVersion)) fail('prepared-source-version-conflict');
                     for(const [name,version] of Object.entries(versions)) if(byteVersion(readTargetBytes(name))!==version) fail('prepared-source-version-conflict');
                 };
-                store.prepareGroup(key,{ plans,frozen,previous:captured.view,remainders:captured.remainders,targetRegistry,candidate:command.frozen.candidate,makeLegacyStep:captured.makeLegacyStep,assertCurrent });
+                store.prepareGroup(key,{ plans,frozen,previous:captured.view,remainders:captured.remainders,messageOrdinalOffset:captured.messageOrdinalOffset,targetRegistry,candidate:command.frozen.candidate,makeLegacyStep:captured.makeLegacyStep,assertCurrent });
                 latest=store.load({ logicalKey:key });
             },
             apply:(key,step)=>{
@@ -528,5 +532,6 @@ export function createAuthorityRouter({ dataRoot,guardWrite=()=>{},remainderFami
     function close() { if([...connections.values()].some(value=>value.pins)) fail('campaign-connection-in-use'); for (const value of connections.values()) value.repository.close(); connections.clear(); }
     function closeCampaign(storageKey) { const connection=connections.get(storageKey); if(connection?.pins) fail('campaign-connection-in-use'); connection?.repository.close(); connections.delete(storageKey); }
     function shutdown() { for(const value of connections.values()) value.repository.close(); connections.clear(); }
-    return Object.freeze({ resolve,campaignMetadata,legacySourceOwner,withCampaignConnection,connectionStatus:()=>({ limit:maxConnections,open:connections.size,pinned:[...connections.values()].reduce((sum,value)=>sum+value.pins,0) }),observeShadow,refreshShadow,verifyShadow,manageBackup,backupCurrent,backupGeneration,exportStory,assertQuiescent,readControl,setControl,removeArchive,renameArchive,claimDerivedRecall,derivedRecallCurrent,recordDerivedRecall,readAsset,readStory,storyStatus,archiveIndex,readScenes,editArchive,projection,hydrate,stateToken,saveState,readFamily,saveCollection,saveCollectionSync,assertCheckedLegacyWrite,openAcceptance,inspectDrafts,transitionDraft,replayDraft,dispatch,assertLegacyCoreAccess,closeCampaign,close,shutdown });
+    const isLegacyListingLocator=id=>{ const document=catalog.read(),entry=document?.entries.find(row=>row.storageKey===id); return entry?!entry.campaignId && entry.phase==='legacy-known':!document?.entries.some(row=>row.campaignId); };
+    return Object.freeze({ resolve,campaignMetadata,isLegacyListingLocator,legacySourceOwner,withCampaignConnection,connectionStatus:()=>({ limit:maxConnections,open:connections.size,pinned:[...connections.values()].reduce((sum,value)=>sum+value.pins,0) }),observeShadow,refreshShadow,verifyShadow,manageBackup,backupCurrent,backupGeneration,exportStory,assertQuiescent,readControl,setControl,removeArchive,renameArchive,claimDerivedRecall,derivedRecallCurrent,recordDerivedRecall,readAsset,readStory,storyStatus,archiveIndex,readScenes,editArchive,projection,hydrate,stateToken,saveState,readFamily,saveCollection,saveCollectionSync,assertCheckedLegacyWrite,openAcceptance,inspectDrafts,transitionDraft,replayDraft,dispatch,assertLegacyCoreAccess,closeCampaign,close,shutdown });
 }

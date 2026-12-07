@@ -3,7 +3,8 @@ import path from 'node:path';
 import { verifyLiveBackup,assertSeparateRecoveryRoots,assertRecoverySourceUnavailable } from './backup.js';
 import { createStorageCatalog } from '../canonicalAdoption/storageCatalog.js';
 import { readStrictJson,publishDurable } from '../../lib/durablePublication.js';
-import { assetLocation } from '../../lib/legacyAssetReferences.js';
+import { generationAssetLocation } from './generationAssets.js';
+import { inspectRestoredAssetSource } from '../../repositories/live/BackupRepository.js';
 import { canonical,fail } from '../../repositories/live/value.js';
 
 function member(root,relative) {
@@ -31,8 +32,9 @@ export function stageDetachedBackupRuntime({ backup,dataRoot,forbiddenRoots }) {
     for(const row of manifest.members) if(!['catalog.json','campaign.json'].includes(row.path)) fs.copyFileSync(path.join(backup,...row.path.split('/')),member(generation,row.path));
     publishDurable(path.join(root,'campaign.json'),Buffer.from(canonical(portable)));
     const assetRoots={ portraits:path.join(dataRoot,'recovery-portraits') },assets=readStrictJson(path.join(backup,'assets-manifest.json'));
+    const parentBackupDigest=inspectRestoredAssetSource(path.join(generation,'campaign.sqlite'));
     for(const asset of assets?.format==='live-assets-v1'?assets.assets:[]) if(asset.member) {
-        const location=assetLocation(asset.reference,entry.storageKey),destination=member(location.group==='portraits'?assetRoots.portraits:dataRoot,location.relative);
+        const location=generationAssetLocation({ generationRoot:generation,parentBackupDigest,storageKey:entry.storageKey,reference:asset.reference }),destination=member(location.group==='portraits'?assetRoots.portraits:dataRoot,location.relative);
         fs.copyFileSync(path.join(backup,...asset.member.split('/')),destination);
     }
     fs.mkdirSync(path.join(dataRoot,'campaigns'),{ recursive:true });

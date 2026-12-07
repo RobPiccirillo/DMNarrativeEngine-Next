@@ -30,6 +30,10 @@ export class BackupRepository {
         let readiness=this.db.prepare('SELECT generation,proof,proof_digest FROM generation_readiness WHERE campaign=? AND generation=?').get(storage.campaign,storage.generation);
         const transition=this.db.prepare('SELECT action,source_digest FROM core_transitions WHERE campaign=? ORDER BY generation DESC LIMIT 1').get(storage.campaign);
         if(!readiness && storage.gate==='recovery' && transition?.action==='snapshot-restore') return transition.source_digest;
+        if(!readiness && storage.gate==='recovery' && transition?.action==='campaign-copy') {
+            const row=this.db.prepare("SELECT semantic FROM provenance WHERE campaign=? AND writer='host.campaign-copy'").get(storage.campaign);
+            if(!row) fail('missing-copy-asset-lineage'); return JSON.parse(row.semantic).sourceArtifactDigest;
+        }
         if(!readiness && storage.gate==='recovery' && transition?.action==='rollback') readiness=this.db.prepare('SELECT generation,proof,proof_digest FROM generation_readiness WHERE campaign=? ORDER BY control_generation DESC LIMIT 1').get(storage.campaign);
         if(!readiness && storage.gate==='recovery' && transition?.action==='commit-cutover') readiness=this.db.prepare('SELECT generation,proof,proof_digest FROM generation_readiness WHERE campaign=? ORDER BY control_generation DESC LIMIT 1').get(storage.campaign);
         if(!readiness && storage.gate==='recovery') {
@@ -41,6 +45,10 @@ export class BackupRepository {
             if(seen.has(readiness.generation)) fail('cyclic-restored-asset-lineage'); seen.add(readiness.generation);
             const proof=JSON.parse(readiness.proof); if(digest(proof)!==readiness.proof_digest) fail('generation-readiness-proof-mismatch');
             if(proof.kind==='snapshot-restore') { value=proof.parentBackupDigest; break; }
+            if(proof.kind==='campaign-copy') {
+                const row=this.db.prepare("SELECT semantic FROM provenance WHERE campaign=? AND id=? AND writer='host.campaign-copy'").get(storage.campaign,proof.evidenceId);
+                if(!row) fail('missing-copy-asset-lineage'); value=JSON.parse(row.semantic).sourceArtifactDigest; break;
+            }
             if(proof.kind==='schema-upgrade') {
                 const row=this.db.prepare("SELECT semantic FROM provenance WHERE campaign=? AND id=? AND writer='host.schema-upgrade'").get(storage.campaign,proof.evidenceId);
                 if(!row) fail('missing-restored-asset-lineage');
@@ -78,6 +86,11 @@ export function inspectRecoveryState(file) {
     try { return recoveryState(db); } finally { db.close(); }
 }
 
+export function inspectRestoredAssetSource(file) {
+    const db=openLiveCampaignDb({ file,mode:'inspect-readonly' });
+    try { return new BackupRepository(db).restoredAssetSource(); } finally { db.close(); }
+}
+
 /** Recovery evidence may preserve an unresolved intent for diagnosis. A
  * playable restore must resolve it before any generation is published. */
 export function inspectPlayableRecoveryState(file) {
@@ -85,7 +98,8 @@ export function inspectPlayableRecoveryState(file) {
     try {
         const repository=new BackupRepository(db),state=repository.state();
         repository.assertReconciled();
-        if(state.storage.gate!=='ready' || state.control.some(row=>!['sqlite','retired'].includes(row.stage))) fail('restore-requires-ready-sql-backup');
+        const legacy=state.legacyAdapter && state.control.every(row=>row.stage==='legacy' && !row.first_write);
+        if(state.storage.gate!=='ready' || !legacy && state.control.some(row=>!['sqlite','retired'].includes(row.stage))) fail('restore-requires-ready-sql-backup');
         if(db.prepare("SELECT 1 FROM acceptance_preparations WHERE campaign=? AND disposition='current' AND status<>'acknowledged' LIMIT 1").get(state.campaign)) fail('acceptance-recovery-required');
         return state;
     } finally { db.close(); }

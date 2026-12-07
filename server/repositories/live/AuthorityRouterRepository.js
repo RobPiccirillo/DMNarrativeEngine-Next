@@ -31,7 +31,8 @@ function describeAuthority(db,binding) {
             } else if(rows[0].stage==='legacy' || rows[0].stage==='shadow' && rows[0].epoch>1) new AdoptedLegacyJournalRepository(db,binding.campaignId).control();
             const legacyAdapter=['legacy','shadow'].includes(rows[0].stage) && Boolean(db.prepare('SELECT 1 FROM adopted_legacy_control WHERE campaign=?').get(binding.campaignId));
             const newEmpty=Boolean(db.prepare('SELECT 1 FROM canonical_genesis WHERE campaign=?').get(binding.campaignId));
-            return { storage:{ campaignId:current.campaignId,adoptionDigest:current.adoptionDigest,incarnation:current.incarnation,generation:current.generation,nonce:current.nonce },...(newEmpty?{ initialization:'new-empty' }:{}),gate:current.gate,stage:rows[0].stage,legacyAdapter,epoch:rows[0].epoch,controlGeneration:rows[0].control_generation,firstWrite:Boolean(rows[0].first_write),domains:rows.map(row=>({ domain:row.domain,owner:row.owner,epoch:row.epoch,stage:row.stage })) };
+            const copied=Boolean(db.prepare("SELECT 1 FROM adoption_decisions WHERE campaign=? AND id='canonical-copy'").get(binding.campaignId));
+            return { storage:{ campaignId:current.campaignId,adoptionDigest:current.adoptionDigest,incarnation:current.incarnation,generation:current.generation,nonce:current.nonce },...(copied?{ initialization:'canonical-copy' }:newEmpty?{ initialization:'new-empty' }:{}),gate:current.gate,stage:rows[0].stage,legacyAdapter,epoch:rows[0].epoch,controlGeneration:rows[0].control_generation,firstWrite:Boolean(rows[0].first_write),domains:rows.map(row=>({ domain:row.domain,owner:row.owner,epoch:row.epoch,stage:row.stage })) };
 }
 
 /** Inspection cannot reconcile effects, create handles for gameplay or write
@@ -83,8 +84,8 @@ export function openAuthorityRepository({ file,binding,guardWrite=()=>{} }) {
         const acceptanceStorage=Object.freeze({
             prepareIntent:build=>liveTransaction(db,build),
             load:lookup=>acceptance.load(lookup),createCommand:candidate=>acceptance.createCommand(candidate),begin:(request,storage)=>acceptance.begin(request,storage),
-            prepareGroup:(logicalKey,{ plans,frozen,previous,remainders,targetRegistry,candidate,makeLegacyStep,assertCurrent })=>{
-                const prepared=prepareAcceptanceFields({ db,campaign:binding.campaignId,plans,previous,remainders,targetRegistry,candidate });
+            prepareGroup:(logicalKey,{ plans,frozen,previous,remainders,targetRegistry,candidate,makeLegacyStep,assertCurrent,messageOrdinalOffset=0 })=>{
+                const prepared=prepareAcceptanceFields({ db,campaign:binding.campaignId,plans,previous,remainders,targetRegistry,candidate,messageOrdinalOffset });
                 return acceptance.closeGroup(logicalKey,{ frozen,changes:prepared.changes,legacySteps:[makeLegacyStep(prepared.remainders)],assertCurrent });
             },
             complete:key=>acceptance.complete(key),acknowledge:(key,head)=>acceptance.acknowledge(key,head),publicationProof:key=>acceptance.publicationProof(key),recordPreparation:(key,value)=>acceptance.recordPreparation(key,value),

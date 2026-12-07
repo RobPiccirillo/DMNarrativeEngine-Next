@@ -27,13 +27,17 @@ export class AuthorityEvidenceRepository {
         if(!row || row.nonce!==storage.nonce) fail('missing-generation-readiness-proof');
         const proof=JSON.parse(row.proof);
         if(digest(proof)!==row.proof_digest) fail('generation-readiness-proof-mismatch');
-        for(const value of [proof.preProof,proof.cutoverProof]) {
+        for(const [index,value] of [proof.preProof,proof.cutoverProof].entries()) {
             const { digest:checksum,...body }=value ?? {};
-            if(value?.status!=='verified' || value.campaign!==campaign || digest(body)!==checksum) fail('generation-readiness-proof-mismatch');
+            if(value?.status!=='verified' || !(proof.kind==='campaign-copy' && index===0) && value.campaign!==campaign || digest(body)!==checksum) fail('generation-readiness-proof-mismatch');
         }
         const cutover=proof.cutoverProof,transition=db.prepare('SELECT action,source_digest,proof_digest FROM core_transitions WHERE campaign=? AND generation=?').get(campaign,row.control_generation);
         if(cutover.controlGeneration!==row.control_generation || cutover.sourceGeneration!==storage.generation || cutover.artifactDigest!==row.cutover_artifact || proof.preProof.artifactDigest!==row.pre_artifact) fail('generation-readiness-control-mismatch');
-        if(proof.kind==='snapshot-restore') {
+        if(proof.kind==='campaign-copy') {
+            const provenance=db.prepare("SELECT semantic FROM provenance WHERE campaign=? AND id=? AND origin='import' AND writer='host.campaign-copy'").get(campaign,proof.evidenceId),copy=provenance?JSON.parse(provenance.semantic):null;
+            const { digest:checksum,...body }=copy ?? {};
+            if(!copy || digest(body)!==checksum || copy.campaignId!==campaign || copy.sourceCampaign===campaign || copy.sourceCampaign!==proof.preProof.campaign || copy.sourceSemanticDigest!==proof.preProof.semanticDigest || copy.sourceArtifactDigest!==proof.preProof.artifactDigest || transition?.action!=='snapshot-restore' || transition.source_digest!==copy.sourceArtifactDigest || transition.proof_digest!==copy.digest) fail('generation-readiness-control-mismatch');
+        } else if(proof.kind==='snapshot-restore') {
             if(transition?.action!=='snapshot-restore' || transition.source_digest!==proof.parentBackupDigest) fail('generation-readiness-control-mismatch');
             const control=db.prepare('SELECT verification_id FROM core_transitions WHERE campaign=? AND generation=?').get(campaign,row.control_generation);
             const provenance=db.prepare("SELECT semantic FROM provenance WHERE campaign=? AND id=? AND origin='recovery-repair' AND writer='host.snapshot-restore'").get(campaign,control.verification_id);

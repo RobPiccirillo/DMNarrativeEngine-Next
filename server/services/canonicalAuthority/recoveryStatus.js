@@ -14,6 +14,7 @@ const operations=[
     ['empty-campaign-operations','new-empty-campaign-operation-v1','initialization'],
     ['delete-operations','campaign-delete-operation-v1','delete'],
     ['schema-upgrade-operations','schema-upgrade-operation-v1','upgrade'],
+    ['continuation-operations','canonical-continuation-v1','continuation'],
 ];
 /** Operator discovery only. Never creates storage, repairs a receipt, reconciles
  * an effect or opens a gameplay capability. SQL remains the owner authority. */
@@ -40,16 +41,18 @@ export function createRecoveryStatus({ dataRoot,freeze }) {
         try { result.freeze=freeze.inspect(id); } catch(error) { block('freeze',error); }
         for(const [directory,format,kind] of operations) {
             try {
-                const parent=inside('authority',directory,id); if(!fs.existsSync(parent)) continue;
+                const operationStorageKey=directory==='restore-operations'?(entry?.operationStorageKey ?? id):id;
+                const parent=inside('authority',directory,operationStorageKey); if(!fs.existsSync(parent)) continue;
                 for(const name of fs.readdirSync(parent).sort()) {
                     if(!/^[a-f0-9-]{36}$/.test(name)) fail('unclassified-recovery-operation');
-                    const work=inside('authority',directory,id,name);
+                    const work=inside('authority',directory,operationStorageKey,name);
                     if(!fs.lstatSync(work).isDirectory()) fail('unclassified-recovery-operation');
-                    const record=readStrictJson(inside('authority',directory,id,name,'operation.json'));
+                    const record=readStrictJson(inside('authority',directory,operationStorageKey,name,'operation.json'));
                     if(!record) fail('missing-recovery-operation-receipt');
                     const { digest:checksum,...body }=record;
-                    if(body.format!==format || body.storageKey!==id || body.requestId!==name || digest(body)!==checksum) fail('invalid-recovery-operation-receipt');
-                    const incarnation=body.oldBinding?.incarnation ?? body.binding?.incarnation ?? body.incarnation;
+                    if(operationStorageKey!==id && body.newStorageKey!==id) continue;
+                    if(body.format!==format || body.storageKey!==operationStorageKey || body.requestId!==name || digest(body)!==checksum) fail('invalid-recovery-operation-receipt');
+                    const incarnation=body.oldBinding?.incarnation ?? body.nextBinding?.incarnation ?? body.binding?.incarnation ?? body.incarnation;
                     const phase=body.phase ?? body.stage,stage=body.reshadow?.stage ?? body.abort?.stage ?? body.cutover?.stage ?? body.final?.stage ?? phase;
                     result.operations.push({ kind,requestId:name,phase,stage,digest:checksum,incarnation:incarnation ?? null,historical:Boolean(entry && incarnation && entry.incarnation!==incarnation),resumeRequired:!['ready','deleted','aborted','published','previewed'].includes(phase) });
                 }

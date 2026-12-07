@@ -1,12 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { BackupRepository,inspectRecoveryState } from '../../repositories/live/BackupRepository.js';
+import { BackupRepository,inspectRecoveryState,inspectRestoredAssetSource } from '../../repositories/live/BackupRepository.js';
 import { canonical,digest,hash,fail } from '../../repositories/live/value.js';
 import { publishDurable,readStrictJson } from '../../lib/durablePublication.js';
 import { verifyRecoveryEvidence } from '../canonicalAdoption/recoveryEvidence.js';
 import { inspectCanonicalAssetReferences } from '../../repositories/live/RecoveryAssetRepository.js';
-import { assetReferences,assetLocation } from '../../lib/legacyAssetReferences.js';
+import { assetReferences } from '../../lib/legacyAssetReferences.js';
+import { generationAssetLocation } from './generationAssets.js';
 
 function target(root,relative) {
     if (typeof relative!=='string' || relative.includes('\\') || relative.includes(':') || relative.split('/').some(part=>!part || part==='.' || part==='..')) fail('unsafe-live-artifact-path');
@@ -93,8 +94,9 @@ export function verifyLiveBackup(backup) {
                 if(member.path.endsWith('.json')) for(const reference of assetReferences(readStrictJson(target(backup,member.path)))) expected.add(reference);
                 else if(member.path.endsWith('.md')) for(const reference of assetReferences(fs.readFileSync(target(backup,member.path),'utf8'),true)) expected.add(reference);
             }
+            const parentBackupDigest=inspectRestoredAssetSource(target(backup,'campaign.sqlite'));
             for(const reference of expected) {
-                const location=assetLocation(reference,catalog.entry.storageKey),asset=assets.assets.find(row=>row.reference===reference);
+                const location=generationAssetLocation({ generationRoot:backup,parentBackupDigest,storageKey:catalog.entry.storageKey,reference }),asset=assets.assets.find(row=>row.reference===reference);
                 if(!asset || asset.required!==location.required || location.required && !asset.hash) fail('missing-live-asset-reference-closure');
             }
         }

@@ -109,6 +109,293 @@
   ],
   "writers": [
     {
+      "writerId": "phase4.continuation-lifecycle",
+      "source": "server/services/canonicalAuthority/continuationImport.js",
+      "symbols": [
+        "importContinuation",
+        "save"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "explicit-portable-generation-lifecycle"
+      ],
+      "trigger": "Explicit continuation or independent copy with native role, integrity and isolated recovery verification",
+      "lifecycleStage": "New isolated generation, scoped identity mapping, foreign evidence retention, proof and pointer-last publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Native generation, checked portable members and operation receipts"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Source remains immutable. Continuations retain identity and consumed outcomes; copies allocate a new scope and rebind internal references. Runtime tests cover stale writes, exact retry and interruption."
+      },
+      "surfaceCounts": {
+        "importContinuation::disk::fs.cpSync": 1,
+        "importContinuation::disk::fs.renameSync": 5,
+        "importContinuation::mutation-call::publishDurable": 5,
+        "save::mutation-call::publishDurable": 1
+      }
+    },
+    {
+      "writerId": "phase4.copy-repository",
+      "source": "server/repositories/live/CampaignCopyRepository.js",
+      "symbols": [
+        "createCanonicalCampaignCopy",
+        "openCopyReadiness"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "explicit-portable-generation-lifecycle"
+      ],
+      "trigger": "Explicit continuation or independent copy with native role, integrity and isolated recovery verification",
+      "lifecycleStage": "New isolated generation, scoped identity mapping, foreign evidence retention, proof and pointer-last publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Native generation, checked portable members and operation receipts"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Source remains immutable. Continuations retain identity and consumed outcomes; copies allocate a new scope and rebind internal references. Runtime tests cover stale writes, exact retry and interruption."
+      },
+      "surfaceCounts": {
+        "createCanonicalCampaignCopy::sql::target.prepare(...).run": 6,
+        "openCopyReadiness::sql::db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.continuation-routes",
+      "source": "server/routes/canonicalContinuation.js",
+      "symbols": [
+        "route:POST:'/api/campaigns/:id/authority/'+kind+suffix"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "explicit-portable-generation-lifecycle"
+      ],
+      "trigger": "Explicit continuation or independent copy with native role, integrity and isolated recovery verification",
+      "lifecycleStage": "New isolated generation, scoped identity mapping, foreign evidence retention, proof and pointer-last publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Native generation, checked portable members and operation receipts"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Source remains immutable. Continuations retain identity and consumed outcomes; copies allocate a new scope and rebind internal references. Runtime tests cover stale writes, exact retry and interruption."
+      },
+      "surfaceCounts": {
+        "route:POST:'/api/campaigns/:id/authority/'+kind+suffix::route::router.post": 1
+      }
+    },
+    {
+      "writerId": "phase4.portable-routes",
+      "source": "server/routes/canonicalPortable.js",
+      "symbols": [
+        "route:POST:'/api/campaigns/import'"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "explicit-portable-generation-lifecycle"
+      ],
+      "trigger": "Explicit continuation or independent copy with native role, integrity and isolated recovery verification",
+      "lifecycleStage": "New isolated generation, scoped identity mapping, foreign evidence retention, proof and pointer-last publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Native generation, checked portable members and operation receipts"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Source remains immutable. Continuations retain identity and consumed outcomes; copies allocate a new scope and rebind internal references. Runtime tests cover stale writes, exact retry and interruption."
+      },
+      "surfaceCounts": {
+        "route:POST:'/api/campaigns/import'::mutation-call::publishDurable": 1,
+        "route:POST:'/api/campaigns/import'::route::router.post": 1
+      }
+    },
+    {
+      "writerId": "phase4.schema-upgrade",
+      "source": "server/services/canonicalAuthority/schemaUpgrade.js",
+      "symbols": [
+        "copyMembers",
+        "save",
+        "upgrade"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "verified-schema-copy-publication"
+      ],
+      "trigger": "Explicit known-prefix upgrade under host lease and renderer freeze",
+      "lifecycleStage": "Native copy, independent comparison, isolated proofs and publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New upgraded generation and retained source/operation evidence"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Preserve source generation and fiction; rotate currentness after native verification and proofs. Exact retries resume the original operation."
+      },
+      "surfaceCounts": {
+        "copyMembers::mutation-call::publishDurable": 1,
+        "save::mutation-call::publishDurable": 1,
+        "upgrade::disk::fs.renameSync": 1,
+        "upgrade::mutation-call::publishDurable": 3
+      }
+    },
+    {
+      "writerId": "phase4.schema-upgrade-repository",
+      "source": "server/repositories/live/SchemaUpgradeRepository.js",
+      "symbols": [
+        "rebindSchemaUpgradeCopy",
+        "openSchemaUpgradeReadiness"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "verified-schema-copy-publication"
+      ],
+      "trigger": "Explicit known-prefix upgrade under host lease and renderer freeze",
+      "lifecycleStage": "Native copy, independent comparison, isolated proofs and publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New upgraded generation and retained source/operation evidence"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Preserve source generation and fiction; rotate currentness after native verification and proofs. Exact retries resume the original operation."
+      },
+      "surfaceCounts": {
+        "rebindSchemaUpgradeCopy::sql::db.prepare(...).run": 2,
+        "openSchemaUpgradeReadiness::sql::db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.schema-upgrade-route",
+      "source": "server/routes/canonicalSchemaUpgrade.js",
+      "symbols": [
+        "route:POST:'/api/campaigns/:id/authority/upgrade'+(suffix?'/'+suffix:'')"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "verified-schema-copy-publication"
+      ],
+      "trigger": "Explicit known-prefix upgrade under host lease and renderer freeze",
+      "lifecycleStage": "Native copy, independent comparison, isolated proofs and publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New upgraded generation and retained source/operation evidence"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Preserve source generation and fiction; rotate currentness after native verification and proofs. Exact retries resume the original operation."
+      },
+      "surfaceCounts": {
+        "route:POST:'/api/campaigns/:id/authority/upgrade'+(suffix?'/'+suffix:'')::route::router.post": 1
+      }
+    },
+    {
       "writerId": "phase3.durable-publication",
       "source": "server/lib/durablePublication.js",
       "symbols": [
@@ -12203,7 +12490,7 @@
         "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
       },
       "surfaceCounts": {
-        "mergeRestoreOperationalHistory::sql::restored.prepare(...).run": 13
+        "mergeRestoreOperationalHistory::sql::restored.prepare(...).run": 15
       }
     },
     {
@@ -14026,7 +14313,9 @@
         "publishWholeCoreReadiness",
         "publishRestoredReadiness",
         "publishLegacyReadiness",
-        "publishEmptyGenesisReadiness"
+        "publishEmptyGenesisReadiness",
+        "publishSchemaUpgradeReadiness",
+        "publishCopyReadiness"
       ],
       "role": "sink",
       "domains": [
@@ -14061,7 +14350,9 @@
         "publishWholeCoreReadiness::mutation-call::publishDurable": 2,
         "publishRestoredReadiness::mutation-call::publishDurable": 1,
         "publishLegacyReadiness::mutation-call::publishDurable": 1,
-        "publishEmptyGenesisReadiness::mutation-call::publishDurable": 1
+        "publishEmptyGenesisReadiness::mutation-call::publishDurable": 1,
+        "publishSchemaUpgradeReadiness::mutation-call::publishDurable": 1,
+        "publishCopyReadiness::mutation-call::publishDurable": 1
       }
     },
     {
@@ -14143,7 +14434,7 @@
         "notes": "Readiness retains the restored/displaced all-core latch and binds both native proofs, source evidence and snapshot-restore control generation."
       },
       "surfaceCounts": {
-        "openVerifiedRestoreReadiness::sql::db.prepare(...).run": 1
+        "openVerifiedRestoreReadiness::sql::db.prepare(...).run": 2
       }
     },
     {
@@ -14227,6 +14518,7 @@
       "surfaceCounts": {
         "route:POST:'/api/campaigns/:id/backups/:ts/restore'::route::router.post": 1,
         "route:POST:'/api/campaigns/:id/authority/restore/resume'::route::router.post": 1
+        ,"route:POST:'/api/campaigns/:id/authority/rename'::route::router.post": 1
       }
     },
     {
@@ -14700,6 +14992,12 @@
     }
   ],
   "forwarders": [
+    {
+      "source": "server.js",
+      "rationale": "Dispatch native portable import before per-campaign retired-source middleware; retain explicit legacy import dispatch.",
+      "coveredBy": ["phase4.portable-routes","recovery.campaign-import"],
+      "surfaceCounts": {"route:POST:'/api/campaigns/import'::route::app.post": 1}
+    },
     {
       "source": "server/routes/archive.js",
       "rationale": "HTTP dispatch to archive lifecycle or read-only POST semantic searches; no independent semantic owner.",

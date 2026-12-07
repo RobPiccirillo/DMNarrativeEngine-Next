@@ -6,6 +6,7 @@ import { openVerifiedRestoreReadiness } from '../../repositories/live/RestoreRea
 import { openVerifiedLegacyReadiness } from '../../repositories/live/RollbackRepository.js';
 import { openEmptyGenesisReadiness } from '../../repositories/live/GenesisRepository.js';
 import { openSchemaUpgradeReadiness } from '../../repositories/live/SchemaUpgradeRepository.js';
+import { openCopyReadiness } from '../../repositories/live/CampaignCopyRepository.js';
 import { canonical,digest,hash,fail } from '../../repositories/live/value.js';
 
 export function publishWholeCoreReadiness({ generationRoot,binding,sourceDigest,preProof,cutoverProof,previousEvidence,assertCurrent }) {
@@ -70,4 +71,13 @@ export function publishSchemaUpgradeReadiness({ generationRoot,binding,sourceDig
     if(!current || !current.equals(bytes) && !current.equals(previousEvidence)) fail('readiness-evidence-publication-conflict');
     if(!current.equals(bytes)) publishDurable(file,bytes);
     return openSchemaUpgradeReadiness({ file:path.join(generationRoot,'campaign.sqlite'),binding,sourceDigest,evidenceId,preProof,upgradeProof,assertCurrent });
+}
+
+export function publishCopyReadiness({ generationRoot,binding,sourceDigest,evidenceId,preProof,copyProof,assertCurrent }) {
+    assertCurrent();
+    const file=path.join(generationRoot,'evidence','readiness.json'),body={ format:'whole-core-readiness-v1',binding,sourceDigest,kind:'campaign-copy',evidenceId,preProof,cutoverProof:copyProof };
+    if(fs.existsSync(file) && fs.lstatSync(file).isSymbolicLink()) fail('readiness-evidence-symlink');
+    const bytes=Buffer.from(canonical({ ...body,digest:digest(body) }));
+    if(!fs.existsSync(file) || !fs.readFileSync(file).equals(bytes)) publishDurable(file,bytes);
+    return openCopyReadiness({ file:path.join(generationRoot,'campaign.sqlite'),binding,sourceDigest,evidenceId,preProof,copyProof,assertCurrent });
 }

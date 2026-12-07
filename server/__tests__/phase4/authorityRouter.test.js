@@ -39,15 +39,17 @@ afterEach(()=>{
         fs.rmSync(root,{ recursive:true,force:true });
     }
 });
-async function fixture(stage='sqlite') {
+async function fixture(stage='sqlite',turns=1) {
     const root=fs.mkdtempSync(path.join(os.tmpdir(),'phase4-router-')); roots.push(root);
     const directory=path.join(root,'campaigns'); fs.mkdirSync(directory);
-    const source=path.join(directory,'source.state.json'),bytes=Buffer.from(JSON.stringify({ context:{},messages:[{ id:'frozen',role:'user',content:'Frozen legacy evidence' }] })); fs.writeFileSync(source,bytes);
+    const scenes=Array.from({ length:turns },(_,index)=>({ sceneId:String(index+1).padStart(3,'0'),user:'Wait.',text:turns===1?'SQL accepted Story.':'SQL Story '+index }));
+    const source=path.join(directory,'source.state.json'),bytes=Buffer.from(JSON.stringify({ context:{},messages:turns===1?[{ id:'frozen',role:'user',content:'Frozen legacy evidence' }]:scenes.flatMap((scene,index)=>[{ id:'user-'+index,role:'user',content:scene.user },{ id:'assistant-'+index,role:'assistant',content:scene.text,sceneId:scene.sceneId }]) })); fs.writeFileSync(source,bytes);
     for(const id of ['source','second']) {
         fs.writeFileSync(path.join(directory,id+'.json'),JSON.stringify({ id,name:id }));
         if(id==='second') fs.writeFileSync(path.join(directory,id+'.state.json'),JSON.stringify({ context:{},messages:[] }));
-        fs.writeFileSync(path.join(directory,id+'.archive.index.json'),JSON.stringify([{ sceneId:'001' }]));
-        fs.writeFileSync(path.join(directory,id+'.archive.md'),`## SCENE 001\n*synthetic*\n\n**[USER]**\n${id==='source'?'Wait.':'Second.'}\n\n**[GM]**\n${id==='source'?'SQL accepted Story.':'Second SQL Story.'}\n\n---\n\n`);
+        const rows=id==='source'?scenes:[{ sceneId:'001',user:'Second.',text:'Second SQL Story.' }];
+        fs.writeFileSync(path.join(directory,id+'.archive.index.json'),JSON.stringify(rows.map(row=>({ sceneId:row.sceneId }))));
+        fs.writeFileSync(path.join(directory,id+'.archive.md'),rows.map(row=>`## SCENE ${row.sceneId}\n*synthetic*\n\n**[USER]**\n${row.user}\n\n**[GM]**\n${row.text}\n\n---\n\n`).join(''));
     }
     const catalog=createStorageCatalog(root);
     async function initialize(id) {
@@ -91,6 +93,29 @@ it('selects one production owner from SQL and serves bounded Story reads without
     expect(fs.readFileSync(f.source)).toEqual(f.bytes);
     expect((await request(app).get('/api/campaigns/source/story?limit=201')).status).toBe(409);
 },30000);
+it('hydrates and accepts through the production router with 3000 historical turns and a bounded working window',async()=>{
+    const f=await fixture('sqlite',3000),app=express(); app.use(createCanonicalAuthorityRoutes(f.authority));
+    const hydrated=await request(app).get('/api/campaigns/source/state');
+    expect(hydrated.status,JSON.stringify(hydrated.body)).toBe(200);
+    expect(hydrated.body.messages).toHaveLength(200); expect(hydrated.body.messages[0].id).toBe('user-2900');
+    const state={ ...hydrated.body,messages:[...hydrated.body.messages.slice(-198),{ id:'fresh-user',role:'user',content:'Wait.' },{ id:'fresh-assistant',role:'assistant',content:'' }] };
+    await f.authority.saveState('source',{ requestId:randomUUID(),state },f.authority.stateToken('source'));
+    const storage=f.authority.resolve('source').storage;
+    const begun=await f.authority.transitionDraft('source',{ action:'begin',transitionId:randomUUID(),kind:'initial',sourceMessageId:'fresh-user',assistantMessageId:'fresh-assistant',archivedUserText:'Wait.',profileId:'constrained-local-v1' },storage);
+    const text='Exact bounded acceptance.',finished=await f.authority.transitionDraft('source',{ action:'finish',transitionId:randomUUID(),setId:begun.document.activeSetId,attemptId:begun.attempt.id,status:'completed',text,expectedVersion:begun.version },storage);
+    const set=finished.document.sets.find(row=>row.id===finished.document.activeSetId),candidate=canonicalAcceptanceCandidate(set,text),coordinator=createAcceptanceCoordinator({ directory:f.directory,authorityRouter:f.authority });
+    const prepared=await coordinator.preflight('source',candidate,Object.fromEntries(['campaignId','incarnation','generation','nonce'].map(key=>[key,storage[key]])));
+    const accepted=await coordinator.commit('source',{ ticketId:prepared.ticketId,command:prepared.command,bundle:{ groups:['stakes','prologue','pressure','location','agency','repression','bookkeeping','travel','compute'] } });
+    const publication=await coordinator.publication('source',accepted.logicalKey);
+    expect(publication.state.messages).toHaveLength(200); expect(publication.state.messages.at(-1).content).toBe(text);
+    expect(publication.index.length).toBeLessThanOrEqual(100);
+    await coordinator.acknowledge('source',accepted.logicalKey,accepted.outcome.head);
+    const residual=JSON.parse(fs.readFileSync(path.join(path.dirname(f.dbFile),'legacy/remainders.json'),'utf8'));
+    expect(residual.state.messages).toHaveLength(6002); expect(residual['archive.index']).toHaveLength(3001);
+    expect(f.authority.readScenes('source',['001'])[0].content).toContain('SQL Story 0');
+    f.authority.close(); expect(f.authority.hydrate('source').state.messages).toHaveLength(200);
+    expect(fs.readFileSync(f.source)).toEqual(f.bytes);
+},240000);
 it('bounds connection reuse and never evicts a campaign pinned across an asynchronous operation',async()=>{
     const f=await fixture(); f.authority.close();
     await f.initializeSecond();

@@ -133,11 +133,13 @@ export async function exportCampaign(id: string): Promise<void> {
     URL.revokeObjectURL(url);
 }
 
-export async function importCampaign(bundle: unknown): Promise<{ id: string; name: string }> {
+export async function importCampaign(bundle: unknown,choice?: { mode:'continuation'|'copy';requestId:string;storageKey:string }): Promise<{ id: string; name: string }> {
+    const portable=typeof bundle==='object' && bundle!==null && 'format' in bundle && bundle.format==='phase4-portable-campaign-v1';
+    if(portable && !choice) throw new Error('explicit-portable-import-mode-required');
     const res = await fetch(`${API}/campaigns/import`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(bundle),
+        body: JSON.stringify(portable?{ format:'phase4-portable-import-v1',bundle,...choice }:bundle),
     });
     if (!res.ok) { const value = await res.json().catch(() => ({})); throw new Error(value.code ?? value.error ?? 'Import failed'); }
     return res.json();
@@ -148,7 +150,7 @@ export async function importCampaign(bundle: unknown): Promise<{ id: string; nam
 export async function saveCampaignState(campaignId: string, state: CampaignState): Promise<void> {
     const stripped: CampaignState = {
         ...state,
-        messages: state.messages.map((m) => {
+        messages: (captureStateSaveToken(campaignId)?.format==='canonical-state-save-token-v1'?state.messages.slice(-200):state.messages).map((m) => {
             const msg = { ...m };
             delete msg.debugPayload;
             // Smart Retry v1 — ephemerals must never reach disk. A persisted

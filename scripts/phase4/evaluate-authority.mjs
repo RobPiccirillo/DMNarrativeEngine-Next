@@ -17,6 +17,7 @@ import { evaluateHostConversion } from './host-conversion-scenario.mjs';
 import { evaluateHostRollback } from './host-rollback-scenario.mjs';
 import { evaluateEmptyCampaign } from './empty-campaign-scenario.mjs';
 import { evaluateDeleteRecreate } from './delete-recreate-scenario.mjs';
+import { evaluateSchemaUpgrade } from './schema-upgrade-scenario.mjs';
 import { ShadowRepository } from '../../server/repositories/live/ShadowRepository.js';
 import { readShadowSource } from '../../server/services/canonicalAdoption/shadowSource.js';
 import { BackupRepository } from '../../server/repositories/live/BackupRepository.js';
@@ -229,6 +230,7 @@ async function run() {
     measurements.push({ fixture:rollback.projection.fixture,timingsMs:rollback.timingsMs,notes:'Mounted higher-epoch rollback/adopted-legacy acceptance/re-shadow/re-cutover, older-snapshot restore with displaced public receipt replay, and native first-write retirement; native proofs use production-router reopen with original paths denied. No universal thresholds.' });
     const empty=await evaluateEmptyCampaign(assert); productionFixtures.push(empty.projection);
     measurements.push({ fixture:empty.projection.fixture,timingsMs:empty.timingsMs,notes:'Mounted direct SQL genesis/native isolated proof, first-draft whole-core latch, shared public acceptance and bounded Story reopen; no model/vector work or universal thresholds.' });
+    productionFixtures.push(await evaluateSchemaUpgrade(assert));
     const deleted=await evaluateDeleteRecreate(assert); productionFixtures.push(deleted.projection);
     measurements.push({ fixture:deleted.projection.fixture,timingsMs:deleted.timingsMs,notes:'Mounted currentness-bound deletion/native proof/quarantine and fresh-identity recreation; tombstones round-trip through native artifacts and restricted production-router reopen. No universal thresholds.' });
     return { suite:'phase-4-authority-v1',scope:'repository-foundations-and-mounted-host-cutover-restore-rollback-genesis-delete-recreate',status:'PASS_FOR_DECLARED_SCOPE',phase4Completion:'INCOMPLETE',productionCutoverEnabled:false,identityNormalization:'Generated identity/storage values omitted; exact visible hashes, owners, epochs, latch flags and query plans retained.',realCampaignsUsed:false,providersUsed:false,vectorsUsed:false,fixtures:results,productionFixtures,unfulfilled:['complete production authority/read/write routing matrix','full Phase 3 historical storage replacement matrix','complete host/module field command adapters','complete startup and interrupted lifecycle recovery matrix','complete coherent-generation lifecycle/upgrade/transfer','full R01-R16 AC/X acceptance matrix','seven-input live SQLite smoke'] };

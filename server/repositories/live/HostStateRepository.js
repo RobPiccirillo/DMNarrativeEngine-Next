@@ -24,23 +24,23 @@ export class HostStateRepository {
         return hostOperationOutcome(this.db,this.campaign,{ key:'state-save:'+request.requestId,writer:'host.checked-state-save',request });
     }
     save(request,inputs) { return liveTransaction(this.db,()=>this.saveInTransaction(request,inputs)); }
-    saveInTransaction(request,{ previous,remainders,storage,expectedVersion,makeLegacyStep,assertResidualCurrent }) {
+    saveInTransaction(request,{ previous,remainders,storage,expectedVersion,makeLegacyStep,assertResidualCurrent,messageOrdinalOffset=0 }) {
         if(!request || Object.keys(request).some(key=>!['requestId','state'].includes(key)) || typeof request.requestId!=='string' || !/^[a-f0-9-]{36}$/.test(request.requestId) || !request.state?.context || !Array.isArray(request.state.messages)) fail('invalid-checked-state-save');
         assertSafeCanonicalInput(request);
         const historical=this.historical(request); if(historical) return historical;
         this.guardWrite();
-        const { after,operations }=this.prepare({ incoming:request.state,previous,remainders });
+        const { after,operations }=this.prepare({ incoming:request.state,previous,remainders,messageOrdinalOffset });
         const authority=new AuthorityRepository(this.db,this.campaign).view('identity-control'),command={ campaignId:this.campaign,commandId:liveTransaction(this.db,()=>this.allocator.allocate('command',this.campaign)),domainId:'identity-control',kind:'state.save',provenance:{ origin:'deterministic-engine',writerId:'host.checked-state-save' },expectedOwner:authority.owner,expectedFormatEpoch:authority.formatEpoch,expectedVersion:{ mode:'exact',version:expectedVersion },idempotency:{ mode:'caller-key',key:'state-save:'+request.requestId },payload:{ operations,legacySteps:[makeLegacyStep(after)],hostRequest:request } };
         const trusted=new WeakSet([command]);
         return createMutationService({ db:this.db,authorize:actual=>trusted.has(actual),guardWrite:()=>{ this.guardWrite(); assertResidualCurrent(); } }).apply(command,storage);
     }
-    prepare({ incoming,previous,remainders,acceptingMessageIds=[],additionalMessageLinks=[],records=createHostRecordFields(this.db,this.campaign) }) {
-        const hidden=this.db.prepare('SELECT m.legacy_id,m.ordinal,m.role FROM accepted_message_links m JOIN turns t ON t.campaign=m.campaign AND t.id=m.turn_id WHERE m.campaign=? AND t.tombstone=1 ORDER BY m.ordinal').all(this.campaign);
+    prepare({ incoming,previous,remainders,acceptingMessageIds=[],additionalMessageLinks=[],records=createHostRecordFields(this.db,this.campaign),messageOrdinalOffset=0 }) {
+        const hidden=this.db.prepare('SELECT m.legacy_id,m.ordinal,m.role FROM accepted_message_links m JOIN turns t ON t.campaign=m.campaign AND t.id=m.turn_id WHERE m.campaign=? AND m.ordinal>=? AND t.tombstone=1 ORDER BY m.ordinal').all(this.campaign,messageOrdinalOffset);
         const expand=state=>{
             const messages=[...state.messages];
             for(const row of hidden) {
-                if(messages.some(message=>message.id===row.legacy_id) || row.ordinal>messages.length) fail('tombstoned-message-write-rejected');
-                messages.splice(row.ordinal,0,{ id:row.legacy_id,role:row.role,content:'' });
+                if(messages.some(message=>message.id===row.legacy_id) || row.ordinal-messageOrdinalOffset>messages.length) fail('tombstoned-message-write-rejected');
+                messages.splice(row.ordinal-messageOrdinalOffset,0,{ id:row.legacy_id,role:row.role,content:'' });
             }
             return { ...state,messages };
         };
@@ -81,17 +81,17 @@ export class HostStateRepository {
         }
 
         residualContext.inventoryRemainders=inventoryRemainders;
-        const links=[...this.db.prepare('SELECT legacy_id,ordinal FROM accepted_message_links WHERE campaign=?').all(this.campaign),...this.db.prepare('SELECT legacy_id,ordinal FROM working_message_links WHERE campaign=?').all(this.campaign)];
+        const links=[...this.db.prepare('SELECT legacy_id,ordinal FROM accepted_message_links WHERE campaign=? AND ordinal>=?').all(this.campaign,messageOrdinalOffset),...this.db.prepare('SELECT legacy_id,ordinal FROM working_message_links WHERE campaign=? AND ordinal>=?').all(this.campaign,messageOrdinalOffset)];
         for(const link of additionalMessageLinks) {
             if(typeof link.legacy_id!=='string' || !Number.isSafeInteger(link.ordinal) || link.ordinal<0 || links.some(row=>row.legacy_id===link.legacy_id || row.ordinal===link.ordinal) || !acceptingMessageIds.includes(link.legacy_id)) fail('invalid-accepting-message-link');
             links.push(link);
         }
-        for(const link of links) if(incoming.messages[link.ordinal]?.id!==link.legacy_id) fail('canonical-message-order-requires-command');
+        for(const link of links) if(incoming.messages[link.ordinal-messageOrdinalOffset]?.id!==link.legacy_id) fail('canonical-message-order-requires-command');
         const protectedFields=MESSAGE_CORE_FIELDS.filter(key=>!['id','role','content','displayContent'].includes(key));
         const messages=incoming.messages.map((message,index)=>{
             if(!message || typeof message.id!=='string' || typeof message.content!=='string') fail('invalid-checked-message');
             const link=links.find(row=>row.legacy_id===message.id);
-            if(hidden.some(row=>row.legacy_id===message.id)) return structuredClone(remainders.state.messages[index]);
+            if(hidden.some(row=>row.legacy_id===message.id)) return structuredClone(remainders.state.messages[messageOrdinalOffset+index]);
             if(!link) {
                 if(protectedFields.some(key=>Object.hasOwn(message,key)) || Object.hasOwn(message,'swipeSet') || Object.hasOwn(message,'swipeActiveIndex')) fail('unbound-draft-marker');
                 return structuredClone(message);
@@ -108,8 +108,9 @@ export class HostStateRepository {
             }
             return { compatibilityRef:message.id,...strip(message,[...MESSAGE_CORE_FIELDS,'swipeSet','swipeActiveIndex','debugPayload','precontext','retryable']) };
         });
-        if(new Set(messages.map(row=>row.compatibilityRef ?? row.id)).size!==messages.length) fail('duplicate-checked-message');
-        after.state={ ...remainders.state,...strip(incoming,['context','messages','onStageNpcIds','inventoryItems']),context:residualContext,messages };
+        const retained=remainders.state.messages.slice(0,messageOrdinalOffset),combined=[...retained,...messages];
+        if(new Set(combined.map(row=>row.compatibilityRef ?? row.id)).size!==combined.length) fail('duplicate-checked-message');
+        after.state={ ...remainders.state,...strip(incoming,['context','messages','onStageNpcIds','inventoryItems']),context:residualContext,messages:combined };
         if(context.playerCharacter) delete after.state.playerCreationTemplate;
         if(inventoryProjection || generatedInventory) after['host.compatibility']={ ...after['host.compatibility'],inventory:'legacy-lines-v1' };
         assertLegacyRemainder('state',after.state);

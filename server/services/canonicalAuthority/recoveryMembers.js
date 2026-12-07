@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { assetReferences,assetLocation } from '../../lib/legacyAssetReferences.js';
+import { assetReferences } from '../../lib/legacyAssetReferences.js';
 import { canonical,digest,hash,fail } from '../../repositories/live/value.js';
 import { verifyRecoveryEvidence } from '../canonicalAdoption/recoveryEvidence.js';
-import { readRestoredGenerationAsset } from './generationAssets.js';
+import { readRestoredGenerationAsset,generationAssetLocation } from './generationAssets.js';
 import { createStorageCatalog } from '../canonicalAdoption/storageCatalog.js';
 
 function inside(root,relative) {
@@ -41,7 +41,8 @@ export function collectLiveRecoveryMembers({ dataRoot,storageKey,generationRoot,
     }
     if(state.legacyAdapter || fs.existsSync(ownerRoot)) {
         const ownerMembers=files(ownerRoot,'legacy-owner/');
-        for(const suffix of ['.state.json','.drafts.json']) if(!ownerMembers.some(member=>member.path==='legacy-owner/'+storageKey+suffix)) fail('missing-adopted-legacy-owner-member');
+        const ownerStorageKey=catalogEntry.legacyStorageKey ?? storageKey;
+        for(const suffix of ['.state.json','.drafts.json']) if(!ownerMembers.some(member=>member.path==='legacy-owner/'+ownerStorageKey+suffix)) fail('missing-adopted-legacy-owner-member');
         for(const member of ownerMembers) {
             if(member.path.endsWith('.json')) for(const reference of assetReferences(JSON.parse(member.bytes.toString('utf8')))) references.add(reference);
             else if(member.path.endsWith('.md')) for(const reference of assetReferences(member.bytes.toString('utf8'),true)) references.add(reference);
@@ -50,7 +51,7 @@ export function collectLiveRecoveryMembers({ dataRoot,storageKey,generationRoot,
     }
     const assets=[],objects=new Map(),parentBackupDigest=recovery.restoredAssetSource?.();
     for(const reference of [...references].sort()) {
-        const location=assetLocation(reference,storageKey),root=location.group==='portraits'?assetRoots.portraits:dataRoot;
+        const location=generationAssetLocation({ generationRoot,parentBackupDigest,storageKey,reference }),root=location.group==='portraits'?assetRoots.portraits:dataRoot;
         const restored=readRestoredGenerationAsset({ generationRoot,parentBackupDigest,storageKey,reference });
         if(!root && !restored) fail('asset-root-required');
         const file=root?inside(root,location.relative):null,bytes=restored?.bytes ?? (file && fs.existsSync(file)?fs.readFileSync(file):null);

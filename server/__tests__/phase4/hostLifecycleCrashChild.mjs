@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import Database from 'better-sqlite3';
 import { acquireLease } from '../../lib/dataDirectoryLease.js';
 import { createCampaignFreeze } from '../../services/canonicalAuthority/campaignFreeze.js';
 import { createAuthorityRouter } from '../../services/canonicalAuthority/router.js';
@@ -9,6 +10,7 @@ import { createGenerationRollback } from '../../services/canonicalAuthority/gene
 import { createEmptyCampaignLifecycle } from '../../services/canonicalAuthority/emptyCampaign.js';
 import { createGenerationDelete } from '../../services/canonicalAuthority/generationDelete.js';
 import { createStorageCatalog } from '../../services/canonicalAdoption/storageCatalog.js';
+import { createSchemaUpgradeLifecycle } from '../../services/canonicalAuthority/schemaUpgrade.js';
 
 const input=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),root=path.resolve(input.root);
 if(!root.startsWith(path.resolve(input.allowedRoot)+path.sep)) throw new Error('disposable-host-root-required');
@@ -20,6 +22,7 @@ const restoration=createGenerationRestore({ dataRoot:root,lifetimeLease,authorit
 const rollback=createGenerationRollback({ dataRoot:root,lifetimeLease,authority,freeze,boundary });
 const empty=createEmptyCampaignLifecycle({ dataRoot:root,lifetimeLease,authority,freeze,enabled:true,boundary });
 const deletion=createGenerationDelete({ dataRoot:root,lifetimeLease,authority,freeze,enabled:true,boundary });
+const upgrade=createSchemaUpgradeLifecycle({ dataRoot:root,lifetimeLease,authority,freeze,enabled:true,boundary });
 const id=input.action.includes('empty')?'new':'source',sessions=['first','second'];
 function acknowledge(token) { for(const session of sessions) { freeze.register(id,session); freeze.acknowledge(id,{ session,token,drained:true }); } }
 function resumeFreeze(oldToken) {
@@ -65,13 +68,33 @@ try {
     } else if(input.action==='resume-recreate') {
         const operation=JSON.parse(fs.readFileSync(path.join(root,'authority/empty-campaign-operations/source',input.requestId,'operation.json'),'utf8'));
         result=await empty.resume(id,{ requestId:input.requestId,freezeToken:resumeFreeze(operation.freezeToken) });
-    } else if(input.action==='restore') {
+    } else if(input.action==='upgrade') {
+        const storage=authority.resolve(id).storage,file=createStorageCatalog(root).inspect(id).dbFile;
+        authority.close();
+        const db=new Database(file);
+        db.exec('DROP INDEX legacy_outcome_candidate; DROP TABLE legacy_replay_envelopes; DROP TABLE legacy_owner_anchors;');
+        db.prepare('DELETE FROM live_schema_migrations WHERE version>20').run(); db.pragma('user_version = 20'); db.close();
+        for(const session of sessions) freeze.register(id,session);
+        const prepared=upgrade.prepare(id,{ storage }); acknowledge(prepared.token);
+        result=await upgrade.upgrade(id,{ requestId:input.requestId,storage,freezeToken:prepared.token });
+    } else if(input.action==='resume-upgrade') {
+        const operation=JSON.parse(fs.readFileSync(path.join(root,'authority/schema-upgrade-operations/source',input.requestId,'operation.json'),'utf8'));
+        result=await upgrade.upgrade(id,{ requestId:input.requestId,storage:operation.binding,freezeToken:resumeFreeze(operation.resumePending?.token ?? operation.freezeToken) });
+    } else if(input.action==='rename') {
+        const storage=authority.resolve(id).storage;
+        for(const session of sessions) freeze.register(id,session);
+        const prepared=freeze.prepare(id); acknowledge(prepared.token);
+        result=await restoration.rename(id,{ requestId:input.requestId,storage,freezeToken:prepared.token,newStorageKey:'renamed' });
+    } else if(input.action==='resume-rename') {
+        const operation=JSON.parse(fs.readFileSync(path.join(root,'authority/restore-operations/source',input.requestId,'operation.json'),'utf8'));
+        result=await restoration.rename(id,{ requestId:input.requestId,storage:operation.oldBinding,freezeToken:resumeFreeze(operation.freezeToken),newStorageKey:operation.newStorageKey });
+    } else if(input.action==='restore' || input.action==='restore-legacy') {
         for(const session of sessions) freeze.register(id,session);
         const backup=await freeze.withRequest({ campaign:id,session:'first',epoch:freeze.read(id).epoch,category:'backup' },()=>authority.backupCurrent(id,{ label:'Process restore' }));
         const prepared=freeze.prepare(id); acknowledge(prepared.token);
         await freeze.seal(id,{ token:prepared.token,verifyResolved:()=>authority.assertQuiescent(id) });
         result=await restoration.restore(id,{ requestId:input.requestId,timestamp:backup.timestamp,freezeToken:prepared.token });
-    } else if(input.action==='resume-restore') {
+    } else if(input.action==='resume-restore' || input.action==='resume-restore-legacy') {
         const operation=JSON.parse(fs.readFileSync(path.join(root,'authority/restore-operations/source',input.requestId,'operation.json'),'utf8'));
         result=await restoration.restore(id,{ requestId:input.requestId,timestamp:operation.timestamp,freezeToken:resumeFreeze(operation.freezeToken) });
     } else if(input.action==='rollback') {
@@ -83,6 +106,6 @@ try {
         const operation=JSON.parse(fs.readFileSync(path.join(root,'authority/rollback-operations/source',input.requestId,'operation.json'),'utf8'));
         result=await rollback.rollback(id,{ requestId:input.requestId,freezeToken:resumeFreeze(operation.freezeToken) });
     } else throw new Error('unknown-disposable-action');
-    const selected=result.stage==='deleted'?{ selection:'closed',incarnation:createStorageCatalog(root).inspect(id).binding.incarnation }:authority.resolve(id);
+    const selected=result.stage==='deleted'?{ selection:'closed',incarnation:createStorageCatalog(root).inspect(id).binding.incarnation }:authority.resolve(result.newStorageKey ?? id);
     process.stdout.write(JSON.stringify({ phase:result.phase ?? result.stage,authority:selected }));
 } finally { authority.close(); lifetimeLease.release(); }

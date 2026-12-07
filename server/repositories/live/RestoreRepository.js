@@ -9,7 +9,10 @@ import { preserveLegacyReplayEnvelopes } from './LegacyReplayRepository.js';
 export function mergeRestoreOperationalHistory({ restored,displaced,generation,nonce=randomUUID(),parentBackupDigest }) {
     const target=recoveryState(restored),previous=recoveryState(displaced);
     if (target.campaign!==previous.campaign || target.adoptionDigest!==previous.adoptionDigest || target.storage.incarnation!==previous.storage.incarnation) fail('restore-identity-conflict');
-    if (target.control.some(row=>!['sqlite','retired'].includes(row.stage)) || previous.control.some(row=>!['sqlite','retired'].includes(row.stage))) fail('restore-requires-explicit-authority-decision');
+    const legacyTarget=target.legacyAdapter && target.control.every(row=>row.stage==='legacy');
+    const eligible=state=>state.control.every(row=>['sqlite','retired'].includes(row.stage)) || state.legacyAdapter && state.control.every(row=>row.stage==='legacy' && !row.first_write);
+    if (!eligible(target) || !eligible(previous)) fail('restore-requires-explicit-authority-decision');
+    if(legacyTarget && previous.control.some(row=>row.first_write)) fail('restore-legacy-after-new-owner-write-prohibited');
     if (!generation || generation===target.storage.generation || generation===previous.storage.generation || !nonce || nonce===target.storage.nonce || nonce===previous.storage.nonce || !parentBackupDigest) fail('restore-currentness-must-rotate');
     return liveTransaction(restored,()=>{
         const campaign=target.campaign;
@@ -44,6 +47,14 @@ export function mergeRestoreOperationalHistory({ restored,displaced,generation,n
             if (!old) restored.prepare('INSERT INTO command_outcomes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').run(row.campaign,row.domain,row.mode,row.logical_key,row.command_id,row.semantic_format,row.semantic,row.semantic_digest,row.result,row.content_version,row.applied_owner,row.applied_epoch,'displaced');
         }
         preserveLegacyReplayEnvelopes({ restored,displaced,campaign });
+        for(const row of displaced.prepare("SELECT * FROM adopted_legacy_file_intents WHERE campaign=? AND status='completed'").all(campaign)) {
+            const old=restored.prepare('SELECT * FROM adopted_legacy_file_intents WHERE campaign=? AND operation_key=?').get(campaign,row.operation_key);
+            if(old && canonical(old)!==canonical(row)) fail('restore-legacy-file-receipt-conflict');
+            if(!old) {
+                const columns=Object.keys(row);
+                restored.prepare(`INSERT INTO adopted_legacy_file_intents (${columns.join(',')}) VALUES (${columns.map(()=>'?').join(',')})`).run(...columns.map(key=>row[key]));
+            }
+        }
         // Displaced legacy owner anchors are historical control evidence, not
         // active journals for the older fictional snapshot being restored.
         for(const anchor of displaced.prepare('SELECT * FROM legacy_owner_anchors WHERE campaign=?').all(campaign)) {
@@ -74,7 +85,13 @@ export function mergeRestoreOperationalHistory({ restored,displaced,generation,n
         }
         const first=previous.control[0].first_write?previous.control[0]:target.control[0],epoch=Math.max(target.control[0].epoch,previous.control[0].epoch)+1,controlGeneration=Math.max(target.control[0].control_generation,previous.control[0].control_generation)+1;
         if (target.control[0].first_write && previous.control[0].first_write && target.control[0].first_command!==previous.control[0].first_command) fail('restore-first-write-evidence-conflict');
-        for (const row of target.control) restored.prepare('UPDATE domain_authority SET stage=?,owner=?,epoch=?,control_generation=?,first_write=?,first_command=?,first_commit=? WHERE campaign=? AND domain=?').run(first.first_write?'retired':'sqlite',CORE_OWNERS[row.domain],epoch,controlGeneration,first.first_write,first.first_command,first.first_commit,campaign,row.domain);
+        for (const row of target.control) restored.prepare('UPDATE domain_authority SET stage=?,owner=?,epoch=?,control_generation=?,first_write=?,first_command=?,first_commit=? WHERE campaign=? AND domain=?').run(legacyTarget?'legacy':first.first_write?'retired':'sqlite',legacyTarget?'legacy-runtime':CORE_OWNERS[row.domain],epoch,controlGeneration,first.first_write,first.first_command,first.first_commit,campaign,row.domain);
+        if(legacyTarget) {
+            const anchor=restored.prepare('SELECT * FROM legacy_owner_anchors WHERE campaign=? ORDER BY epoch DESC LIMIT 1').get(campaign);
+            if(!anchor) fail('missing-legacy-owner-source-anchor');
+            const token='adopted-legacy-storage-v1:'+digest({ campaign,incarnation:target.storage.incarnation,generation,nonce,epoch });
+            restored.prepare('UPDATE adopted_legacy_control SET storage_token=?,version=version+1 WHERE campaign=?').run(token,campaign);
+        }
         const maximum=Math.max(target.storage.commit_high_water,previous.storage.commit_high_water);
         restored.prepare("UPDATE campaign_storage SET generation=?,nonce=?,gate='recovery',commit_high_water=?,scene_high_water=?,lifecycle_version=?,state_version=? WHERE campaign=?").run(generation,nonce,maximum,Math.max(target.storage.scene_high_water,previous.storage.scene_high_water),Math.max(target.storage.lifecycle_version,previous.storage.lifecycle_version)+1,Math.max(target.storage.state_version,previous.storage.state_version)+1,campaign);
         const verification=new CampaignRepository(restored).allocate('evidence',campaign),proofDigest=digest({ target:target.semanticDigest,displaced:previous.semanticDigest });
