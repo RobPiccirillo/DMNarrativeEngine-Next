@@ -1,0 +1,515 @@
+{
+  "sourceDigest": "f63f2bb858ce9c25c05e747518579dd7bdbe130200af99f149ff1e483d863183",
+  "method": "Nearest-rank p50/p95 of two evaluator runs; synthetic samples, no universal thresholds.",
+  "fixtures": [
+    {
+      "fixture": "empty",
+      "metrics": {
+        "sourceCaptureMs": {
+          "n": 2,
+          "p50Ms": 76,
+          "p95Ms": 82.553
+        },
+        "createSchemaMs": {
+          "n": 2,
+          "p50Ms": 32.14,
+          "p95Ms": 38.095
+        },
+        "typedImportMs": {
+          "n": 2,
+          "p50Ms": 17.27,
+          "p95Ms": 18.709
+        },
+        "independentVerificationMs": {
+          "n": 2,
+          "p50Ms": 14.165,
+          "p95Ms": 15.466
+        },
+        "precutoverBackupMs": {
+          "n": 2,
+          "p50Ms": 64.653,
+          "p95Ms": 67.261
+        },
+        "precutoverRestoreMs": {
+          "n": 2,
+          "p50Ms": 99.929,
+          "p95Ms": 109.598
+        },
+        "precutoverReopenMs": {
+          "n": 2,
+          "p50Ms": 3.459,
+          "p95Ms": 4.269
+        },
+        "cutoverBackupMs": {
+          "n": 2,
+          "p50Ms": 64.329,
+          "p95Ms": 68.087
+        },
+        "cutoverRestoreMs": {
+          "n": 2,
+          "p50Ms": 101.894,
+          "p95Ms": 103.505
+        },
+        "cutoverReopenMs": {
+          "n": 2,
+          "p50Ms": 3.808,
+          "p95Ms": 3.831
+        },
+        "rollbackReopenMs": {
+          "n": 2,
+          "p50Ms": 3.18,
+          "p95Ms": 3.963
+        },
+        "reshadowReopenMs": {
+          "n": 2,
+          "p50Ms": 3.386,
+          "p95Ms": 3.584
+        },
+        "pre-recutoverBackupMs": {
+          "n": 2,
+          "p50Ms": 67.146,
+          "p95Ms": 68.284
+        },
+        "pre-recutoverRestoreMs": {
+          "n": 2,
+          "p50Ms": 103.83,
+          "p95Ms": 105.061
+        },
+        "pre-recutoverReopenMs": {
+          "n": 2,
+          "p50Ms": 3.732,
+          "p95Ms": 3.819
+        },
+        "recutoverBackupMs": {
+          "n": 2,
+          "p50Ms": 65.242,
+          "p95Ms": 67.149
+        },
+        "recutoverRestoreMs": {
+          "n": 2,
+          "p50Ms": 103.876,
+          "p95Ms": 106.754
+        },
+        "recutoverReopenMs": {
+          "n": 2,
+          "p50Ms": 3.922,
+          "p95Ms": 4.71
+        },
+        "sqlTransactionMs": {
+          "n": 2,
+          "p50Ms": 2.513,
+          "p95Ms": 3.826
+        },
+        "boundedReadMs": {
+          "n": 2,
+          "p50Ms": 0.089,
+          "p95Ms": 0.165
+        }
+      }
+    },
+    {
+      "fixture": "mounted-production-authority",
+      "metrics": {
+        "prepareMs": {
+          "n": 2,
+          "p50Ms": 140.983,
+          "p95Ms": 205.595
+        },
+        "acceptanceWithResidualReconciliationMs": {
+          "n": 2,
+          "p50Ms": 108.654,
+          "p95Ms": 487.029
+        },
+        "restartBoundedReadMs": {
+          "n": 2,
+          "p50Ms": 27.47,
+          "p95Ms": 29.296
+        },
+        "exportMs": {
+          "n": 2,
+          "p50Ms": 26.158,
+          "p95Ms": 28.011
+        }
+      }
+    },
+    {
+      "fixture": "ten",
+      "metrics": {
+        "sourceCaptureMs": {
+          "n": 2,
+          "p50Ms": 71.543,
+          "p95Ms": 72.129
+        },
+        "createSchemaMs": {
+          "n": 2,
+          "p50Ms": 30.193,
+          "p95Ms": 32.833
+        },
+        "typedImportMs": {
+          "n": 2,
+          "p50Ms": 22.659,
+          "p95Ms": 23.196
+        },
+        "independentVerificationMs": {
+          "n": 2,
+          "p50Ms": 16.827,
+          "p95Ms": 20.02
+        },
+        "precutoverBackupMs": {
+          "n": 2,
+          "p50Ms": 77.496,
+          "p95Ms": 80.693
+        },
+        "precutoverRestoreMs": {
+          "n": 2,
+          "p50Ms": 117.16,
+          "p95Ms": 128.96
+        },
+        "precutoverReopenMs": {
+          "n": 2,
+          "p50Ms": 4.327,
+          "p95Ms": 5.27
+        },
+        "cutoverBackupMs": {
+          "n": 2,
+          "p50Ms": 78.208,
+          "p95Ms": 78.819
+        },
+        "cutoverRestoreMs": {
+          "n": 2,
+          "p50Ms": 113.02,
+          "p95Ms": 115.037
+        },
+        "cutoverReopenMs": {
+          "n": 2,
+          "p50Ms": 4.427,
+          "p95Ms": 4.5
+        },
+        "sqlTransactionMs": {
+          "n": 2,
+          "p50Ms": 3.533,
+          "p95Ms": 4.17
+        },
+        "boundedReadMs": {
+          "n": 2,
+          "p50Ms": 0.111,
+          "p95Ms": 0.174
+        }
+      }
+    },
+    {
+      "fixture": "history",
+      "metrics": {
+        "sourceCaptureMs": {
+          "n": 2,
+          "p50Ms": 74.99,
+          "p95Ms": 77.704
+        },
+        "createSchemaMs": {
+          "n": 2,
+          "p50Ms": 31.175,
+          "p95Ms": 32.853
+        },
+        "typedImportMs": {
+          "n": 2,
+          "p50Ms": 209.536,
+          "p95Ms": 232.254
+        },
+        "independentVerificationMs": {
+          "n": 2,
+          "p50Ms": 101.288,
+          "p95Ms": 102.571
+        },
+        "precutoverBackupMs": {
+          "n": 2,
+          "p50Ms": 307.877,
+          "p95Ms": 313.988
+        },
+        "precutoverRestoreMs": {
+          "n": 2,
+          "p50Ms": 224.646,
+          "p95Ms": 241.313
+        },
+        "precutoverReopenMs": {
+          "n": 2,
+          "p50Ms": 26.046,
+          "p95Ms": 27.135
+        },
+        "cutoverBackupMs": {
+          "n": 2,
+          "p50Ms": 298.466,
+          "p95Ms": 318.979
+        },
+        "cutoverRestoreMs": {
+          "n": 2,
+          "p50Ms": 223.169,
+          "p95Ms": 227.264
+        },
+        "cutoverReopenMs": {
+          "n": 2,
+          "p50Ms": 25.5,
+          "p95Ms": 27.924
+        },
+        "restoreSourceNativeBackupMs": {
+          "n": 2,
+          "p50Ms": 122.24,
+          "p95Ms": 126.882
+        },
+        "sqlTransactionMs": {
+          "n": 2,
+          "p50Ms": 2.624,
+          "p95Ms": 11.025
+        },
+        "restoreGenerationMergeMs": {
+          "n": 2,
+          "p50Ms": 239.699,
+          "p95Ms": 268.626
+        },
+        "boundedReadMs": {
+          "n": 2,
+          "p50Ms": 0.198,
+          "p95Ms": 0.223
+        }
+      }
+    },
+    {
+      "fixture": "large-history",
+      "metrics": {
+        "sourceCaptureMs": {
+          "n": 2,
+          "p50Ms": 92.715,
+          "p95Ms": 92.931
+        },
+        "createSchemaMs": {
+          "n": 2,
+          "p50Ms": 32.474,
+          "p95Ms": 35.227
+        },
+        "typedImportMs": {
+          "n": 2,
+          "p50Ms": 5335.372,
+          "p95Ms": 5372.729
+        },
+        "independentVerificationMs": {
+          "n": 2,
+          "p50Ms": 5096.746,
+          "p95Ms": 5124.191
+        },
+        "precutoverBackupMs": {
+          "n": 2,
+          "p50Ms": 3217.11,
+          "p95Ms": 3236.06
+        },
+        "precutoverRestoreMs": {
+          "n": 2,
+          "p50Ms": 1906.646,
+          "p95Ms": 1911.184
+        },
+        "precutoverReopenMs": {
+          "n": 2,
+          "p50Ms": 304.232,
+          "p95Ms": 305.757
+        },
+        "cutoverBackupMs": {
+          "n": 2,
+          "p50Ms": 3230.664,
+          "p95Ms": 3316.68
+        },
+        "cutoverRestoreMs": {
+          "n": 2,
+          "p50Ms": 1820.421,
+          "p95Ms": 1878.491
+        },
+        "cutoverReopenMs": {
+          "n": 2,
+          "p50Ms": 293.922,
+          "p95Ms": 310.91
+        },
+        "sqlTransactionMs": {
+          "n": 2,
+          "p50Ms": 3.45,
+          "p95Ms": 3.698
+        },
+        "boundedReadMs": {
+          "n": 2,
+          "p50Ms": 0.183,
+          "p95Ms": 0.195
+        }
+      }
+    },
+    {
+      "fixture": "mounted-recorded-shadow-acceptance",
+      "metrics": {
+        "acceptanceAndProjectionMs": {
+          "n": 2,
+          "p50Ms": 820.502,
+          "p95Ms": 832.318
+        },
+        "finalCaptureMs": {
+          "n": 2,
+          "p50Ms": 101.148,
+          "p95Ms": 102.485
+        },
+        "finalVerificationMs": {
+          "n": 2,
+          "p50Ms": 146.105,
+          "p95Ms": 151.633
+        }
+      }
+    },
+    {
+      "fixture": "mounted-host-conversion",
+      "metrics": {
+        "previewImportVerifyMs": {
+          "n": 2,
+          "p50Ms": 215.596,
+          "p95Ms": 218.628
+        },
+        "finalFreezeCaptureRefreshVerifyMs": {
+          "n": 2,
+          "p50Ms": 1101.089,
+          "p95Ms": 1117.708
+        },
+        "cutoverBothNativeProofsPublicationMs": {
+          "n": 2,
+          "p50Ms": 4160.374,
+          "p95Ms": 4198.779
+        },
+        "fullAcceptanceAndResidualReconciliationMs": {
+          "n": 2,
+          "p50Ms": 108.74,
+          "p95Ms": 110.642
+        },
+        "restartBoundedReadMs": {
+          "n": 2,
+          "p50Ms": 51.006,
+          "p95Ms": 51.794
+        },
+        "liveNativeBackupMs": {
+          "n": 2,
+          "p50Ms": 498.34,
+          "p95Ms": 514.199
+        },
+        "liveBackupIsolatedRestoreMs": {
+          "n": 2,
+          "p50Ms": 1214.246,
+          "p95Ms": 1222.677
+        },
+        "productionRestoreBothProofsPublicationMs": {
+          "n": 2,
+          "p50Ms": 4630.23,
+          "p95Ms": 4959.998
+        }
+      }
+    },
+    {
+      "fixture": "mounted-host-prewrite-rollback",
+      "metrics": {
+        "productionRollbackBothProofsPublicationMs": {
+          "n": 2,
+          "p50Ms": 5634.14,
+          "p95Ms": 6046.932
+        },
+        "adoptedLegacyAcceptanceMs": {
+          "n": 2,
+          "p50Ms": 290.031,
+          "p95Ms": 334.451
+        },
+        "productionRetainedReshadowMs": {
+          "n": 2,
+          "p50Ms": 2966.667,
+          "p95Ms": 3474.582
+        },
+        "productionRecutoverBothProofsPublicationMs": {
+          "n": 2,
+          "p50Ms": 7743.85,
+          "p95Ms": 8502.986
+        },
+        "restoreBeforeLegacyAcceptanceWithBothProofsMs": {
+          "n": 2,
+          "p50Ms": 8112.007,
+          "p95Ms": 8283.077
+        }
+      }
+    },
+    {
+      "fixture": "mounted-new-empty-sql-campaign",
+      "metrics": {
+        "newEmptyInitializationWithNativeProofMs": {
+          "n": 2,
+          "p50Ms": 968.578,
+          "p95Ms": 971.138
+        },
+        "newEmptyFullAcceptanceMs": {
+          "n": 2,
+          "p50Ms": 105.862,
+          "p95Ms": 467.689
+        },
+        "newEmptyReopenBoundedStoryMs": {
+          "n": 2,
+          "p50Ms": 8.471,
+          "p95Ms": 8.79
+        }
+      }
+    },
+    {
+      "fixture": "mounted-host-delete-recreate",
+      "metrics": {
+        "productionDeleteWithNativeRecoveryProofMs": {
+          "n": 2,
+          "p50Ms": 1062.576,
+          "p95Ms": 1106.571
+        },
+        "productionRecreateWithGenesisRecoveryProofMs": {
+          "n": 2,
+          "p50Ms": 1015.659,
+          "p95Ms": 1519.863
+        },
+        "recreatedGenerationNativeBackupMs": {
+          "n": 2,
+          "p50Ms": 122.979,
+          "p95Ms": 129.941
+        },
+        "recreatedGenerationIsolatedRuntimeProofMs": {
+          "n": 2,
+          "p50Ms": 722.756,
+          "p95Ms": 1229.587
+        },
+        "recreatedGenerationReopenMs": {
+          "n": 2,
+          "p50Ms": 8.119,
+          "p95Ms": 8.795
+        }
+      }
+    }
+  ],
+  "hydration": {
+    "status": "PASS",
+    "small": {
+      "history": 20,
+      "indexRows": 20,
+      "recentMessages": 40,
+      "outcomeLookups": 10,
+      "receiptOriginLookups": 20,
+      "preparedQueries": 155,
+      "indexOutcomeLookups": 0,
+      "indexReceiptOriginLookups": 0,
+      "indexPreparedQueries": 40
+    },
+    "large": {
+      "history": 3000,
+      "indexRows": 3000,
+      "recentMessages": 200,
+      "outcomeLookups": 100,
+      "receiptOriginLookups": 100,
+      "preparedQueries": 405,
+      "indexOutcomeLookups": 0,
+      "indexReceiptOriginLookups": 0,
+      "indexPreparedQueries": 40
+    },
+    "index": "lightweight-full-history",
+    "receiptBound": "at most 100 recent turns for 200 messages; zero index receipt payloads",
+    "explicitHistoricalOutcome": "exact-original"
+  },
+  "limits": "Counts refer to the paired-message mounted fixture; lightweight index rows remain O(history). Accepted live and prior physical write/export samples retain their original attribution."
+}

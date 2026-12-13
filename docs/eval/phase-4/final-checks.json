@@ -1,0 +1,263 @@
+{
+  "changedFileLint": {
+    "newFindings": 0,
+    "files": [
+      {
+        "file": "packages/engine/src/contracts/__tests__/canonicalDraftLifecycle.test.ts",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "packages/engine/src/contracts/canonicalCore.ts",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "packages/engine/src/contracts/canonicalDraftLifecycle.ts",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "packages/engine/typechecks/canonicalCore.ts",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "scripts/architecture/check-inference.mjs",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "scripts/architecture/check-migration.mjs",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "scripts/architecture/inventory.mjs",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "scripts/phase4/evaluate-authority.mjs",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/__tests__/phase4/acceptanceFixture.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/__tests__/phase4/core.test.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/__tests__/phase4/mutationCrashChild.mjs",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/__tests__/phase4/process.test.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/__tests__/phase4/restore.test.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/__tests__/phase4/transaction.test.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/db/live-migrations/001-core.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/db/liveCampaignDb.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/AcceptanceRepository.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/AuthorityRepository.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/BackupRepository.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/CampaignRepository.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/CanonicalRepository.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/DraftRepository.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/HealthRepository.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/IdentityRepository.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/InventoryRepository.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/MutationRepository.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/OutcomeRepository.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/PresenceRepository.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/RestoreRepository.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/importCanonicalSnapshot.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/value.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/repositories/live/verifyCanonicalSnapshot.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/services/canonicalAdoption/fields.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/services/canonicalAdoption/import.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/services/canonicalAdoption/source.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/services/canonicalAdoption/storageCatalog.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/services/canonicalAdoption/verify.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/services/canonicalAuthority/backup.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/services/canonicalAuthority/mutationService.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "server/services/canonicalAuthority/reconcileEffects.js",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      },
+      {
+        "file": "src/architecture/__tests__/phase4Boundary.test.ts",
+        "before": {},
+        "after": {},
+        "newFindings": []
+      }
+    ]
+  },
+  "writerProjection": {
+    "byteStable": true,
+    "matchesCommittedProjection": true,
+    "sha256": "386dce0be5a7ca6f4b9f3b2734c9439990def27d54ce86e9bd4433dd3b85380b"
+  },
+  "diffCheck": {
+    "exitCode": 0
+  },
+  "baselineFilesChanged": [],
+  "graphScriptPresent": false
+}

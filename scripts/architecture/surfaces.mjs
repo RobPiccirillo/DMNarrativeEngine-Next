@@ -3,7 +3,7 @@ import { posix } from 'node:path';
 import { createHash } from 'node:crypto';
 
 const mutators = /^(?:updateContext|updateNPC|addMessage|setMessages|setContext|setNPCs|setDivergenceRegister|updatePlayerCharacter|setCharacterProfileData|setInventoryItems|setLocationLedger|archiveNPC|restoreNPC|applyRelationshipMemory|saveRelationshipMemory|writeJson|writeTextAtomic|writeArchiveMd|writeIndex|writeIndexAt|writeChapters|writeChaptersAt|writeEntitiesAt|writeTimeline|writeTimelineAt|writeFacts|saveModTable|persistPendingTurn|clearPersistedPendingTurn|debouncedSaveCampaignState|debouncedSaveNPCLedger|debouncedSaveDivergenceRegister)$/;
-const diskMethods = /^(?:writeFileSync|writeFile|appendFileSync|appendFile|renameSync|rename|unlinkSync|unlink|copyFileSync|copyFile|rmSync|rm)$/;
+const diskMethods = /^(?:writeFileSync|writeFile|appendFileSync|appendFile|renameSync|rename|unlinkSync|unlink|copyFileSync|copyFile|cpSync|cp|rmSync|rm)$/;
 const frozenModules = /(?:^|\/)(?:mods\/(?:modContext|modTables|modPanels|screenApiTypes|computeTrack|native\/nativeLoader|sandbox\/(?:sandboxHost|workerPrelude)|interceptors|facts|macros|mounts|lifecycle|events)|roles\/(?:roleRegistry|roleContext)|turn\/hostFacade)(?:\.|\/|$)/;
 const frozenAccess = /\.(?:write|model|table|roles|interceptors|facts|mounts|macros|events|screens|windows)\./;
 const roleCapabilities = new Set([
@@ -92,6 +92,10 @@ export function scanSource(file, text) {
             }
             if (diskMethods.test(method) && /(?:^|\.)(?:fs|promises)\./.test(callee)) record(writers, symbol, 'disk', callee, node);
             if (method === 'run' && /(?:prepare\(|stmt|Stmt|insert|delete|update|upsert)/.test(callee)) record(writers, symbol, 'sql', callee.replace(/\([\s\S]*\)/, '(...)'), node);
+            if(['get','all'].includes(method) && ts.isPropertyAccessExpression(node.expression)) {
+                const prepared=node.expression.expression;
+                if(ts.isCallExpression(prepared) && ts.isPropertyAccessExpression(prepared.expression) && prepared.expression.name.text==='prepare' && prepared.arguments[0] && ts.isStringLiteralLike(prepared.arguments[0]) && /^\s*(?:INSERT|UPDATE|DELETE|REPLACE)\b/i.test(prepared.arguments[0].text)) record(writers,symbol,'sql',callee.replace(/\([\s\S]*\)/,'(...)'),node);
+            }
             if (method === 'run' && /^(?:server\/repositories\/migrationStagingRepository\.js|server\/services\/campaignMigration\/)/.test(file)
                 && !/(?:prepare\(|stmt|Stmt|insert|delete|update|upsert)/.test(callee)) record(writers, symbol, 'sql', callee.replace(/\([\s\S]*\)/, '(...)'), node);
             if (method === 'backup' && file.startsWith('server/services/campaignMigration/')) record(writers, symbol, 'sql-backup', callee, node);

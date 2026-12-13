@@ -19,21 +19,21 @@ export function managedStateToken(directory, id) {
         draftVersion: byteVersion(readExact(draftsFile)), stateVersion: byteVersion(readExact(path.join(directory, `${id}.state.json`))) };
 }
 
-export function verifyManagedStateSave(directory, id, encoded, incoming) {
-    const expected = managedStateToken(directory, id);
+export function verifyManagedStateSave(directory, id, encoded, incoming,adopted) {
+    const expected = adopted?adopted.expected:managedStateToken(directory, id);
     if (!expected) return;
     let supplied;
     try { supplied = JSON.parse(decodeURIComponent(encoded ?? '')); } catch { fail('managed-state-token-required'); }
     if (semanticBytes(supplied) !== semanticBytes(expected)) fail('managed-state-version-conflict');
     if (!incoming || !Array.isArray(incoming.messages) || !incoming.context || typeof incoming.context !== 'object') fail('invalid-managed-state');
-    const document = readStrictJson(path.join(directory, `${id}.drafts.json`));
-    const previous = readStrictJson(path.join(directory, `${id}.state.json`));
+    const document = adopted?adopted.document:readStrictJson(path.join(directory, `${id}.drafts.json`));
+    const previous = adopted?adopted.previous:readStrictJson(path.join(directory, `${id}.state.json`));
     for (const key of ['bookkeepingTurnCounter', 'onStageNpcIds', 'npcSuggestions', 'locationSuggestions']) {
         if (Object.hasOwn(incoming, key) && !same(incoming[key], previous?.[key])) fail('managed-host-field-conflict');
     }
     const previousById = new Map((previous?.messages ?? []).map(message => [message.id, message]));
     const incomingById = new Map(incoming.messages.map(message => [message.id, message]));
-    const journal = readStrictJson(path.join(directory, `${id}.acceptance.json`));
+    const journal = adopted?adopted.journal:readStrictJson(path.join(directory, `${id}.acceptance.json`));
     const acceptedMessages = new Map();
     for (const command of journal.commands.filter(command => command.status === 'completed')) {
         const candidate = command.frozen?.candidate;
@@ -48,7 +48,7 @@ export function verifyManagedStateSave(directory, id, encoded, incoming) {
         const next = incomingById.get(original.id);
         if (next && next.role === original.role && next.content === original.content && next.displayContent === original.displayContent) continue;
         if (!journal.maintenance?.some(entry => entry.status === 'completed' && entry.affectedScenes?.includes(scene))) fail('managed-history-maintenance-required');
-        archive ??= readExact(path.join(directory, `${id}.archive.md`))?.toString('utf8') ?? '';
+        archive ??= (adopted?adopted.archive():readExact(path.join(directory, `${id}.archive.md`)))?.toString('utf8') ?? '';
         const block = archive.split(/^(?=## SCENE )/m).find(block => block.startsWith(`## SCENE ${scene}\n`) || block.startsWith(`## SCENE ${scene}\r\n`));
         if (!next) { if (block) fail('managed-history-maintenance-required'); continue; }
         if (next.role !== original.role) fail('managed-history-maintenance-required');

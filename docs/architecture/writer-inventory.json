@@ -101,9 +101,300 @@
     {
       "id": "migration-staging",
       "description": "Operational disposable migration artifacts only; no fictional or live authority."
+    },
+    {
+      "id": "health-conditions",
+      "description": "Phase 4 explicit shared HP/barrier/conditions; other character and tactical fields remain legacy."
     }
   ],
   "writers": [
+    {
+      "writerId": "phase4.continuation-lifecycle",
+      "source": "server/services/canonicalAuthority/continuationImport.js",
+      "symbols": [
+        "importContinuation",
+        "save"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "explicit-portable-generation-lifecycle"
+      ],
+      "trigger": "Explicit continuation or independent copy with native role, integrity and isolated recovery verification",
+      "lifecycleStage": "New isolated generation, scoped identity mapping, foreign evidence retention, proof and pointer-last publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Native generation, checked portable members and operation receipts"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Source remains immutable. Continuations retain identity and consumed outcomes; copies allocate a new scope and rebind internal references. Runtime tests cover stale writes, exact retry and interruption."
+      },
+      "surfaceCounts": {
+        "importContinuation::disk::fs.cpSync": 1,
+        "importContinuation::disk::fs.renameSync": 5,
+        "importContinuation::mutation-call::publishDurable": 5,
+        "save::mutation-call::publishDurable": 1
+      }
+    },
+    {
+      "writerId": "phase4.copy-repository",
+      "source": "server/repositories/live/CampaignCopyRepository.js",
+      "symbols": [
+        "createCanonicalCampaignCopy",
+        "openCopyReadiness"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "explicit-portable-generation-lifecycle"
+      ],
+      "trigger": "Explicit continuation or independent copy with native role, integrity and isolated recovery verification",
+      "lifecycleStage": "New isolated generation, scoped identity mapping, foreign evidence retention, proof and pointer-last publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Native generation, checked portable members and operation receipts"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Source remains immutable. Continuations retain identity and consumed outcomes; copies allocate a new scope and rebind internal references. Runtime tests cover stale writes, exact retry and interruption."
+      },
+      "surfaceCounts": {
+        "createCanonicalCampaignCopy::sql::target.prepare(...).run": 6,
+        "openCopyReadiness::sql::db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.continuation-routes",
+      "source": "server/routes/canonicalContinuation.js",
+      "symbols": [
+        "route:POST:'/api/campaigns/:id/authority/'+kind+suffix"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "explicit-portable-generation-lifecycle"
+      ],
+      "trigger": "Explicit continuation or independent copy with native role, integrity and isolated recovery verification",
+      "lifecycleStage": "New isolated generation, scoped identity mapping, foreign evidence retention, proof and pointer-last publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Native generation, checked portable members and operation receipts"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Source remains immutable. Continuations retain identity and consumed outcomes; copies allocate a new scope and rebind internal references. Runtime tests cover stale writes, exact retry and interruption."
+      },
+      "surfaceCounts": {
+        "route:POST:'/api/campaigns/:id/authority/'+kind+suffix::route::router.post": 1
+      }
+    },
+    {
+      "writerId": "phase4.portable-routes",
+      "source": "server/routes/canonicalPortable.js",
+      "symbols": [
+        "route:POST:'/api/campaigns/import'"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "explicit-portable-generation-lifecycle"
+      ],
+      "trigger": "Explicit continuation or independent copy with native role, integrity and isolated recovery verification",
+      "lifecycleStage": "New isolated generation, scoped identity mapping, foreign evidence retention, proof and pointer-last publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Native generation, checked portable members and operation receipts"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Source remains immutable. Continuations retain identity and consumed outcomes; copies allocate a new scope and rebind internal references. Runtime tests cover stale writes, exact retry and interruption."
+      },
+      "surfaceCounts": {
+        "route:POST:'/api/campaigns/import'::mutation-call::publishDurable": 1,
+        "route:POST:'/api/campaigns/import'::route::router.post": 1
+      }
+    },
+    {
+      "writerId": "phase4.schema-upgrade",
+      "source": "server/services/canonicalAuthority/schemaUpgrade.js",
+      "symbols": [
+        "copyMembers",
+        "save",
+        "upgrade"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "verified-schema-copy-publication"
+      ],
+      "trigger": "Explicit known-prefix upgrade under host lease and renderer freeze",
+      "lifecycleStage": "Native copy, independent comparison, isolated proofs and publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New upgraded generation and retained source/operation evidence"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Preserve source generation and fiction; rotate currentness after native verification and proofs. Exact retries resume the original operation."
+      },
+      "surfaceCounts": {
+        "copyMembers::mutation-call::publishDurable": 1,
+        "save::mutation-call::publishDurable": 1,
+        "upgrade::disk::fs.renameSync": 1,
+        "upgrade::mutation-call::publishDurable": 3
+      }
+    },
+    {
+      "writerId": "phase4.schema-upgrade-repository",
+      "source": "server/repositories/live/SchemaUpgradeRepository.js",
+      "symbols": [
+        "rebindSchemaUpgradeCopy",
+        "openSchemaUpgradeReadiness"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "verified-schema-copy-publication"
+      ],
+      "trigger": "Explicit known-prefix upgrade under host lease and renderer freeze",
+      "lifecycleStage": "Native copy, independent comparison, isolated proofs and publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New upgraded generation and retained source/operation evidence"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Preserve source generation and fiction; rotate currentness after native verification and proofs. Exact retries resume the original operation."
+      },
+      "surfaceCounts": {
+        "rebindSchemaUpgradeCopy::sql::db.prepare(...).run": 2,
+        "openSchemaUpgradeReadiness::sql::db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.schema-upgrade-route",
+      "source": "server/routes/canonicalSchemaUpgrade.js",
+      "symbols": [
+        "route:POST:'/api/campaigns/:id/authority/upgrade'+(suffix?'/'+suffix:'')"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "verified-schema-copy-publication"
+      ],
+      "trigger": "Explicit known-prefix upgrade under host lease and renderer freeze",
+      "lifecycleStage": "Native copy, independent comparison, isolated proofs and publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New upgraded generation and retained source/operation evidence"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Preserve source generation and fiction; rotate currentness after native verification and proofs. Exact retries resume the original operation."
+      },
+      "surfaceCounts": {
+        "route:POST:'/api/campaigns/:id/authority/upgrade'+(suffix?'/'+suffix:'')::route::router.post": 1
+      }
+    },
     {
       "writerId": "phase3.durable-publication",
       "source": "server/lib/durablePublication.js",
@@ -3744,7 +4035,7 @@
         "writeChaptersAt::mutation-call::writeJson": 1,
         "writeEntitiesAt::mutation-call::writeJson": 1,
         "writeFacts::mutation-call::writeJson": 1,
-        "writeIndex::mutation-call::writeJson": 1,
+        "writeIndex::mutation-call::writeIndexAt": 1,
         "writeIndexAt::mutation-call::writeJson": 1,
         "writeTimeline::mutation-call::writeJson": 1,
         "writeTimelineAt::mutation-call::writeJson": 1
@@ -3992,7 +4283,10 @@
         "saveLoreChunks",
         "saveNPCLedger",
         "updateBackup",
-        "updateChapter"
+        "updateChapter",
+        "createCampaign",
+        "deletionRequest",
+        "restoreRequest"
       ],
       "role": "sink",
       "domains": [
@@ -4086,7 +4380,7 @@
       ],
       "legacyStatus": "transitional-legacy",
       "targetAuthoritativeOwner": false,
-      "migrationDebt": "Legacy client campaign save/export/import/backup transport writes remain operational; migrate through the 4B2 ownership cutover after source/provenance review.",
+      "migrationDebt": "Conditional adopted deletion and SQL-generation client restore are integrated; full transfer/copy/storage-key rename, adopted-legacy snapshot restore and complete producer closure remain open.",
       "competitionGroups": [],
       "feedsInto": [
         "sink.campaign-routes",
@@ -4094,7 +4388,8 @@
       ],
       "migration": {
         "phase": "4B2",
-        "notes": "First relevant redirection/cutover; mixed legacy record families require staged per-domain review before final retirement."
+        "notes": "Adopted deletion and SQL-generation restore carry displayed storage identity through renderer drain and stable host lifecycle requests. Native restore seals the freeze, preserves displaced generations and resolves lost responses using exact receipts; a later replacement incarnation cannot install a historical result. Never-converted campaigns retain legacy paths. Host canonicalStorage metadata is omitted from saves. Transfer/copy/storage rename, legacy-owner snapshot restore and full producer closure remain uncertified.",
+        "proof": "src/store/__tests__/canonicalCampaignDeletion.test.ts; src/store/__tests__/canonicalCampaignRestore.test.ts; src/store/__tests__/campaignSession.test.ts; server/__tests__/phase4/generationDelete.test.js; server/__tests__/phase4/shadowLifecycle.test.js; server/__tests__/phase4/hostLifecycleProcess.test.js"
       },
       "surfaceCounts": {
         "addTimelineEvent::http-write::'POST'": 1,
@@ -4112,7 +4407,11 @@
         "saveLoreChunks::http-write::'PUT'": 1,
         "saveNPCLedger::http-write::'PUT'": 1,
         "updateBackup::http-write::'PATCH'": 1,
-        "updateChapter::http-write::'PATCH'": 1
+        "updateChapter::http-write::'PATCH'": 1,
+        "createCampaign::http-write::'POST'": 1,
+        "createCampaign::mutation-call::saveCampaign": 1,
+        "deletionRequest::http-write::'POST'": 1,
+        "restoreRequest::http-write::'POST'": 1
       }
     },
     {
@@ -7306,7 +7605,7 @@
         "inventoryScanTrack::track::post-turn registration": 1,
         "run::mutation-call::(ctx.facade?.write.setInventoryItems??ctx.guardedSetInventoryItems)": 1,
         "run::mutation-call::ctx.guardedUpdateContext": 1,
-        "run::mutation-call::enqueueTurnEffect(ctx.effects,'Inventory-Scan',async()=>{if(!assertStillActive(ctx.activeCampaignId,'Inventory-Scan'))return;constnewItems=awaitscanInventory(ctx.facade?undefined:ctx.bkProvider,ctx.scanMessages,ctx.inventoryItems,ctx.storyModelCall,);if(!assertStillActive(ctx.activeCampaignId,'Inventory-Scan'))return;ctx.guardedUpdateContext({inventory:newItems.map(it=>`-${it.qty>1?`${it.qty}x`:''}${it.name}`).join('\\n'),inventoryItems:newItems,inventoryLastScene:ctx.sceneId,});(ctx.facade?.write.setInventoryItems??ctx.guardedSetInventoryItems)(newItems);console.log(`[AutoBookkeeping]Inventoryupdatedatscene#${ctx.sceneId}`);}).catch": 1
+        "run::mutation-call::enqueueTurnEffect(ctx.effects,'Inventory-Scan',async()=>{if(!assertStillActive(ctx.activeCampaignId,'Inventory-Scan'))return;constnewItems=awaitscanInventory(ctx.facade?undefined:ctx.bkProvider,ctx.scanMessages,ctx.inventoryItems,ctx.storyModelCall,);if(!assertStillActive(ctx.activeCampaignId,'Inventory-Scan'))return;ctx.effects?.validateOptionalProposal?.('inventory',newItems);ctx.guardedUpdateContext({inventory:newItems.map(it=>`-${it.qty>1?`${it.qty}x`:''}${it.name}`).join('\\n'),inventoryItems:newItems,inventoryLastScene:ctx.sceneId,});(ctx.facade?.write.setInventoryItems??ctx.guardedSetInventoryItems)(newItems);console.log(`[AutoBookkeeping]Inventoryupdatedatscene#${ctx.sceneId}`);},true,ctx.activeCampaignId).catch": 1
       }
     },
     {
@@ -7411,7 +7710,7 @@
         "run::mutation-call::(ctx.facade?.write.addLocationSuggestions??ctx.guardedAddLocationSuggestions)": 1,
         "run::mutation-call::(ctx.facade?.write.setLocationLedger??ctx.guardedSetLocationLedger)": 1,
         "run::mutation-call::ctx.guardedUpdateContext": 1,
-        "run::mutation-call::enqueueTurnEffect(ctx.effects,'Location-Scan',async()=>{if(!assertStillActive(ctx.activeCampaignId,'Location-Scan'))return;constbefore=ctx.callbacks.getFreshLocationState();constbaselineLedger=before.locationLedger??[];constbaselinePlaceId=before.context.currentPlaceId??null;constbaselineFeature=before.context.currentFeature??null;constscan=awaitscanLocation(ctx.facade?undefined:ctx.bkProvider,ctx.scanMessages,baselineLedger,baselinePlaceId,baselineFeature,ctx.storyModelCall,);if(!assertStillActive(ctx.activeCampaignId,'Location-Scan'))return;constafter=ctx.callbacks.getFreshLocationState();if(after.activeCampaignId!==ctx.activeCampaignId)return;//Amanual/headerpointerchangemadewhiletheLLMwasinflightwins.consthasMovementContract=ctx.scanMessages.some(message=>message.role==='assistant'&&parseStoryMovement(message.content).present);constlatestAssistant=[...ctx.scanMessages].reverse().find(message=>message.role==='assistant');constheader=resolveLocationHeader(latestAssistant?.content??'',baselineLedger,baselinePlaceId);constmatchesHeader=header.kind==='resolved'&&header.placeId===scan.currentPlaceId&&header.feature===scan.currentFeature;if(!hasMovementContract&&matchesHeader&&after.context.currentPlaceId===baselinePlaceId&&(after.context.currentFeature??null)===baselineFeature&&(scan.currentPlaceId!==baselinePlaceId||scan.currentFeature!==baselineFeature)){ctx.guardedUpdateContext({currentPlaceId:scan.currentPlaceId,currentFeature:scan.currentFeature});}constmergedLedger=mergeLocationScanLedger(baselineLedger,scan.ledger,after.locationLedger??[]);if(mergedLedger!==after.locationLedger){(ctx.facade?.write.setLocationLedger??ctx.guardedSetLocationLedger)(mergedLedger);}if(scan.suggestions.length>0){(ctx.facade?.write.addLocationSuggestions??ctx.guardedAddLocationSuggestions)(scan.suggestions);}console.log(`[AutoBookkeeping]Locationscanatscene#${ctx.sceneId}:current=${scan.currentPlaceId??'(unclear)'},suggestions=${scan.suggestions.length}`);}).catch": 1
+        "run::mutation-call::enqueueTurnEffect(ctx.effects,'Location-Scan',async()=>{if(!assertStillActive(ctx.activeCampaignId,'Location-Scan'))return;constbefore=ctx.callbacks.getFreshLocationState();constbaselineLedger=before.locationLedger??[];constbaselinePlaceId=before.context.currentPlaceId??null;constbaselineFeature=before.context.currentFeature??null;constscan=awaitscanLocation(ctx.facade?undefined:ctx.bkProvider,ctx.scanMessages,baselineLedger,baselinePlaceId,baselineFeature,ctx.storyModelCall,);if(!assertStillActive(ctx.activeCampaignId,'Location-Scan'))return;constafter=ctx.callbacks.getFreshLocationState();if(after.activeCampaignId!==ctx.activeCampaignId)return;//Amanual/headerpointerchangemadewhiletheLLMwasinflightwins.consthasMovementContract=ctx.scanMessages.some(message=>message.role==='assistant'&&parseStoryMovement(message.content).present);constlatestAssistant=[...ctx.scanMessages].reverse().find(message=>message.role==='assistant');constheader=resolveLocationHeader(latestAssistant?.content??'',baselineLedger,baselinePlaceId);constmatchesHeader=header.kind==='resolved'&&header.placeId===scan.currentPlaceId&&header.feature===scan.currentFeature;if(!hasMovementContract&&matchesHeader&&after.context.currentPlaceId===baselinePlaceId&&(after.context.currentFeature??null)===baselineFeature&&(scan.currentPlaceId!==baselinePlaceId||scan.currentFeature!==baselineFeature)){ctx.effects?.validateOptionalPresenceProposal?.(scan.currentPlaceId,scan.currentFeature);ctx.guardedUpdateContext({currentPlaceId:scan.currentPlaceId,currentFeature:scan.currentFeature});}constmergedLedger=mergeLocationScanLedger(baselineLedger,scan.ledger,after.locationLedger??[]);if(mergedLedger!==after.locationLedger){(ctx.facade?.write.setLocationLedger??ctx.guardedSetLocationLedger)(mergedLedger);}if(scan.suggestions.length>0){(ctx.facade?.write.addLocationSuggestions??ctx.guardedAddLocationSuggestions)(scan.suggestions);}console.log(`[AutoBookkeeping]Locationscanatscene#${ctx.sceneId}:current=${scan.currentPlaceId??'(unclear)'},suggestions=${scan.suggestions.length}`);},true,ctx.activeCampaignId).catch": 1
       }
     },
     {
@@ -7576,7 +7875,8 @@
         "phase": "5A"
       },
       "surfaceCounts": {
-        "pcDriftTrack::track::post-turn registration": 1
+        "pcDriftTrack::track::post-turn registration": 1,
+        "run::mutation-call::guardedUpdatePlayerCharacter": 1
       }
     },
     {
@@ -7685,7 +7985,7 @@
         "profileScanTrack::track::post-turn registration": 1,
         "run::mutation-call::(ctx.facade?.write.setCharacterProfileData??ctx.guardedSetCharacterProfileData)": 1,
         "run::mutation-call::ctx.guardedUpdateContext": 1,
-        "run::mutation-call::enqueueTurnEffect(ctx.effects,'Profile-Scan',async()=>{if(!assertStillActive(ctx.activeCampaignId,'Profile-Scan'))return;constnewProfile=awaitscanCharacterProfile(ctx.facade?undefined:ctx.bkProvider,ctx.scanMessages,ctx.profileData,ctx.storyModelCall,);if(!assertStillActive(ctx.activeCampaignId,'Profile-Scan'))return;ctx.guardedUpdateContext({characterProfileData:newProfile,characterProfileLastScene:ctx.sceneId,});(ctx.facade?.write.setCharacterProfileData??ctx.guardedSetCharacterProfileData)(newProfile);console.log(`[AutoBookkeeping]Profilesheetupdatedatscene#${ctx.sceneId}`);}).catch": 1
+        "run::mutation-call::enqueueTurnEffect(ctx.effects,'Profile-Scan',async()=>{if(!assertStillActive(ctx.activeCampaignId,'Profile-Scan'))return;constnewProfile=awaitscanCharacterProfile(ctx.facade?undefined:ctx.bkProvider,ctx.scanMessages,ctx.profileData,ctx.storyModelCall,);if(!assertStillActive(ctx.activeCampaignId,'Profile-Scan'))return;ctx.effects?.validateOptionalProposal?.('profile',newProfile);ctx.guardedUpdateContext({characterProfileData:newProfile,characterProfileLastScene:ctx.sceneId,});(ctx.facade?.write.setCharacterProfileData??ctx.guardedSetCharacterProfileData)(newProfile);console.log(`[AutoBookkeeping]Profilesheetupdatedatscene#${ctx.sceneId}`);},true,ctx.activeCampaignId).catch": 1
       }
     },
     {
@@ -8402,11 +8702,13 @@
       ],
       "legacyStatus": "transitional-legacy",
       "targetAuthoritativeOwner": false,
-      "migrationDebt": "Legacy UI semantic action: CampaignHub.tsx writes remain operational; migrate through the 4B2 ownership cutover after source/provenance review.",
+      "migrationDebt": "Conditional adopted deletion is integrated; full transfer/copy/storage-key rename/client restore and complete producer closure remain open.",
       "competitionGroups": [],
       "feedsInto": [],
       "migration": {
-        "phase": "4B2"
+        "phase": "4B2",
+        "notes": "Adopted deletion carries the displayed SQL storage binding through renderer drain and a stable host lifecycle request; native proof/quarantine/tombstone replaces raw deletion. Never-converted campaigns retain the legacy delete path. Host canonicalStorage metadata is a read-only view omitted from saves. Remaining transfer/copy/storage rename and client restore lifecycle integration are not certified.",
+        "proof": "src/store/__tests__/canonicalCampaignDeletion.test.ts; src/store/__tests__/campaignSession.test.ts; server/__tests__/phase4/generationDelete.test.js; server/__tests__/phase4/hostLifecycleProcess.test.js"
       },
       "surfaceCounts": {
         "handleDelete::http-write::'POST'": 1,
@@ -10774,7 +11076,8 @@
       "writerId": "migration.snapshot",
       "source": "server/services/campaignMigration/snapshot.js",
       "symbols": [
-        "captureSnapshot"
+        "captureSnapshot",
+        "capturePersistedBytes"
       ],
       "role": "producer",
       "domains": [
@@ -10792,7 +11095,7 @@
         "explicit-artifact-operation"
       ],
       "trigger": "Explicit offline CLI or server lifetime exclusion lease",
-      "lifecycleStage": "Phase 2 staging only",
+      "lifecycleStage": "Phase 2 offline artifact; Phase 4 host-frozen source artifact",
       "mutationOrigin": "migration",
       "modelInvolvement": "none",
       "storageTargets": [
@@ -10803,10 +11106,10 @@
       "competitionGroups": [],
       "feedsInto": [],
       "migration": {
-        "preservationRationale": "Phase 2 operational boundary; no gameplay writer retirement or authority grant."
+        "preservationRationale": "Same source-byte seal helper; offline entry retains its own lease and rejects host policy by default. Host final capture requires existing lifetime lease plus frozen currentness. No staging gameplay authority."
       },
       "surfaceCounts": {
-        "captureSnapshot::disk::fs.renameSync": 1
+        "capturePersistedBytes::disk::fs.renameSync": 1
       }
     },
     {
@@ -11147,9 +11450,9 @@
       "symbols": [
         "acknowledge",
         "commit",
-        "createAcceptanceCoordinator",
         "freezeWorldMap",
-        "preflight",
+        "prepare",
+        "publication",
         "reconcile"
       ],
       "role": "producer",
@@ -11183,12 +11486,13 @@
         "phase": "4B2"
       },
       "surfaceCounts": {
-        "acknowledge::mutation-call::open(id).journal.acknowledge": 1,
+        "acknowledge::mutation-call::open(id,{logicalKey}).journal.acknowledge": 1,
         "commit::mutation-call::opened.journal.load": 1,
         "commit::mutation-call::opened.journal.load().commands.find": 1,
         "commit::mutation-call::opened.journal.prepareGroup": 1,
         "freezeWorldMap::mutation-call::opened.journal.recordPreparation": 1,
-        "preflight::mutation-call::opened.journal.begin": 1,
+        "prepare::mutation-call::opened.journal.begin": 1,
+        "publication::mutation-call::opened.journal.assertPublication": 1,
         "reconcile::mutation-call::opened.journal.apply": 1,
         "reconcile::mutation-call::opened.journal.complete": 1
       }
@@ -11423,7 +11727,7 @@
       },
       "surfaceCounts": {
         "campaignResourceRequest::http-write::checked-campaign-resource": 1,
-        "write::http-write::'PUT'": 1
+        "write::http-write::checked ? 'POST' : 'PUT'": 1
       }
     },
     {
@@ -11516,7 +11820,7 @@
       "writerId": "phase3.archive-embedding",
       "source": "server/services/acceptanceArchiveEmbedding.js",
       "symbols": [
-        "createAcceptanceArchiveEmbedding"
+        "run"
       ],
       "role": "producer",
       "domains": [
@@ -11556,10 +11860,3036 @@
         "phase": "8C"
       },
       "surfaceCounts": {
-        "createAcceptanceArchiveEmbedding::mutation-call::open(id).journal.recordDerivedRecall": 1,
-        "createAcceptanceArchiveEmbedding::mutation-call::opened.journal.recordDerivedRecall": 3,
-        "createAcceptanceArchiveEmbedding::mutation-call::vector.storeArchiveEmbedding": 1,
-        "createAcceptanceArchiveEmbedding::mutation-call::withCampaignLock(id,()=>{open(id).journal.recordDerivedRecall(logicalKey,'dispatched','incomplete');}).catch": 1
+        "run::mutation-call::open(id).journal.recordDerivedRecall": 1,
+        "run::mutation-call::opened.journal.recordDerivedRecall": 3,
+        "run::mutation-call::vector.storeArchiveEmbedding": 2,
+        "run::mutation-call::withCampaignLock(id,()=>{if(native)authorityRouter.recordDerivedRecall(id,logicalKey,source,'incomplete');elseopen(id).journal.recordDerivedRecall(logicalKey,'dispatched','incomplete');}).catch": 1
+      }
+    },
+    {
+      "writerId": "phase4.live-db",
+      "source": "server/db/liveCampaignDb.js",
+      "symbols": [
+        "openLiveCampaignDb",
+        "upgradeLiveCampaignCopy"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "live role",
+            "checksummed schema",
+            "transaction integrity"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit repository-owned live generation creation/open or native schema upgrade copy",
+      "lifecycleStage": "Mounted core storage; complete lifecycle certification remains open",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Dedicated role/current-schema opens support mounted repositories. Known old-schema inspection is read-only; only a newly created native copy can receive approved checksummed upgrade DDL. The sole authoritative source is never migrated in place. Host upgrade generation publication remains open.",
+        "proof": "server/__tests__/phase4/core.test.js; server/__tests__/phase4/schemaUpgrade.test.js; src/architecture/__tests__/phase4Boundary.test.ts"
+      },
+      "surfaceCounts": {
+        "openLiveCampaignDb::sql-schema::db.exec": 2,
+        "openLiveCampaignDb::sql::db.prepare(...).run": 1,
+        "upgradeLiveCampaignCopy::sql::copy.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.live-acceptance",
+      "source": "server/repositories/live/AcceptanceRepository.js",
+      "symbols": [
+        "commitEffects",
+        "markEffect",
+        "prepare"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "draft-messages",
+          "authority": "operational-metadata",
+          "fields": [
+            "exact candidate",
+            "sealed preparation",
+            "required residual obligations"
+          ]
+        },
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "exact candidate",
+            "sealed preparation",
+            "required residual obligations"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "commitEffects::sql::this.db.prepare(...).run": 2,
+        "markEffect::sql::this.db.prepare(...).run": 3,
+        "prepare::sql::this.db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.live-control",
+      "source": "server/repositories/live/AuthorityRepository.js",
+      "symbols": [
+        "latch",
+        "openReadiness",
+        "transition"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "whole-core stage/epoch/latch",
+            "readiness"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "latch::sql::this.db.prepare(...).run": 1,
+        "openReadiness::sql::this.db.prepare(...).run": 1,
+        "transition::sql::this.db.prepare(...).run": 6
+      }
+    },
+    {
+      "writerId": "phase4.live-campaign",
+      "source": "server/repositories/live/CampaignRepository.js",
+      "symbols": [
+        "initialize",
+        "nextCommit"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "campaign-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "canonical campaign",
+            "storage binding",
+            "commit/head sequence"
+          ]
+        },
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "canonical campaign",
+            "storage binding",
+            "commit/head sequence"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "initialize::sql::this.db.prepare(...).run": 4,
+        "nextCommit::sql::this.db.prepare(...).get": 1,
+        "nextCommit::sql::this.db.prepare(...).run": 2
+      }
+    },
+    {
+      "writerId": "phase4.live-narrative",
+      "source": "server/repositories/live/CanonicalRepository.js",
+      "symbols": [
+        "append",
+        "maintain",
+        "remove"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "narrative-evidence",
+          "authority": "operational-metadata",
+          "fields": [
+            "exact accepted text/hash/order",
+            "incremental FTS sources"
+          ]
+        },
+        {
+          "id": "derived-recall",
+          "authority": "operational-metadata",
+          "fields": [
+            "exact accepted text/hash/order",
+            "incremental FTS sources"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "append::sql::this.db.prepare(...).run": 4,
+        "maintain::sql::this.db.prepare(...).run": 7,
+        "remove::sql::this.db.prepare(...).run": 3
+      }
+    },
+    {
+      "writerId": "phase4.live-drafts",
+      "source": "server/repositories/live/DraftRepository.js",
+      "symbols": [
+        "appendRows",
+        "insert",
+        "update",
+        "visible"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "draft-messages",
+          "authority": "operational-metadata",
+          "fields": [
+            "attempts",
+            "immutable revisions",
+            "source action",
+            "selection/version"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "appendRows::sql::this.db.prepare(...).run": 2,
+        "insert::sql::this.db.prepare(...).run": 2,
+        "update::sql::this.db.prepare(...).run": 3,
+        "visible::sql::this.db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.live-health",
+      "source": "server/repositories/live/HealthRepository.js",
+      "symbols": [
+        "condition",
+        "put",
+        "removeCondition"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "health-conditions",
+          "authority": "operational-metadata",
+          "fields": [
+            "explicit HP/barrier",
+            "explicit conditions"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "condition::sql::this.db.prepare(...).run": 2,
+        "put::sql::this.db.prepare(...).run": 1,
+        "removeCondition::sql::this.db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.live-identity",
+      "source": "server/repositories/live/IdentityRepository.js",
+      "symbols": [
+        "bind",
+        "claimAlias",
+        "create",
+        "retire",
+        "setControl",
+        "update"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "identity-control",
+          "authority": "operational-metadata",
+          "fields": [
+            "scoped identity/control",
+            "adoption bindings",
+            "aliases"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "bind::sql::this.db.prepare(...).run": 1,
+        "claimAlias::sql::this.db.prepare(...).run": 1,
+        "create::sql::this.db.prepare(...).run": 3,
+        "retire::sql::this.db.prepare(...).run": 2,
+        "setControl::sql::this.db.prepare(...).run": 1,
+        "update::sql::this.db.prepare(...).run": 3
+      }
+    },
+    {
+      "writerId": "phase4.live-inventory",
+      "source": "server/repositories/live/InventoryRepository.js",
+      "symbols": [
+        "create",
+        "mutate"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "inventory",
+          "authority": "operational-metadata",
+          "fields": [
+            "typed items/quantity/equipment",
+            "unique current holder"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "create::sql::this.db.prepare(...).run": 2,
+        "mutate::sql::this.db.prepare(...).run": 8
+      }
+    },
+    {
+      "writerId": "phase4.live-mutation",
+      "source": "server/repositories/live/MutationRepository.js",
+      "symbols": [
+        "apply"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "narrative-evidence",
+          "authority": "operational-metadata",
+          "fields": [
+            "typed command application",
+            "transactional provenance/change sets",
+            "outcome/latch"
+          ]
+        },
+        {
+          "id": "draft-messages",
+          "authority": "operational-metadata",
+          "fields": [
+            "typed command application",
+            "transactional provenance/change sets",
+            "outcome/latch"
+          ]
+        },
+        {
+          "id": "identity-control",
+          "authority": "operational-metadata",
+          "fields": [
+            "typed command application",
+            "transactional provenance/change sets",
+            "outcome/latch"
+          ]
+        },
+        {
+          "id": "presence-location",
+          "authority": "operational-metadata",
+          "fields": [
+            "typed command application",
+            "transactional provenance/change sets",
+            "outcome/latch"
+          ]
+        },
+        {
+          "id": "health-conditions",
+          "authority": "operational-metadata",
+          "fields": [
+            "typed command application",
+            "transactional provenance/change sets",
+            "outcome/latch"
+          ]
+        },
+        {
+          "id": "inventory",
+          "authority": "operational-metadata",
+          "fields": [
+            "typed command application",
+            "transactional provenance/change sets",
+            "outcome/latch"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "apply::sql::db.prepare(...).get": 1,
+        "apply::sql::db.prepare(...).run": 16
+      }
+    },
+    {
+      "writerId": "phase4.live-outcomes",
+      "source": "server/repositories/live/OutcomeRepository.js",
+      "symbols": [
+        "record"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "original exact semantic bytes/results",
+            "historical legacy aliases"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "record::sql::this.db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.live-presence",
+      "source": "server/repositories/live/PresenceRepository.js",
+      "symbols": [
+        "put"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "presence-location",
+          "authority": "operational-metadata",
+          "fields": [
+            "explicit current place/feature/on-stage"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "put::sql::this.db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.live-restore",
+      "source": "server/repositories/live/RestoreRepository.js",
+      "symbols": [
+        "mergeRestoreOperationalHistory"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "displaced outcomes/intents",
+            "retained latch/high-water",
+            "rotated storage nonce"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "mergeRestoreOperationalHistory::sql::restored.prepare(...).run": 15
+      }
+    },
+    {
+      "writerId": "phase4.live-import",
+      "source": "server/repositories/live/importCanonicalSnapshot.js",
+      "symbols": [
+        "addEntity",
+        "importCanonicalSnapshot"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "sealed-source typed import",
+            "explicit occurrence bindings",
+            "residual field extraction"
+          ]
+        },
+        {
+          "id": "identity-control",
+          "authority": "operational-metadata",
+          "fields": [
+            "sealed-source typed import",
+            "explicit occurrence bindings",
+            "residual field extraction"
+          ]
+        },
+        {
+          "id": "health-conditions",
+          "authority": "operational-metadata",
+          "fields": [
+            "sealed-source typed import",
+            "explicit occurrence bindings",
+            "residual field extraction"
+          ]
+        },
+        {
+          "id": "inventory",
+          "authority": "operational-metadata",
+          "fields": [
+            "sealed-source typed import",
+            "explicit occurrence bindings",
+            "residual field extraction"
+          ]
+        },
+        {
+          "id": "presence-location",
+          "authority": "operational-metadata",
+          "fields": [
+            "sealed-source typed import",
+            "explicit occurrence bindings",
+            "residual field extraction"
+          ]
+        },
+        {
+          "id": "narrative-evidence",
+          "authority": "operational-metadata",
+          "fields": [
+            "sealed-source typed import",
+            "explicit occurrence bindings",
+            "residual field extraction"
+          ]
+        },
+        {
+          "id": "draft-messages",
+          "authority": "operational-metadata",
+          "fields": [
+            "sealed-source typed import",
+            "explicit occurrence bindings",
+            "residual field extraction"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "addEntity::sql::db.prepare(...).run": 1,
+        "importCanonicalSnapshot::sql::db.prepare(...).run": 19
+      }
+    },
+    {
+      "writerId": "phase4.live-catalog",
+      "source": "server/services/canonicalAdoption/storageCatalog.js",
+      "symbols": [
+        "replace"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "replace::mutation-call::publishDurable": 1
+      }
+    },
+    {
+      "writerId": "phase4.live-backup",
+      "source": "server/services/canonicalAuthority/backup.js",
+      "symbols": [
+        "backupLiveGeneration",
+        "isolatedRestoreLiveBackup",
+        "write"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "native SQLite snapshot members",
+            "artifact manifests",
+            "isolated artifact proof"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "backupLiveGeneration::disk::fs.renameSync": 1,
+        "isolatedRestoreLiveBackup::mutation-call::publishDurable": 1,
+        "write::disk::fs.writeFileSync": 1
+      }
+    },
+    {
+      "writerId": "phase4.live-residual-effects",
+      "source": "server/services/canonicalAuthority/reconcileEffects.js",
+      "symbols": [
+        "reconcileCanonicalEffects"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "conditional closed residual bytes",
+            "effect receipts"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "reconcileCanonicalEffects::mutation-call::publishDurable": 1
+      }
+    },
+    {
+      "writerId": "phase4.live-core-split",
+      "source": "server/repositories/live/CoreSplitRepository.js",
+      "symbols": [
+        "extract",
+        "layout",
+        "refreshShadowLayouts"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "identity-control",
+          "authority": "operational-metadata",
+          "fields": [
+            "structural field layout",
+            "typed source message links",
+            "explicit aborted visible evidence"
+          ]
+        },
+        {
+          "id": "draft-messages",
+          "authority": "operational-metadata",
+          "fields": [
+            "structural field layout",
+            "typed source message links",
+            "explicit aborted visible evidence"
+          ]
+        },
+        {
+          "id": "narrative-evidence",
+          "authority": "operational-metadata",
+          "fields": [
+            "structural field layout",
+            "typed source message links",
+            "explicit aborted visible evidence"
+          ]
+        },
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "structural field layout",
+            "typed source message links",
+            "explicit aborted visible evidence"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "extract::sql::this.db.prepare(...).run": 3,
+        "layout::sql::this.db.prepare(...).run": 1,
+        "refreshShadowLayouts::sql::this.db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.live-narrative-import",
+      "source": "server/repositories/live/NarrativeImportRepository.js",
+      "symbols": [
+        "create",
+        "importNarrativeHistory"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "narrative-evidence",
+          "authority": "operational-metadata",
+          "fields": [
+            "ordered frozen acceptance/maintenance history",
+            "immutable wording revisions",
+            "source lineage receipts"
+          ]
+        },
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "ordered frozen acceptance/maintenance history",
+            "immutable wording revisions",
+            "source lineage receipts"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "create::sql::db.prepare(...).run": 3,
+        "importNarrativeHistory::sql::db.prepare(...).run": 13
+      }
+    },
+    {
+      "writerId": "phase4.campaign-freeze-routes",
+      "source": "server/routes/campaignFreeze.js",
+      "symbols": [
+        "route:POST:'/api/campaigns/:id/authority/freeze/acknowledge'",
+        "route:POST:'/api/campaigns/:id/authority/freeze/cancel'",
+        "route:POST:'/api/campaigns/:id/authority/freeze/prepare'",
+        "route:POST:'/api/campaigns/:id/authority/freeze/seal'",
+        "route:POST:'/api/campaigns/:id/authority/session'",
+        "route:POST:'/api/campaigns/:id/authority/work/begin'",
+        "route:POST:'/api/campaigns/:id/authority/work/end'"
+      ],
+      "role": "producer",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "explicit session/drain/freeze lifecycle"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "route:POST:'/api/campaigns/:id/authority/freeze/acknowledge'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/freeze/cancel'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/freeze/prepare'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/freeze/seal'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/session'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/work/begin'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/work/end'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/freeze/resume'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/freeze/revoke-session'::route::router.post": 1
+      }
+    },
+    {
+      "writerId": "phase4.campaign-freeze",
+      "source": "server/services/canonicalAuthority/campaignFreeze.js",
+      "symbols": [
+        "save",
+        "saveRoster"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "durable admission/drain fence",
+            "renderer acknowledgements"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "save::mutation-call::publishDurable": 1,
+        "saveRoster::mutation-call::publishDurable": 1
+      }
+    },
+    {
+      "writerId": "phase4.acceptance-storage",
+      "source": "server/repositories/live/AcceptanceStorageRepository.js",
+      "symbols": [
+        "acknowledge",
+        "begin",
+        "closeGroup",
+        "recordPreparation"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "draft-messages",
+          "authority": "operational-metadata",
+          "fields": [
+            "SQL preparation and exact completed-command lifecycle"
+          ]
+        },
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "SQL preparation and exact completed-command lifecycle"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "acknowledge::sql::this.db.prepare(...).run": 1,
+        "begin::sql::this.db.prepare(...).get": 1,
+        "begin::sql::this.db.prepare(...).run": 1,
+        "closeGroup::sql::this.db.prepare(...).run": 1,
+        "recordPreparation::sql::this.db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.authority-capabilities",
+      "source": "server/repositories/live/AuthorityRouterRepository.js",
+      "symbols": [
+        "saveState"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "named connection-owned host operations; no handle export"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "saveState::mutation-call::state.save": 1
+      }
+    },
+    {
+      "writerId": "phase4.authority-routes",
+      "source": "server/routes/canonicalAuthority.js",
+      "symbols": [
+        "route:DELETE:'/api/campaigns/:id/archive'+suffix",
+        "route:DELETE:'/api/campaigns/:id/archive/scenes/:sceneId'",
+        "route:PATCH:'/api/campaigns/:id/archive/scenes/:sceneId/assistant'",
+        "route:POST:'/api/campaigns/:id/archive/rename'",
+        "route:POST:'/api/campaigns/:id/core/collections/:family'",
+        "route:POST:'/api/campaigns/:id/core/state-save'",
+        "route:POST:'/api/campaigns/:id/lifecycle'",
+        "route:PUT:'/api/campaigns/:id/core/entities/:entity/control'",
+        "route:POST:'/api/campaigns/:id/backup'"
+      ],
+      "role": "producer",
+      "domains": [
+        {
+          "id": "identity-control",
+          "authority": "operational-metadata",
+          "fields": [
+            "named checked state/collection/lifecycle endpoints"
+          ]
+        },
+        {
+          "id": "presence-location",
+          "authority": "operational-metadata",
+          "fields": [
+            "named checked state/collection/lifecycle endpoints"
+          ]
+        },
+        {
+          "id": "health-conditions",
+          "authority": "operational-metadata",
+          "fields": [
+            "named checked state/collection/lifecycle endpoints"
+          ]
+        },
+        {
+          "id": "inventory",
+          "authority": "operational-metadata",
+          "fields": [
+            "named checked state/collection/lifecycle endpoints"
+          ]
+        },
+        {
+          "id": "draft-messages",
+          "authority": "operational-metadata",
+          "fields": [
+            "named checked state/collection/lifecycle endpoints"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit host-owned capability; no production router mounted",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "route:DELETE:'/api/campaigns/:id/archive'+suffix::route::router.delete": 1,
+        "route:DELETE:'/api/campaigns/:id/archive/scenes/:sceneId'::route::router.delete": 1,
+        "route:PATCH:'/api/campaigns/:id/archive/scenes/:sceneId/assistant'::route::router.patch": 1,
+        "route:POST:'/api/campaigns/:id/archive/rename'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/core/collections/:family'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/core/state-save'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/lifecycle'::route::router.post": 1,
+        "route:PUT:'/api/campaigns/:id/core/entities/:entity/control'::route::router.put": 1,
+        "route:POST:'/api/campaigns/:id/backup'::route::router.post": 1
+      }
+    },
+    {
+      "writerId": "phase4.host-state",
+      "source": "server/repositories/live/HostStateRepository.js",
+      "symbols": [
+        "save",
+        "prepare"
+      ],
+      "role": "producer",
+      "domains": [
+        {
+          "id": "identity-control",
+          "authority": "tracked-state",
+          "fields": [
+            "Closed named host operations; original source fields are retired on adopted SQL routes"
+          ]
+        },
+        {
+          "id": "presence-location",
+          "authority": "tracked-state",
+          "fields": [
+            "Closed named host operations; original source fields are retired on adopted SQL routes"
+          ]
+        },
+        {
+          "id": "health-conditions",
+          "authority": "tracked-state",
+          "fields": [
+            "Closed named host operations; original source fields are retired on adopted SQL routes"
+          ]
+        },
+        {
+          "id": "inventory",
+          "authority": "tracked-state",
+          "fields": [
+            "Closed named host operations; original source fields are retired on adopted SQL routes"
+          ]
+        },
+        {
+          "id": "draft-messages",
+          "authority": "tracked-state",
+          "fields": [
+            "Closed named host operations; original source fields are retired on adopted SQL routes"
+          ]
+        }
+      ],
+      "operations": [
+        "prepare typed core changes and checked residual obligations"
+      ],
+      "trigger": "Mounted production authority router for adopted SQL campaigns",
+      "lifecycleStage": "Phase 4 Package B integration; Package C not certified",
+      "mutationOrigin": "Host-owned exact request, bounded by currentness and command capability",
+      "modelInvolvement": "none in repository",
+      "storageTargets": [
+        "Campaign SQL command transaction and generation residual effects"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [
+        "phase4.live-mutation"
+      ],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Production adapter coverage remains incomplete; this entry does not certify cutover."
+      },
+      "surfaceCounts": {}
+    },
+    {
+      "writerId": "phase4.host-collections",
+      "source": "server/repositories/live/HostCollectionRepository.js",
+      "symbols": [
+        "save"
+      ],
+      "role": "producer",
+      "domains": [
+        {
+          "id": "identity-control",
+          "authority": "tracked-state",
+          "fields": [
+            "Closed named host operations; original source fields are retired on adopted SQL routes"
+          ]
+        },
+        {
+          "id": "health-conditions",
+          "authority": "tracked-state",
+          "fields": [
+            "Closed named host operations; original source fields are retired on adopted SQL routes"
+          ]
+        }
+      ],
+      "operations": [
+        "prepare typed core changes and checked residual obligations"
+      ],
+      "trigger": "Mounted production authority router for adopted SQL campaigns",
+      "lifecycleStage": "Phase 4 Package B integration; Package C not certified",
+      "mutationOrigin": "Host-owned exact request, bounded by currentness and command capability",
+      "modelInvolvement": "none in repository",
+      "storageTargets": [
+        "Campaign SQL command transaction and generation residual effects"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [
+        "phase4.live-mutation"
+      ],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Production adapter coverage remains incomplete; this entry does not certify cutover."
+      },
+      "surfaceCounts": {}
+    },
+    {
+      "writerId": "phase4.host-draft",
+      "source": "server/repositories/live/HostDraftRepository.js",
+      "symbols": [
+        "transition"
+      ],
+      "role": "producer",
+      "domains": [
+        {
+          "id": "draft-messages",
+          "authority": "tracked-state",
+          "fields": [
+            "Closed named host operations; original source fields are retired on adopted SQL routes"
+          ]
+        }
+      ],
+      "operations": [
+        "prepare typed core changes and checked residual obligations"
+      ],
+      "trigger": "Mounted production authority router for adopted SQL campaigns",
+      "lifecycleStage": "Phase 4 Package B integration; Package C not certified",
+      "mutationOrigin": "Host-owned exact request, bounded by currentness and command capability",
+      "modelInvolvement": "none in repository",
+      "storageTargets": [
+        "Campaign SQL command transaction and generation residual effects"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [
+        "phase4.live-mutation"
+      ],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Production adapter coverage remains incomplete; this entry does not certify cutover."
+      },
+      "surfaceCounts": {}
+    },
+    {
+      "writerId": "phase4.host-archive",
+      "source": "server/repositories/live/HostArchiveRepository.js",
+      "symbols": [
+        "edit",
+        "remove",
+        "rename"
+      ],
+      "role": "producer",
+      "domains": [
+        {
+          "id": "narrative-evidence",
+          "authority": "canonical-evidence",
+          "fields": [
+            "Closed named host operations; original source fields are retired on adopted SQL routes"
+          ]
+        }
+      ],
+      "operations": [
+        "prepare typed core changes and checked residual obligations"
+      ],
+      "trigger": "Mounted production authority router for adopted SQL campaigns",
+      "lifecycleStage": "Phase 4 Package B integration; Package C not certified",
+      "mutationOrigin": "Host-owned exact request, bounded by currentness and command capability",
+      "modelInvolvement": "none in repository",
+      "storageTargets": [
+        "Campaign SQL command transaction and generation residual effects"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [
+        "phase4.live-mutation"
+      ],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Production adapter coverage remains incomplete; this entry does not certify cutover."
+      },
+      "surfaceCounts": {}
+    },
+    {
+      "writerId": "phase4.live-shadow-observations",
+      "source": "server/repositories/live/ShadowRepository.js",
+      "symbols": [
+        "failure",
+        "observe",
+        "verify"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "Exact source fingerprints/versions",
+            "Durable dirty/divergent backlog",
+            "Independent sealed-source comparison"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Successful legacy operation notification or independent status verification",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "failure::sql::this.db.prepare(...).run": 1,
+        "observe::sql::this.db.prepare(...).run": 5,
+        "verify::sql::this.db.prepare(...).run": 3
+      }
+    },
+    {
+      "writerId": "phase4.host-control",
+      "source": "server/repositories/live/HostControlRepository.js",
+      "symbols": [
+        "set"
+      ],
+      "role": "producer",
+      "domains": [
+        {
+          "id": "identity-control",
+          "authority": "tracked-state",
+          "fields": [
+            "Closed named host operations; original source fields are retired on adopted SQL routes"
+          ]
+        }
+      ],
+      "operations": [
+        "prepare typed core changes and checked residual obligations"
+      ],
+      "trigger": "Mounted production authority router for adopted SQL campaigns",
+      "lifecycleStage": "Phase 4 Package B integration; Package C not certified",
+      "mutationOrigin": "Host-owned exact request, bounded by currentness and command capability",
+      "modelInvolvement": "none in repository",
+      "storageTargets": [
+        "Campaign SQL command transaction and generation residual effects"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [
+        "phase4.live-mutation"
+      ],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Production adapter coverage remains incomplete; this entry does not certify cutover."
+      },
+      "surfaceCounts": {}
+    },
+    {
+      "writerId": "phase4.live-derived-recall",
+      "source": "server/repositories/live/DerivedRecallRepository.js",
+      "symbols": [
+        "claim",
+        "record"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "derived-recall",
+          "authority": "operational-metadata",
+          "fields": [
+            "Optional dispatch status",
+            "Exact accepted-revision/current-generation receipt"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Fresh host acceptance optional recall dispatch; never a core success prerequisite",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "claim::sql::this.db.prepare(...).run": 1,
+        "record::sql::this.db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.live-isolated-runtime",
+      "source": "server/services/canonicalAuthority/isolatedRuntime.js",
+      "symbols": [
+        "stageDetachedBackupRuntime"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "Complete isolated live layout",
+            "Native artifact files and local assets",
+            "Catalog pointer published after staged generation"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Host stages a detached artifact layout; restricted child establishes original-root denial before production-router reads",
+      "lifecycleStage": "Explicit native recovery proof; detached staging alone is not readiness",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New disposable root outside live/project/backup roots"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Publishes a complete disposable catalog/layout from sealed artifact members. Source-unavailable wrapper retains its denial check; host-staged child proof verifies production routing without fictional writes. Full Phase 4 lifecycle remains incomplete."
+      },
+      "surfaceCounts": {
+        "stageDetachedBackupRuntime::disk::fs.copyFileSync": 2,
+        "stageDetachedBackupRuntime::mutation-call::publishDurable": 1
+      }
+    },
+    {
+      "writerId": "phase4.adopted-legacy-journal",
+      "source": "server/repositories/live/AdoptedLegacyJournalRepository.js",
+      "symbols": [
+        "bootstrap",
+        "publish",
+        "bootstrapAbsent",
+        "anchor"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "Retained rollback binding",
+            "P3 durable preparation and closed effect records",
+            "SQL-owned command outcomes; no canonical fictional mutation or latch"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit adopted-legacy operation after permitted higher-epoch rollback; source evidence remains frozen",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Adopted live DB operational journal and command outcomes"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "bootstrap::sql::this.db.prepare(...).run": 3,
+        "publish::sql::this.db.prepare(...).run": 4,
+        "bootstrapAbsent::sql::this.db.prepare(...).run": 1,
+        "anchor::sql::this.db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.adopted-legacy-files",
+      "source": "server/repositories/live/AdoptedLegacyFileRepository.js",
+      "symbols": [
+        "assertBinding",
+        "publish",
+        "recover"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "Guarded before/after file intent",
+            "SQL-owned consumed operation result",
+            "Current owner file publication and exact recovery"
+          ]
+        },
+        {
+          "id": "narrative-evidence",
+          "authority": "canonical-evidence",
+          "fields": [
+            "Checked accepted-message markers and immutable accepted text in the current legacy owner state file"
+          ]
+        },
+        {
+          "id": "draft-messages",
+          "authority": "tracked-state",
+          "fields": [
+            "P3 draft sets, attempts, revisions, selection/display and visible working messages"
+          ]
+        },
+        {
+          "id": "identity-control",
+          "authority": "tracked-state",
+          "fields": [
+            "Current legacy PC/NPC/place/enemy identities and their approved explicit legacy control encoding"
+          ]
+        },
+        {
+          "id": "presence-location",
+          "authority": "tracked-state",
+          "fields": [
+            "Current place/feature and ordered explicit on-stage IDs"
+          ]
+        },
+        {
+          "id": "health-conditions",
+          "authority": "tracked-state",
+          "fields": [
+            "PC HP, PC/NPC condition and enemy HP/barrier/conditions"
+          ]
+        },
+        {
+          "id": "inventory",
+          "authority": "tracked-state",
+          "fields": [
+            "Structured item identity, quantity, equipment/status and explicit legacy holder representation"
+          ]
+        }
+      ],
+      "operations": [
+        "Record one durable SQL file intent",
+        "Publish exact guarded before/after bytes to current legacy-owner files",
+        "Complete the original SQL outcome without a new-owner latch"
+      ],
+      "trigger": "Explicit adopted-legacy operation after permitted higher-epoch rollback; source evidence remains frozen",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "Host-owned P3 or checked legacy operation; SQL owner/epoch/currentness and final file sink guards required",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Adopted live DB operational file intents",
+        "Current generation legacy-owner files"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "assertBinding::mutation-call::this.journal.owner": 1,
+        "publish::mutation-call::this.journal.assertWritable": 1,
+        "publish::mutation-call::this.journal.control": 1,
+        "publish::sql::this.db.prepare(...).run": 1,
+        "recover::mutation-call::publishDurable": 1,
+        "recover::mutation-call::this.journal.assertWritable": 1,
+        "recover::mutation-call::this.journal.owner": 1,
+        "recover::sql::this.db.prepare(...).run": 4
+      }
+    },
+    {
+      "writerId": "phase4.adopted-legacy-draft-adapter",
+      "source": "server/repositories/live/AdoptedLegacyDraftRepository.js",
+      "symbols": [
+        "read"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "Bounded historical transition lookup",
+            "P3 draft storage capability; no original source-file writes"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit adopted-legacy operation after permitted higher-epoch rollback; source evidence remains frozen",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Retained outcome authority and current owner draft adapter"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "read::mutation-call::this.journal.control": 1,
+        "read::mutation-call::this.journal.owner": 1
+      }
+    },
+    {
+      "writerId": "phase4.story-export",
+      "source": "server/services/canonicalAuthority/storyExport.js",
+      "symbols": [
+        "exportCanonicalStory",
+        "exportCanonicalState"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "derived-recall",
+          "authority": "operational-metadata",
+          "fields": [
+            "Cited generated Markdown and state JSON",
+            "Current SQL head and storage generation; never read authority"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit cited export from current SQL generation",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Current generation exports directory"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "exportCanonicalState::disk::fs.renameSync": 1,
+        "exportCanonicalState::disk::fs.unlinkSync": 2,
+        "exportCanonicalState::disk::fs.writeFileSync": 1,
+        "exportCanonicalStory::disk::fs.renameSync": 1,
+        "exportCanonicalStory::disk::fs.unlinkSync": 2,
+        "exportCanonicalStory::disk::fs.writeFileSync": 3
+      }
+    },
+    {
+      "writerId": "phase4.live-shadow-maintenance",
+      "source": "server/repositories/live/ShadowMaintenanceRepository.js",
+      "symbols": [
+        "defer",
+        "projectNext"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "Recorded source head/version and closed maintenance receipt",
+            "Candidate-only conditional projection; no gameplay authority or first-write latch"
+          ]
+        },
+        {
+          "id": "narrative-evidence",
+          "authority": "canonical-evidence",
+          "fields": [
+            "Preserved original accepted wording",
+            "Candidate superseding revision/parent lineage and retained maintenance tombstones"
+          ]
+        },
+        {
+          "id": "derived-recall",
+          "authority": "operational-metadata",
+          "fields": [
+            "Candidate FTS-source changes and compatibility-export dirty watermark"
+          ]
+        }
+      ],
+      "operations": [
+        "Compare recorded source before/after versions in order",
+        "Atomically project candidate wording, receipt, provenance, change set, dirty marker and operation status",
+        "Defer unsupported acceptance/core groups and unrecorded source gaps to typed reimport"
+      ],
+      "trigger": "Explicit adopted-legacy operation after permitted higher-epoch rollback; source evidence remains frozen",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "Private host shadow worker over retained closed facts; all six SQL owners must still be shadow/legacy and the write fence must be open",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Detached/shadow candidate SQLite only"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "defer::sql::this.db.prepare(...).run": 1,
+        "projectNext::sql::this.db.prepare(...).run": 7
+      }
+    },
+    {
+      "writerId": "phase4.live-core-change",
+      "source": "server/repositories/live/CoreChangeRepository.js",
+      "symbols": [
+        "createCoreChangeWriter"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "narrative-evidence",
+          "authority": "operational-metadata",
+          "fields": [
+            "typed command application",
+            "transactional provenance/change sets",
+            "outcome/latch"
+          ]
+        },
+        {
+          "id": "draft-messages",
+          "authority": "operational-metadata",
+          "fields": [
+            "typed command application",
+            "transactional provenance/change sets",
+            "outcome/latch"
+          ]
+        },
+        {
+          "id": "identity-control",
+          "authority": "operational-metadata",
+          "fields": [
+            "typed command application",
+            "transactional provenance/change sets",
+            "outcome/latch"
+          ]
+        },
+        {
+          "id": "presence-location",
+          "authority": "operational-metadata",
+          "fields": [
+            "typed command application",
+            "transactional provenance/change sets",
+            "outcome/latch"
+          ]
+        },
+        {
+          "id": "health-conditions",
+          "authority": "operational-metadata",
+          "fields": [
+            "typed command application",
+            "transactional provenance/change sets",
+            "outcome/latch"
+          ]
+        },
+        {
+          "id": "inventory",
+          "authority": "operational-metadata",
+          "fields": [
+            "typed command application",
+            "transactional provenance/change sets",
+            "outcome/latch"
+          ]
+        }
+      ],
+      "operations": [
+        "Apply existing closed typed core operations through canonical repositories"
+      ],
+      "trigger": "Named typed field application inside a SQL transaction with an explicit successful caller guard",
+      "lifecycleStage": "Phase 4 incomplete private foundation",
+      "mutationOrigin": "Current-owner command capability or verified candidate source capability; live SQL triggers still require the atomic outcome and whole-core latch",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Bound canonical campaign transaction; ownership remains in SQL control rows"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
+      },
+      "surfaceCounts": {
+        "createCoreChangeWriter::sql::db.prepare(...).get": 1
+      }
+    },
+    {
+      "writerId": "phase4.shadow-acceptance",
+      "source": "server/repositories/live/ShadowAcceptanceRepository.js",
+      "symbols": [
+        "project"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "draft-messages",
+          "authority": "operational-metadata",
+          "fields": [
+            "closed source acceptance projection",
+            "typed lifecycle and core fields",
+            "durable candidate remainder obligation"
+          ]
+        },
+        {
+          "id": "narrative-evidence",
+          "authority": "operational-metadata",
+          "fields": [
+            "closed source acceptance projection",
+            "typed lifecycle and core fields",
+            "durable candidate remainder obligation"
+          ]
+        },
+        {
+          "id": "identity-control",
+          "authority": "operational-metadata",
+          "fields": [
+            "closed source acceptance projection",
+            "typed lifecycle and core fields",
+            "durable candidate remainder obligation"
+          ]
+        },
+        {
+          "id": "health-conditions",
+          "authority": "operational-metadata",
+          "fields": [
+            "closed source acceptance projection",
+            "typed lifecycle and core fields",
+            "durable candidate remainder obligation"
+          ]
+        },
+        {
+          "id": "presence-location",
+          "authority": "operational-metadata",
+          "fields": [
+            "closed source acceptance projection",
+            "typed lifecycle and core fields",
+            "durable candidate remainder obligation"
+          ]
+        },
+        {
+          "id": "inventory",
+          "authority": "operational-metadata",
+          "fields": [
+            "closed source acceptance projection",
+            "typed lifecycle and core fields",
+            "durable candidate remainder obligation"
+          ]
+        },
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "closed source acceptance projection",
+            "typed lifecycle and core fields",
+            "durable candidate remainder obligation"
+          ]
+        }
+      ],
+      "operations": [
+        "closed-candidate-source-projection"
+      ],
+      "trigger": "Host-owned shadow worker after authoritative legacy commit",
+      "lifecycleStage": "Candidate shadow; gameplay remains legacy",
+      "mutationOrigin": "Current-owner command capability or verified candidate source capability; live SQL triggers still require the atomic outcome and whole-core latch",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Candidate SQL and checked candidate remainders"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Candidate-only; readiness requires independent final comparison."
+      },
+      "surfaceCounts": {
+        "project::sql::db.prepare(...).run": 14
+      }
+    },
+    {
+      "writerId": "phase4.shadow-identity-bindings",
+      "source": "server/repositories/live/ShadowIdentityBindingRepository.js",
+      "symbols": [
+        "bind"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "SQLite allocated canonical children",
+            "immutable source lifecycle aliases"
+          ]
+        }
+      ],
+      "operations": [
+        "closed-candidate-source-projection"
+      ],
+      "trigger": "Host-owned shadow worker after authoritative legacy commit",
+      "lifecycleStage": "Candidate shadow; gameplay remains legacy",
+      "mutationOrigin": "Current-owner command capability or verified candidate source capability; live SQL triggers still require the atomic outcome and whole-core latch",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Candidate SQL and checked candidate remainders"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Candidate-only; readiness requires independent final comparison."
+      },
+      "surfaceCounts": {
+        "bind::sql::this.db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.shadow-maintenance-remainders",
+      "source": "server/repositories/live/ShadowMaintenanceRemainders.js",
+      "symbols": [
+        "prepareShadowMaintenanceRemainders"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "candidate-only index field layout",
+            "exact recorded residual maintenance"
+          ]
+        }
+      ],
+      "operations": [
+        "candidate-remainder-layout-reconciliation"
+      ],
+      "trigger": "Closed recorded maintenance projection",
+      "lifecycleStage": "Shadow candidate only",
+      "mutationOrigin": "Current-owner command capability or verified candidate source capability; live SQL triggers still require the atomic outcome and whole-core latch",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Candidate SQL and checked candidate remainders"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Candidate-only; readiness requires independent final comparison."
+      },
+      "surfaceCounts": {
+        "prepareShadowMaintenanceRemainders::sql::db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.shadow-refresh",
+      "source": "server/repositories/live/ShadowRefreshRepository.js",
+      "symbols": [
+        "refresh"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "draft-messages",
+          "authority": "operational-metadata",
+          "fields": [
+            "closed source acceptance projection",
+            "typed lifecycle and core fields",
+            "durable candidate remainder obligation"
+          ]
+        },
+        {
+          "id": "narrative-evidence",
+          "authority": "operational-metadata",
+          "fields": [
+            "closed source acceptance projection",
+            "typed lifecycle and core fields",
+            "durable candidate remainder obligation"
+          ]
+        },
+        {
+          "id": "identity-control",
+          "authority": "operational-metadata",
+          "fields": [
+            "closed source acceptance projection",
+            "typed lifecycle and core fields",
+            "durable candidate remainder obligation"
+          ]
+        },
+        {
+          "id": "health-conditions",
+          "authority": "operational-metadata",
+          "fields": [
+            "closed source acceptance projection",
+            "typed lifecycle and core fields",
+            "durable candidate remainder obligation"
+          ]
+        },
+        {
+          "id": "presence-location",
+          "authority": "operational-metadata",
+          "fields": [
+            "closed source acceptance projection",
+            "typed lifecycle and core fields",
+            "durable candidate remainder obligation"
+          ]
+        },
+        {
+          "id": "inventory",
+          "authority": "operational-metadata",
+          "fields": [
+            "closed source acceptance projection",
+            "typed lifecycle and core fields",
+            "durable candidate remainder obligation"
+          ]
+        },
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "closed source acceptance projection",
+            "typed lifecycle and core fields",
+            "durable candidate remainder obligation"
+          ]
+        }
+      ],
+      "operations": [
+        "sealed-source-candidate-refresh"
+      ],
+      "trigger": "Explicit host-owned frozen source refresh",
+      "lifecycleStage": "Candidate shadow; gameplay remains legacy",
+      "mutationOrigin": "Current-owner command capability or verified candidate source capability; live SQL triggers still require the atomic outcome and whole-core latch",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Candidate SQL and checked candidate remainders"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Sealed source only; independent comparison occurs in the same candidate transaction before durable remainder publication."
+      },
+      "surfaceCounts": {
+        "refresh::sql::db.prepare(...).run": 6
+      }
+    },
+    {
+      "writerId": "phase4.shadow-initial-payload",
+      "source": "server/repositories/live/ShadowLifecycleRepository.js",
+      "symbols": [
+        "prepare",
+        "beginRetainedLegacyShadow"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "sealed-candidate-publication"
+      ],
+      "trigger": "Explicit mounted host preview/shadow operation under the server lifetime lease",
+      "lifecycleStage": "Candidate shadow; gameplay remains legacy",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Durable operation receipt, private candidate and published shadow generation"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "No cutover or gameplay authority; source bytes remain unchanged, interrupted publication stays closed and resumes the exact identity."
+      },
+      "surfaceCounts": {
+        "prepare::sql::db.prepare(...).run": 1,
+        "beginRetainedLegacyShadow::sql::db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.shadow-lifecycle",
+      "source": "server/services/canonicalAuthority/shadowLifecycle.js",
+      "symbols": [
+        "prepare",
+        "publish",
+        "save",
+        "convert",
+        "renewConversionFence",
+        "reshadow"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "sealed-candidate-publication"
+      ],
+      "trigger": "Explicit mounted host preview, shadow, frozen conversion or restart recovery under the server lifetime lease",
+      "lifecycleStage": "Shadow and disposable whole-core conversion; readiness and renewed restart fences require source and recovery proofs",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Durable operation receipt, private candidate and published shadow generation"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Production enablement remains closed. Catalog publication follows SQL cutover; source bytes are preserved. Restart rotates the host fence and requires explicit renderer drain, fresh source witness and repeated isolated restore proofs before writes reopen."
+      },
+      "surfaceCounts": {
+        "publish::disk::fs.renameSync": 1,
+        "publish::mutation-call::publishDurable": 2,
+        "save::mutation-call::publishDurable": 1,
+        "publish::disk::fs.cpSync": 1,
+        "prepare::disk::fs.cpSync": 2,
+        "convert::mutation-call::publishDurable": 1,
+        "convert::disk::fs.cpSync": 1,
+        "reshadow::disk::fs.cpSync": 1
+      }
+    },
+    {
+      "writerId": "phase4.shadow-lifecycle-routes",
+      "source": "server/routes/canonicalShadowLifecycle.js",
+      "symbols": [
+        "route:POST:'/api/campaigns/:id/authority/preview'",
+        "route:POST:'/api/campaigns/:id/authority/shadow'",
+        "route:POST:'/api/campaigns/:id/authority/operation/resume'",
+        "route:POST:'/api/campaigns/:id/authority/prepare'",
+        "route:POST:'/api/campaigns/:id/authority/convert'",
+        "route:POST:'/api/campaigns/:id/authority/reshadow'"
+      ],
+      "role": "producer",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "sealed-candidate-publication"
+      ],
+      "trigger": "Explicit mounted host preview/shadow operation under the server lifetime lease",
+      "lifecycleStage": "Candidate shadow; gameplay remains legacy",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Durable operation receipt, private candidate and published shadow generation"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "No cutover or gameplay authority; source bytes remain unchanged, interrupted publication stays closed and resumes the exact identity."
+      },
+      "surfaceCounts": {
+        "route:POST:'/api/campaigns/:id/authority/preview'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/shadow'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/operation/resume'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/prepare'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/convert'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/shadow/abort'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/reshadow'::route::router.post": 1
+      }
+    },
+    {
+      "writerId": "phase4.restricted-restore-proof",
+      "source": "server/services/canonicalAuthority/isolatedProof.js",
+      "symbols": [
+        "proveLiveRecoveryArtifact"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "detached-native-restore-proof"
+      ],
+      "trigger": "Host-owned detached artifact proof",
+      "lifecycleStage": "Read-only isolated verification before readiness",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Disposable isolated artifact workspace"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Native verifier receives only detached artifact bytes; original data paths are denied and no gameplay or model call runs."
+      },
+      "surfaceCounts": {
+        "proveLiveRecoveryArtifact::disk::fs.cpSync": 1
+      }
+    },
+    {
+      "writerId": "phase4.whole-core-cutover",
+      "source": "server/repositories/live/CutoverRepository.js",
+      "symbols": [
+        "prepareVerifiedCutover",
+        "commitVerifiedCutover",
+        "openVerifiedCutoverReadiness"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "whole-core-cutover-currentness",
+        "readiness-proof-publication"
+      ],
+      "trigger": "Explicit prepared campaign operation under the lifetime lease and frozen source fence",
+      "lifecycleStage": "Whole-core cutover; readiness closed until both restore proofs",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "One staged live generation; SQL control and readiness evidence"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "One transaction switches all core owners at a higher epoch and rotates storage generation/nonce without a first-write latch. Both artifact proofs precede readiness."
+      },
+      "surfaceCounts": {
+        "commitVerifiedCutover::sql::db.prepare(...).run": 1,
+        "openVerifiedCutoverReadiness::sql::db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.readiness-evidence",
+      "source": "server/services/canonicalAuthority/readiness.js",
+      "symbols": [
+        "publishWholeCoreReadiness",
+        "publishRestoredReadiness",
+        "publishLegacyReadiness",
+        "publishEmptyGenesisReadiness",
+        "publishSchemaUpgradeReadiness",
+        "publishCopyReadiness"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "bound-readiness-evidence"
+      ],
+      "trigger": "Both verified generation recovery proofs under the frozen host fence",
+      "lifecycleStage": "Readiness publication; first-write latch remains false",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Immutable generation readiness evidence plus the repository-owned SQL decision"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "One exact external proof record agrees with immutable SQL readiness evidence. Missing or changed evidence closes adopted startup."
+      },
+      "surfaceCounts": {
+        "publishWholeCoreReadiness::mutation-call::publishDurable": 2,
+        "publishRestoredReadiness::mutation-call::publishDurable": 1,
+        "publishLegacyReadiness::mutation-call::publishDurable": 1,
+        "publishEmptyGenesisReadiness::mutation-call::publishDurable": 1,
+        "publishSchemaUpgradeReadiness::mutation-call::publishDurable": 1,
+        "publishCopyReadiness::mutation-call::publishDurable": 1
+      }
+    },
+    {
+      "writerId": "phase4.backup-catalog",
+      "source": "server/services/canonicalAuthority/backupCatalog.js",
+      "symbols": [
+        "save",
+        "remove",
+        "label"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "backup-label",
+        "backup-quarantine"
+      ],
+      "trigger": "Explicit adopted-campaign backup metadata or delete request",
+      "lifecycleStage": "Immutable artifact with external metadata and durable quarantine tombstone",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Incarnation-scoped backup catalog and quarantine"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Labels never alter sealed recovery bytes; durable tombstones hide artifacts before quarantine. Current generation and host admission are checked at the sink; repeats finish quarantine."
+      },
+      "surfaceCounts": {
+        "save::mutation-call::publishDurable": 1,
+        "remove::disk::fs.renameSync": 1
+      }
+    },
+    {
+      "writerId": "phase4.restore-readiness",
+      "source": "server/repositories/live/RestoreReadinessRepository.js",
+      "symbols": [
+        "openVerifiedRestoreReadiness"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "whole-generation-restore"
+      ],
+      "trigger": "Explicit frozen same-identity native restore under host lifetime lease",
+      "lifecycleStage": "Staged restore, retained displaced generation, recovery proof and pointer-last publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New restore generation, control/readiness proof and operation receipt"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Readiness retains the restored/displaced all-core latch and binds both native proofs, source evidence and snapshot-restore control generation."
+      },
+      "surfaceCounts": {
+        "openVerifiedRestoreReadiness::sql::db.prepare(...).run": 2
+      }
+    },
+    {
+      "writerId": "phase4.generation-restore",
+      "source": "server/services/canonicalAuthority/generationRestore.js",
+      "symbols": [
+        "restore",
+        "save",
+        "mergeEvidence"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "whole-generation-restore"
+      ],
+      "trigger": "Explicit frozen same-identity native restore under host lifetime lease",
+      "lifecycleStage": "Staged restore, retained displaced generation, recovery proof and pointer-last publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New restore generation, control/readiness proof and operation receipt"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Complete native generation is staged before publication. Currentness rotates, displaced history and consumed commands survive, stale unseen writes reject, and restart requires explicit renewed drain and proofs."
+      },
+      "surfaceCounts": {
+        "restore::mutation-call::publishDurable": 2,
+        "save::mutation-call::publishDurable": 1,
+        "mergeEvidence::mutation-call::publishDurable": 1
+      }
+    },
+    {
+      "writerId": "phase4.restore-routes",
+      "source": "server/routes/canonicalRestore.js",
+      "symbols": [
+        "createCanonicalRestoreRoutes"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "whole-generation-restore"
+      ],
+      "trigger": "Explicit frozen same-identity native restore under host lifetime lease",
+      "lifecycleStage": "Staged restore, retained displaced generation, recovery proof and pointer-last publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New restore generation, control/readiness proof and operation receipt"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Never-converted campaigns keep legacy routes. Adopted restore requires the named lifecycle service and an explicit frozen token."
+      },
+      "surfaceCounts": {
+        "route:POST:'/api/campaigns/:id/backups/:ts/restore'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/restore/resume'::route::router.post": 1
+        ,"route:POST:'/api/campaigns/:id/authority/rename'::route::router.post": 1
+      }
+    },
+    {
+      "writerId": "phase4.prewrite-rollback",
+      "source": "server/repositories/live/RollbackRepository.js",
+      "symbols": [
+        "commitPrewriteRollback",
+        "openVerifiedLegacyReadiness"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "whole-generation-restore"
+      ],
+      "trigger": "Explicit frozen same-identity native restore under host lifetime lease",
+      "lifecycleStage": "Staged restore, retained displaced generation, recovery proof and pointer-last publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New restore generation, control/readiness proof and operation receipt"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Whole-core rollback rejects any retained latch, advances epoch/currentness and retains SQL outcomes. Legacy owner readiness binds both native proofs without importing SQL fictional state into files."
+      },
+      "surfaceCounts": {
+        "commitPrewriteRollback::sql::db.prepare(...).run": 1,
+        "openVerifiedLegacyReadiness::sql::db.prepare(...).run": 2
+      }
+    },
+    {
+      "writerId": "phase4.generation-rollback",
+      "source": "server/services/canonicalAuthority/generationRollback.js",
+      "symbols": [
+        "rollback",
+        "save"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "whole-core-prewrite-rollback"
+      ],
+      "trigger": "Explicit frozen prewrite rollback under the common host campaign lifecycle lease",
+      "lifecycleStage": "Staged restore, retained displaced generation, recovery proof and pointer-last publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New adopted-legacy generation; retained SQL control/outcomes and sealed-source owner files"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Legacy core is reconstructed only from the sealed cutover source. Current noncore remainders survive; no SQL fiction is copied into files. Higher epoch, rotated currentness and both native recovery proofs precede release."
+      },
+      "surfaceCounts": {
+        "rollback::mutation-call::publishDurable": 2,
+        "save::mutation-call::publishDurable": 1
+      }
+    },
+    {
+      "writerId": "phase4.rollback-routes",
+      "source": "server/routes/canonicalRollback.js",
+      "symbols": [
+        "createCanonicalRollbackRoutes"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "whole-generation-restore"
+      ],
+      "trigger": "Explicit frozen same-identity native restore under host lifetime lease",
+      "lifecycleStage": "Staged restore, retained displaced generation, recovery proof and pointer-last publication",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New restore generation, control/readiness proof and operation receipt"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Explicit prewrite reverse transition and exact operation resume; any retained first-write latch permanently rejects true rollback."
+      },
+      "surfaceCounts": {
+        "route:POST:'/api/campaigns/:id/authority/rollback'+suffix::route::router.post": 1
+      }
+    },
+    {
+      "writerId": "phase4.empty-genesis",
+      "source": "server/repositories/live/GenesisRepository.js",
+      "symbols": [
+        "initializeEmptyCanonical",
+        "openEmptyGenesisReadiness"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "direct-empty-campaign-initialization"
+      ],
+      "trigger": "Explicit creation of a genuinely new campaign while Phase 4 initialization is enabled",
+      "lifecycleStage": "Closed SQL genesis and native recovery proof before readiness",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New canonical campaign generation, immutable genesis evidence, locator and readiness"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "No historical source or typed import; initial control transitions do not latch. Explicit later character and inventory commands count as first writes."
+      },
+      "surfaceCounts": {
+        "initializeEmptyCanonical::sql::db.prepare(...).run": 2,
+        "openEmptyGenesisReadiness::sql::db.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.empty-campaign",
+      "source": "server/services/canonicalAuthority/emptyCampaign.js",
+      "symbols": [
+        "save",
+        "writeOnce",
+        "initialize"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "direct-empty-campaign-initialization"
+      ],
+      "trigger": "Explicit creation of a genuinely new campaign while Phase 4 initialization is enabled",
+      "lifecycleStage": "Closed SQL genesis and native recovery proof before readiness",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New canonical campaign generation, immutable genesis evidence, locator and readiness"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "No historical source or typed import; initial control transitions do not latch. Explicit later character and inventory commands count as first writes."
+      },
+      "surfaceCounts": {
+        "save::mutation-call::publishDurable": 1,
+        "writeOnce::mutation-call::publishDurable": 1,
+        "initialize::disk::fs.renameSync": 1
+      }
+    },
+    {
+      "writerId": "phase4.empty-campaign-routes",
+      "source": "server/routes/canonicalEmptyCampaign.js",
+      "symbols": [
+        "route:POST:'/api/campaigns/:id/authority/new-empty'",
+        "route:POST:['/api/campaigns/:id/authority/new-empty/resume','/api/campaigns/:id/authority/recreate/resume']",
+        "route:POST:'/api/campaigns/:id/authority/recreate'"
+      ],
+      "role": "producer",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "direct-empty-campaign-initialization"
+      ],
+      "trigger": "Explicit creation of a genuinely new campaign while Phase 4 initialization is enabled",
+      "lifecycleStage": "Closed SQL genesis and native recovery proof before readiness",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "New canonical campaign generation, immutable genesis evidence, locator and readiness"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "No historical source or typed import; initial control transitions do not latch. Explicit later character and inventory commands count as first writes."
+      },
+      "surfaceCounts": {
+        "route:POST:'/api/campaigns/:id/authority/new-empty'::route::router.post": 1,
+        "route:POST:['/api/campaigns/:id/authority/new-empty/resume','/api/campaigns/:id/authority/recreate/resume']::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/recreate'::route::router.post": 1
+      }
+    },
+    {
+      "writerId": "phase4.legacy-replay-retention",
+      "source": "server/repositories/live/LegacyReplayRepository.js",
+      "symbols": [
+        "preserveLegacyReplayEnvelopes"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "immutable legacy acceptance semantic/bundle identity",
+            "no fictional state or executable replay"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Host-owned whole-generation restore retains exact historical public acceptance evidence",
+      "lifecycleStage": "Explicit generation restore; Phase 4 remains incomplete",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Retained command replay evidence in the staged generation"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Retain exact public legacy acceptance retry across snapshot restore; SQL outcomes remain authoritative. No historical Story is restored by this evidence."
+      },
+      "surfaceCounts": {
+        "preserveLegacyReplayEnvelopes::sql::restored.prepare(...).run": 1
+      }
+    },
+    {
+      "writerId": "phase4.generation-delete",
+      "source": "server/services/canonicalAuthority/generationDelete.js",
+      "symbols": [
+        "remove",
+        "save"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "whole-core-prewrite-rollback"
+      ],
+      "trigger": "Explicit adopted campaign deletion after acknowledged campaign freeze",
+      "lifecycleStage": "Durable quarantine and catalog tombstone; no fictional owner change",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Same DATA_DIR quarantine and retained lifecycle/replay/control generations"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Native recovery proof precedes catalog closure; preserve root/source bytes in quarantine and retain incarnation tombstone. No recursive deletion or legacy fallback."
+      },
+      "surfaceCounts": {
+        "remove::disk::fs.renameSync": 2,
+        "save::mutation-call::publishDurable": 1
+      }
+    },
+    {
+      "writerId": "phase4.delete-routes",
+      "source": "server/routes/canonicalDelete.js",
+      "symbols": [
+        "route:POST:'/api/campaigns/:id/authority/delete'+suffix"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "recovery-metadata",
+          "authority": "operational-metadata",
+          "fields": [
+            "discovery/currentness fence",
+            "incarnation/tombstone classification"
+          ]
+        }
+      ],
+      "operations": [
+        "whole-generation-restore"
+      ],
+      "trigger": "Explicit adopted campaign deletion after acknowledged campaign freeze",
+      "lifecycleStage": "Durable quarantine and catalog tombstone; no fictional owner change",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Same DATA_DIR quarantine and retained lifecycle/replay/control generations"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4B2",
+        "notes": "Native recovery proof precedes catalog closure; preserve root/source bytes in quarantine and retain incarnation tombstone. No recursive deletion or legacy fallback."
+      },
+      "surfaceCounts": {
+        "route:POST:'/api/campaigns/:id/authority/delete'+suffix::route::router.post": 1
       }
     }
   ],
@@ -11666,6 +14996,12 @@
     }
   ],
   "forwarders": [
+    {
+      "source": "server.js",
+      "rationale": "Dispatch native portable import before per-campaign retired-source middleware; retain explicit legacy import dispatch.",
+      "coveredBy": ["phase4.portable-routes","recovery.campaign-import"],
+      "surfaceCounts": {"route:POST:'/api/campaigns/import'::route::app.post": 1}
+    },
     {
       "source": "server/routes/archive.js",
       "rationale": "HTTP dispatch to archive lifecycle or read-only POST semantic searches; no independent semantic owner.",
@@ -11836,5 +15172,190 @@
     "Only repository production source and manifests (tracked plus nonignored untracked files) are inspected. Ignored/local/external installations and native import-time side effects are unverified.",
     "Sandbox code generated in workerPrelude is frozen by LF-normalized whole-source hash; arbitrary third-party compute source is not analyzed.",
     "Enemy discovery is advertised by its tier entry, but enemies has no compute registration/model discovery path. Suggestion UI state is inventoried; no discovery writer is invented."
+  ],
+  "phase4FieldScoreboard": [
+    {
+      "fields": [
+        "accepted text/hash/order",
+        "active head"
+      ],
+      "legacyProducers": [
+        "archive.client-correction",
+        "archive.lifecycle",
+        "recovery.backup-restore",
+        "recovery.campaign-import",
+        "store.chat.messages",
+        "turn.pending-lifecycle",
+        "turn.post-turn",
+        "ui.hooks.use-message-editor",
+        "ui.rename-npc-modal"
+      ],
+      "hostAdapter": "router archiveIndex/readScenes/readStory/exportStory + shared acceptanceCoordinator + ArchiveMaintenanceRepository",
+      "repository": "server/repositories/live/CanonicalRepository.js",
+      "retiredSink": "Adopted SQL generations reject raw legacy core file/table/state/archive/draft reads and writes via coreAuthorityBoundary and retired routes; never-adopted legacy path retained",
+      "remainder": "Frozen archive and accepted message fields",
+      "status": "PASS - mounted field/producer/read/retired-sink and residual tests; final current-source gates remain required by phase4Completion"
+    },
+    {
+      "fields": [
+        "attempt/revision/selection",
+        "source action/generation position"
+      ],
+      "legacyProducers": [
+        "phase3.acceptance-journal",
+        "phase3.draft-repository",
+        "campaign.character-card-import",
+        "mod.arc.compute",
+        "mod.arc.index",
+        "movement.departure",
+        "movement.engine-press",
+        "recovery.backup-restore",
+        "recovery.campaign-import",
+        "recovery.hydration",
+        "store.chat.messages",
+        "store.ui",
+        "turn.generation",
+        "turn.pending-lifecycle",
+        "turn.tool-notebook",
+        "ui.character.a-i-guided-creation-wizard",
+        "ui.chat-area",
+        "ui.header",
+        "ui.hooks.scene-continue-fallback",
+        "ui.hooks.use-message-editor",
+        "ui.hooks.use-retry-story-a-i",
+        "ui.hooks.use-scene-continue",
+        "ui.hooks.use-swipe-variants",
+        "ui.ooc.ask-gm-panel",
+        "ui.travel-button",
+        "ui.turn-lifecycle",
+        "phase3.lifecycle-runtime",
+        "phase3.lifecycle-service",
+        "phase3.acceptance-coordinator-prototype",
+        "phase3.private-effects",
+        "phase3.worldmap-preparation",
+        "phase3.acceptance-runtime",
+        "phase3.lifecycle-transfer",
+        "phase3.archive-maintenance"
+      ],
+      "hostAdapter": "router inspectDrafts/transitionDraft + HostDraftRepository + shared acceptanceCoordinator native storage + AcceptanceFieldRepository",
+      "repository": "server/repositories/live/DraftRepository.js",
+      "retiredSink": "Adopted SQL generations reject raw legacy core file/table/state/archive/draft reads and writes via coreAuthorityBoundary and retired routes; never-adopted legacy path retained",
+      "remainder": "Noncanonical OOC/presentation messages",
+      "status": "PASS - mounted field/producer/read/retired-sink and residual tests; final current-source gates remain required by phase4Completion"
+    },
+    {
+      "fields": [
+        "PC/NPC/place/enemy identity",
+        "control/aliases"
+      ],
+      "legacyProducers": [
+        "campaign.character-card-import",
+        "campaign.initialize",
+        "character.accept-draft",
+        "character.model-drift",
+        "facts.replace-and-entity-merge",
+        "npc.model-update",
+        "npc.profile-generation",
+        "npc.selection-add-update",
+        "recovery.backup-restore",
+        "recovery.campaign-import",
+        "recovery.hydration",
+        "recovery.npc-read-normalization",
+        "store.campaign.character",
+        "store.campaign.npc",
+        "track.npc-track",
+        "track.pc-drift-track",
+        "ui.character.character-ledger-modal",
+        "ui.hooks.use-npc-review",
+        "ui.n-p-c-ledger-modal",
+        "ui.rename-npc-modal"
+      ],
+      "hostAdapter": "router hydrate/readFamily/saveState/saveCollection/readControl/setControl + HostState/HostCollection/HostControl + canonicalPlayerView + control snapshots",
+      "repository": "server/repositories/live/IdentityRepository.js",
+      "retiredSink": "Adopted SQL generations reject raw legacy core file/table/state/archive/draft reads and writes via coreAuthorityBoundary and retired routes; never-adopted legacy path retained",
+      "remainder": "NPC goals/processes and place descriptions/topology",
+      "status": "PASS - mounted field/producer/read/retired-sink and residual tests; final current-source gates remain required by phase4Completion"
+    },
+    {
+      "fields": [
+        "currentPlaceId/currentFeature",
+        "explicit on-stage membership"
+      ],
+      "legacyProducers": [
+        "campaign.initialize",
+        "movement.departure",
+        "movement.engine-press",
+        "movement.story",
+        "npc.agency",
+        "recovery.backup-restore",
+        "recovery.campaign-import",
+        "store.campaign.context",
+        "store.campaign.presence",
+        "store.map",
+        "track.location-header-track",
+        "track.location-scan-track",
+        "track.on-stage-track",
+        "track.travel-advance-track",
+        "turn.generation",
+        "ui.chat.abandon-journey-chip",
+        "ui.chat.use-selection-actions",
+        "ui.location-ledger-modal",
+        "ui.location-ledger.location-suggestions-panel",
+        "ui.travel-button",
+        "ui.world-map-travel-bridge",
+        "worldmap.actions-and-hydration"
+      ],
+      "hostAdapter": "router hydrate/readFamily/saveState/saveCollection + AcceptanceFieldRepository + worldmap preparation/host facade + typed CoreFieldAdapter",
+      "repository": "server/repositories/live/PresenceRepository.js",
+      "retiredSink": "Adopted SQL generations reject raw legacy core file/table/state/archive/draft reads and writes via coreAuthorityBoundary and retired routes; never-adopted legacy path retained",
+      "remainder": "Travel/geometry/day/route state",
+      "status": "PASS - mounted field/producer/read/retired-sink and residual tests; final current-source gates remain required by phase4Completion"
+    },
+    {
+      "fields": [
+        "PC/NPC condition",
+        "HP/barrier/enemy conditions"
+      ],
+      "legacyProducers": [
+        "store.campaign.character",
+        "store.campaign.npc",
+        "npc.model-update",
+        "track.pc-drift-track",
+        "track.profile-scan-track",
+        "enemies.semantic-and-hydration",
+        "enemies.suggestion-ui",
+        "campaign.character-card-import",
+        "campaign.initialize",
+        "recovery.backup-restore",
+        "recovery.campaign-import"
+      ],
+      "hostAdapter": "router checked PC/NPC/enemy fields + AcceptanceFieldRepository + HostRecordFields + typed health split; raw controller updates rejected",
+      "repository": "server/repositories/live/HealthRepository.js",
+      "retiredSink": "Adopted SQL generations reject raw legacy core file/table/state/archive/draft reads and writes via coreAuthorityBoundary and retired routes; never-adopted legacy path retained",
+      "remainder": "MP/stats/encounter/tactical fields",
+      "status": "PASS - mounted field/producer/read/retired-sink and residual tests; final current-source gates remain required by phase4Completion"
+    },
+    {
+      "fields": [
+        "structured items/quantity/equipment",
+        "current holder"
+      ],
+      "legacyProducers": [
+        "recovery.backup-restore",
+        "recovery.campaign-import",
+        "recovery.hydration",
+        "store.campaign.context",
+        "store.campaign.inventory",
+        "track.inventory-scan-track",
+        "turn.generation",
+        "turn.pending-lifecycle",
+        "ui.character.tabs.inventory-tab"
+      ],
+      "hostAdapter": "router checked structured items + AcceptanceFieldRepository + canonicalInventoryView; generated legacy text is an immutable compatibility projection",
+      "repository": "server/repositories/live/InventoryRepository.js",
+      "retiredSink": "Adopted SQL generations reject raw legacy core file/table/state/archive/draft reads and writes via coreAuthorityBoundary and retired routes; never-adopted legacy path retained",
+      "remainder": "Item notes/importance/keywords",
+      "status": "PASS - mounted field/producer/read/retired-sink and residual tests; final current-source gates remain required by phase4Completion"
+    }
   ]
 }

@@ -25,6 +25,7 @@ export const inventoryScanTrack: PostTurnTrack<PostCommitTrackContext> = {
                 ctx.storyModelCall,
             );
             if (!assertStillActive(ctx.activeCampaignId, 'Inventory-Scan')) return;
+            ctx.effects?.validateOptionalProposal?.('inventory', newItems);
             ctx.guardedUpdateContext({
                 inventory: newItems.map(it => `- ${it.qty > 1 ? `${it.qty}x ` : ''}${it.name}`).join('\n'),
                 inventoryItems: newItems,
@@ -32,6 +33,6 @@ export const inventoryScanTrack: PostTurnTrack<PostCommitTrackContext> = {
             });
             (ctx.facade?.write.setInventoryItems ?? ctx.guardedSetInventoryItems)(newItems);
             console.log(`[Auto Bookkeeping] Inventory updated at scene #${ctx.sceneId}`);
-        }).catch(err => console.warn('[Auto Bookkeeping] Inventory scan failed:', err));
+        }, true, ctx.activeCampaignId).catch(err => console.warn('[Auto Bookkeeping] Inventory scan failed:', err));
     },
 };

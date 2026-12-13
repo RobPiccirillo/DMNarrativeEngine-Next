@@ -1,0 +1,97 @@
+{
+  "format": "phase4-blocker-remediation-v1",
+  "date": "2026-12-10",
+  "sourceDigest": "f63f2bb858ce9c25c05e747518579dd7bdbe130200af99f149ff1e483d863183",
+  "before": {
+    "source": "independent read-only reproduction supplied by user",
+    "measurements": [
+      {
+        "history": 10,
+        "nativeReceipts": 0,
+        "indexRows": 10,
+        "outcomeLookups": 0,
+        "preparedQueries": 123
+      },
+      {
+        "history": 3000,
+        "nativeReceipts": 0,
+        "indexRows": 3000,
+        "outcomeLookups": 0,
+        "preparedQueries": 3293
+      },
+      {
+        "history": 20,
+        "nativeReceipts": 10,
+        "indexRows": 20,
+        "outcomeLookups": 20,
+        "preparedQueries": 182
+      },
+      {
+        "history": 3000,
+        "nativeReceipts": 2990,
+        "indexRows": 3000,
+        "outcomeLookups": 3090,
+        "receiptOriginLookups": 3100,
+        "preparedQueries": 6392
+      }
+    ]
+  },
+  "after": {
+    "fixture": "mounted-history-blocker-remediation",
+    "C1": {
+      "status": "PASS",
+      "operations": 3,
+      "allTablesUnchanged": true,
+      "wording": "passed",
+      "unconverted": "falls-through"
+    },
+    "C3": {
+      "status": "PASS",
+      "small": {
+        "history": 20,
+        "indexRows": 20,
+        "recentMessages": 40,
+        "outcomeLookups": 10,
+        "receiptOriginLookups": 20,
+        "preparedQueries": 155,
+        "indexOutcomeLookups": 0,
+        "indexReceiptOriginLookups": 0,
+        "indexPreparedQueries": 40
+      },
+      "large": {
+        "history": 3000,
+        "indexRows": 3000,
+        "recentMessages": 200,
+        "outcomeLookups": 100,
+        "receiptOriginLookups": 100,
+        "preparedQueries": 405,
+        "indexOutcomeLookups": 0,
+        "indexReceiptOriginLookups": 0,
+        "indexPreparedQueries": 40
+      },
+      "index": "lightweight-full-history",
+      "receiptBound": "at most 100 recent turns for 200 messages; zero index receipt payloads",
+      "explicitHistoricalOutcome": "exact-original"
+    }
+  },
+  "C2": {
+    "status": "PASS",
+    "config": "actual-vite-config-and-isFileServingAllowed",
+    "roots": [
+      "default",
+      "custom-workspace",
+      "outside-workspace",
+      "filesystem-root"
+    ],
+    "artifacts": 9,
+    "aliases": [
+      "fs",
+      "normalized-dot-segments",
+      "case",
+      "configured-realpath"
+    ],
+    "publicAssets": "allowed"
+  },
+  "authoritySha256": "eca0c47f5f514c9cb60b61e2dc67495e6fe6dcb32e85cce049b60d13a2928222",
+  "byteStable": true
+}

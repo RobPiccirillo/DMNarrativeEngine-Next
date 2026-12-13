@@ -1,3 +1,4 @@
+import { campaignSessionsEnabled, captureCampaignQueueAdmission } from '../../store/campaignSession';
 import type {
     AiTier,
     ArchiveChapter,
@@ -376,6 +377,16 @@ export function buildHostFacade(
     callbacks: TurnCallbacks,
     options: HostFacadeBuildOptions = {},
 ): HostFacade {
+    const admittedCampaign=state.activeCampaignId;
+    let admission: ReturnType<typeof captureCampaignQueueAdmission>,admissionError: unknown;
+    try { admission=admittedCampaign?captureCampaignQueueAdmission(admittedCampaign):undefined; } catch(error) { admissionError=error; }
+    const assertWritable=()=>{
+        if(!campaignSessionsEnabled()) return;
+        if(admissionError) throw admissionError;
+        if(!admittedCampaign || !admission) throw new Error('facade-campaign-scope-required');
+        const current=captureCampaignQueueAdmission(admittedCampaign);
+        if(current?.session!==admission.session || current?.epoch!==admission.epoch || options.reactiveStore && options.reactiveStore.getState().activeCampaignId!==admittedCampaign) throw new Error('stale-campaign-writer');
+    };
     const data = readFacadeData(state);
     const config = readFacadeSettings(state.settings);
     const reactiveStore = options.reactiveStore;
@@ -466,6 +477,7 @@ export function buildHostFacade(
         keys: readonly string[],
     ): T => {
         const wrapped = (...args: Parameters<T>): ReturnType<T> => {
+            assertWritable();
             const result = fn(...args) as ReturnType<T>;
             notifyForWrite(keys);
             return result;
@@ -477,7 +489,7 @@ export function buildHostFacade(
         updateNPC: writeAfter(callbacks.updateNPC, ['npcLedger']) as FacadeWrites['updateNPC'],
         addMessage: writeAfter(callbacks.addMessage, ['messages']) as FacadeWrites['addMessage'],
         setDivergenceRegister: writeAfter(callbacks.setDivergenceRegister ?? (() => undefined), ['divergenceRegister']) as FacadeWrites['setDivergenceRegister'],
-        addNpcSuggestions: callbacks.addNpcSuggestions ?? (() => undefined),
+        addNpcSuggestions: writeAfter(callbacks.addNpcSuggestions ?? (() => undefined), []) as FacadeWrites['addNpcSuggestions'],
         archiveNPC: writeAfter(callbacks.archiveNPC, ['npcLedger']) as FacadeWrites['archiveNPC'],
         restoreNPC: writeAfter(callbacks.restoreNPC, ['npcLedger']) as FacadeWrites['restoreNPC'],
         onDirectorBriefPhase: callbacks.onDirectorBriefPhase ?? (() => undefined),
@@ -485,13 +497,14 @@ export function buildHostFacade(
         setCharacterProfileData: writeAfter(callbacks.setCharacterProfileData, ['characterSheet']) as FacadeWrites['setCharacterProfileData'],
         setInventoryItems: writeAfter(callbacks.setInventoryItems, ['inventory']) as FacadeWrites['setInventoryItems'],
         setLocationLedger: writeAfter(callbacks.setLocationLedger, ['location']) as FacadeWrites['setLocationLedger'],
-        addLocationSuggestions: callbacks.addLocationSuggestions,
+        addLocationSuggestions: writeAfter(callbacks.addLocationSuggestions, []) as FacadeWrites['addLocationSuggestions'],
         // Phase 8.2 §3 — fire-and-forget like the host's `preOpBackup`. No
         // reactive key to invalidate (a backup does not change in-memory
         // state), so no `writeAfter` wrapper.
-        requestBackup: callbacks.requestBackup ?? (() => undefined),
+        requestBackup: writeAfter(callbacks.requestBackup ?? (() => undefined), []) as FacadeWrites['requestBackup'],
     });
     const call: ModelCall = async (role: ModelRole, request: ModelRequest): Promise<ModelResponse> => {
+        assertWritable();
         if (!automaticModelWorkAllowed(state.settings) && !manualRequests.has(request)) {
             throw new Error('[InferencePolicy] suppressed automatic model operation');
         }
@@ -521,7 +534,9 @@ export function buildHostFacade(
         return cloneAndFreeze(value);
     };
     const tableWrite = async (name: string, rows: unknown): Promise<void> => {
+        assertWritable();
         await tableAdapter.write(name, rows);
+        assertWritable();
         tableCache.set(name, cloneAndFreeze(rows));
         hub?.invalidate(`table:${name}`, cloneAndFreeze(rows));
     };

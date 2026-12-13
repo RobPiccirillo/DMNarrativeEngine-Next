@@ -29,6 +29,8 @@ export function CampaignHub() {
     const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
     const [isExporting, setIsExporting] = useState<string | null>(null);
     const [isImporting, setIsImporting] = useState(false);
+    const [portableImport,setPortableImport]=useState<{ bundle:unknown;sourceKey:string;copyKey:string;requestId:string;mode?:'copy'|'continuation' } | null>(null);
+    const [isDeleting, setIsDeleting] = useState<string | null>(null);
     const importInputRef = useRef<HTMLInputElement>(null);
     const worldBuilderOpen = useAppStore(s => s.worldLoreModalOpen);
     const [modalOpen, setModalOpen] = useState(false);
@@ -95,6 +97,9 @@ export function CampaignHub() {
         setIsImporting(true);
         try {
             const bundle = JSON.parse(await file.text());
+            if(bundle?.format==='phase4-portable-campaign-v1') {
+                setPortableImport({ bundle,sourceKey:bundle.storageKey,copyKey:'copy-'+crypto.randomUUID(),requestId:crypto.randomUUID() }); return;
+            }
             const result = await importCampaign(bundle);
             await refresh();
             alert(t('hub.import.success', { name: result.name }));
@@ -106,16 +111,33 @@ export function CampaignHub() {
         }
     };
 
+    const importPortable=async(mode:'copy'|'continuation')=>{
+        if(!portableImport || isImporting || portableImport.mode && portableImport.mode!==mode) return;
+        const pending={ ...portableImport,mode }; setPortableImport(pending); setIsImporting(true);
+        try {
+            const result=await importCampaign(pending.bundle,{ mode,requestId:pending.requestId,storageKey:mode==='copy'?pending.copyKey:pending.sourceKey });
+            setPortableImport(null); await refresh(); alert(t('hub.import.success',{ name:result.name }));
+        } catch(error) { console.error('[Portable import]',error); alert(t('hub.import.failed')); }
+        finally { setIsImporting(false); }
+    };
+
     const handleDelete = async (id: string) => {
-        fetch(`${API}/campaigns/${id}/backup`, {
+        const campaign=campaigns.find(value=>value.id===id); if(!campaign || isDeleting) return;
+        setIsDeleting(id);
+        if(!campaign.canonicalStorage) fetch(`${API}/campaigns/${id}/backup`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ trigger: 'pre-delete-campaign', label: 'Auto-backup before deletion' }),
         }).catch(() => {});
 
-        await deleteCampaign(id);
-        setConfirmDelete(null);
-        refresh();
+        try {
+            if(campaign.canonicalStorage) await deleteCampaign(id,campaign.canonicalStorage); else await deleteCampaign(id);
+            setConfirmDelete(null); await refresh();
+        } catch(error) {
+            console.error('[Delete]',error);
+            alert(t(error instanceof Error && error.message==='campaign-drain-pending'?'hub.delete.waiting':error instanceof Error && error.message==='campaign-deletion-requires-shadow-abort'?'hub.delete.conversionPending':'hub.delete.failed'));
+            if(error instanceof Error && error.message==='campaign-deletion-storage-changed') { setConfirmDelete(null); await refresh(); }
+        } finally { setIsDeleting(null); }
     };
 
     return (
@@ -141,6 +163,15 @@ export function CampaignHub() {
             }} />
 
             <input ref={importInputRef} type="file" accept=".campaign,.json" style={{ display: 'none' }} onChange={handleImportFile} />
+            {portableImport && <Backdrop onClick={()=>{ if(!isImporting && !portableImport.mode) setPortableImport(null); }}>
+                <div role="dialog" aria-modal="true" aria-label={t('hub.import.portableTitle')} onClick={event=>event.stopPropagation()} style={{ background:'var(--color-void)',padding:24,border:'1px solid var(--color-terminal)',maxWidth:520 }}>
+                    <h2>{t('hub.import.portableTitle')}</h2>
+                    <p>{t('hub.import.portableHelp')}</p>
+                    <GhostBtn disabled={isImporting || portableImport.mode==='copy'} onClick={()=>void importPortable('continuation')}>{t('hub.import.continuation')}</GhostBtn>
+                    <GhostBtn disabled={isImporting || portableImport.mode==='continuation'} onClick={()=>void importPortable('copy')}>{t('hub.import.copy')}</GhostBtn>
+                    {!portableImport.mode && <GhostBtn disabled={isImporting} onClick={()=>setPortableImport(null)}>{t('hub.import.cancel')}</GhostBtn>}
+                </div>
+            </Backdrop>}
 
             {/* Import button */}
             <button
@@ -303,7 +334,7 @@ export function CampaignHub() {
 
             {/* ── Delete Confirmation ── */}
             {confirmDelete && (
-                <Backdrop onClick={() => setConfirmDelete(null)}>
+                <Backdrop onClick={() => { if(!isDeleting) setConfirmDelete(null); }}>
                     <div
                         style={{
                             background: 'var(--color-surface)', border: '1px solid rgba(192,57,43,0.4)',
@@ -312,11 +343,11 @@ export function CampaignHub() {
                         onClick={e => e.stopPropagation()}
                     >
                         <p style={{ color: 'var(--color-text-primary)', fontSize: 14, marginBottom: 20, lineHeight: 1.6, fontFamily: "'EB Garamond', serif" }}>
-                            {t('hub.delete.confirm')}
+                            {t(campaigns.find(value=>value.id===confirmDelete)?.canonicalStorage?'hub.delete.adoptedConfirm':'hub.delete.confirm')}
                         </p>
                         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                            <GhostBtn onClick={() => setConfirmDelete(null)}>{t('hub.delete.cancel')}</GhostBtn>
-                            <DangerBtn onClick={() => handleDelete(confirmDelete)}>{t('hub.delete.confirmAction')}</DangerBtn>
+                            <GhostBtn disabled={!!isDeleting} onClick={() => setConfirmDelete(null)}>{t('hub.delete.cancel')}</GhostBtn>
+                            <DangerBtn disabled={!!isDeleting} onClick={() => handleDelete(confirmDelete)}>{isDeleting?<><Loader2 size={14} className="animate-spin" />{t('hub.delete.preparing')}</>:t('hub.delete.confirmAction')}</DangerBtn>
                         </div>
                     </div>
                 </Backdrop>

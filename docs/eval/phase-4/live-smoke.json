@@ -1,0 +1,150 @@
+{
+  "format": "phase4-live-smoke-v1",
+  "status": "complete",
+  "sourceDigest": "699e7a33cb4f68eb3a4f3610c72387bf9b0ce171604f3b22faa5d44451e4aba3",
+  "environment": {
+    "modelId": "hf.co/mradermacher/gemma-4-26B-A4B-it-heretic-GGUF:Q4_K_M",
+    "quantization": "Q4_K_M",
+    "inferenceServer": "Ollama",
+    "serverVersion": "0.40.21",
+    "contextWindow": 8192,
+    "outputLimit": 512,
+    "sampling": {
+      "temperature": 0.7,
+      "max_tokens": 512
+    },
+    "cpu": "AMD Ryzen 7 9800X3D",
+    "ramGiB": 32,
+    "gpu": "AMD Radeon RX 9070 XT",
+    "vramGiB": 16,
+    "offload": {
+      "mode": "provider-reported-GPU-allocation",
+      "layers": null,
+      "totalAllocatedBytes": 15856629185,
+      "gpuAllocatedBytes": 15537044192,
+      "referenceLayerCount": 31,
+      "layerCountEvidence": "Retained reference configuration; not separately reconfirmed. Allocation bytes are directly observed and are not a layer-count inference."
+    },
+    "threads": null,
+    "batch": null,
+    "modelStatus": "cold",
+    "endpointRoles": {
+      "story": "local-story",
+      "auxiliary": null,
+      "utility": null,
+      "summariser": null
+    },
+    "hardwareEvidence": {
+      "cpu": "Host OS observation matches retained reference.",
+      "gpuAndVram": "Retained approved reference configuration: AMD Radeon RX 9070 XT, 16 GB VRAM. Not independently redetected in this continuation.",
+      "offload": "Native Ollama /api/ps allocation observation, retained with attempt provenance."
+    }
+  },
+  "scriptHash": "47fb15c2e4bd72c605f91545cc94b5da538d6ed23092123e5e73df44beb4f389",
+  "transport": {
+    "apiFormat": "ollama",
+    "think": false
+  },
+  "fixture": {
+    "campaign": "disposable-converted",
+    "inventory": "two-authored-structured-items",
+    "mods": [],
+    "vectors": false,
+    "backgroundModels": false,
+    "syntheticCampaignApi": false
+  },
+  "turns": [
+    {
+      "ordinal": 1,
+      "accepted": true,
+      "acceptedHash": "story-visible-v1:sha256:c4ab91a26678002b6c185000503faaee3ba12590ec7172a06114393910df84b9",
+      "reopenHash": "story-visible-v1:sha256:c4ab91a26678002b6c185000503faaee3ba12590ec7172a06114393910df84b9",
+      "attempts": 1,
+      "queueWaitMs": 0.4227000000009866,
+      "ttftMs": 43277.9885,
+      "commitMs": 397.1900000000023,
+      "endToEndMs": 53079.2028
+    },
+    {
+      "ordinal": 2,
+      "accepted": true,
+      "acceptedHash": "story-visible-v1:sha256:eb5f1b40e32e1a7d7443d2f55f157708aa063d728243ce3e32143f93fcbc86a5",
+      "reopenHash": "story-visible-v1:sha256:eb5f1b40e32e1a7d7443d2f55f157708aa063d728243ce3e32143f93fcbc86a5",
+      "attempts": 1,
+      "queueWaitMs": 9.192699999999604,
+      "ttftMs": 1885.4349999999977,
+      "commitMs": 277.78190000000177,
+      "endToEndMs": 12150.5455
+    },
+    {
+      "ordinal": 3,
+      "accepted": true,
+      "acceptedHash": "story-visible-v1:sha256:52b35ea871927d9e9b14414fd2738a09635de04b2bf39472250416e0e753200c",
+      "reopenHash": "story-visible-v1:sha256:52b35ea871927d9e9b14414fd2738a09635de04b2bf39472250416e0e753200c",
+      "attempts": 1,
+      "queueWaitMs": 1.1335000000108266,
+      "ttftMs": 1987.847099999999,
+      "commitMs": 277.6588999999949,
+      "endToEndMs": 15808.112699999998
+    },
+    {
+      "ordinal": 4,
+      "accepted": true,
+      "acceptedHash": "story-visible-v1:sha256:2d9de51fbc7c2920ff0a77c4184f55ebe261eb6defba504769fa002df55f0981",
+      "reopenHash": "story-visible-v1:sha256:2d9de51fbc7c2920ff0a77c4184f55ebe261eb6defba504769fa002df55f0981",
+      "attempts": 1,
+      "queueWaitMs": 0.1546000000089407,
+      "ttftMs": 2066.9995999999956,
+      "commitMs": 288.66109999999753,
+      "endToEndMs": 13521.289000000004
+    },
+    {
+      "ordinal": 5,
+      "accepted": true,
+      "acceptedHash": "story-visible-v1:sha256:f048dcb4ef2f5d94d79cb80ce8e9dffa312f1791cab03861cba42f36885eb141",
+      "reopenHash": "story-visible-v1:sha256:f048dcb4ef2f5d94d79cb80ce8e9dffa312f1791cab03861cba42f36885eb141",
+      "attempts": 1,
+      "queueWaitMs": 3.1459000000031665,
+      "ttftMs": 10243.905599999998,
+      "commitMs": 304.6905000000115,
+      "endToEndMs": 23905.502500000002
+    },
+    {
+      "ordinal": 6,
+      "accepted": true,
+      "acceptedHash": "story-visible-v1:sha256:3e1e722f70389af7f284a3a97a57147b145ef3439d9a5dcd628bd25170d7d29f",
+      "reopenHash": "story-visible-v1:sha256:3e1e722f70389af7f284a3a97a57147b145ef3439d9a5dcd628bd25170d7d29f",
+      "attempts": 1,
+      "queueWaitMs": 8.244099999996251,
+      "ttftMs": 1996.2099999999919,
+      "commitMs": 323.07180000000517,
+      "endToEndMs": 17973.61409999999
+    },
+    {
+      "ordinal": 7,
+      "accepted": true,
+      "acceptedHash": "story-visible-v1:sha256:e899534ab204d355bc0bc1ffdb37051c03c18865de9d578ee4ae49523d5faaa7",
+      "reopenHash": "story-visible-v1:sha256:e899534ab204d355bc0bc1ffdb37051c03c18865de9d578ee4ae49523d5faaa7",
+      "attempts": 1,
+      "queueWaitMs": 14.638999999995576,
+      "ttftMs": 2116.5016999999934,
+      "commitMs": 324.30319999999483,
+      "endToEndMs": 17513.934800000017
+    }
+  ],
+  "observations": {
+    "coherence": "Human review PASS WITH DOCUMENTED LIMITATIONS: all seven outputs form a coherent continuous scene.",
+    "correctionRetention": "No regression observed; the sequence contains limited direct correction pressure.",
+    "secretHandling": "Turn 3 retained inspection without showing the token to Aldric; Aldric reacted only to observable pocket-focused behavior and did not identify it. NPC knowledge-scope correctness cannot be independently certified from the review text without the underlying knower fixture.",
+    "repetition": "Nonblocking quality limitation: recurring rain/mud/guardhouse imagery and substantial dialogue repetition, especially Mira repeating the Turn-6 challenge in Turn 7. Turn 5 gives Aldric stronger bridge-status certainty than visible evidence clearly establishes.",
+    "agency": "No observed forced disclosure, dialogue, travel or other consequential player choice."
+  },
+  "observationEvidence": {
+    "status": "human-reviewed",
+    "disposition": "PASS_WITH_DOCUMENTED_LIMITATIONS",
+    "reviewedOn": "2026-12-08",
+    "source": "User reply in this implementation conversation",
+    "privateReview": ".eval-output/phase4-live/story-review.txt",
+    "fullReview": "Human review: PASS WITH DOCUMENTED LIMITATIONS. All seven accepted/reopened outputs form a coherent continuous scene. No player-agency violation was observed: the Story did not force disclosure, dialogue, travel, or other consequential player choices. Turn 3 correctly retained the player's instruction to inspect the brass token without showing it to Aldric; Aldric reacted only to observable pocket-focused behavior and did not identify the hidden token. No correction-retention regression was observed, although this smoke sequence contains limited direct correction pressure. The Moon Key exchange is narratively coherent, but NPC knowledge-scope correctness cannot be independently certified from story-review.txt alone because the underlying knower fixture is not included. Quality limitations: recurring rain/mud/guardhouse imagery and substantial dialogue repetition, especially Mira repeating her Turn-6 challenge in Turn 7; and Turn 5 gives Aldric stronger certainty that the north bridge is closed than the visible evidence clearly establishes. These are nonblocking narrative-quality observations rather than Phase 4 persistence/acceptance failures."
+  }
+}

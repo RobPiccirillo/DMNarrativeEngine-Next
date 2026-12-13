@@ -1,12 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback,useRef } from 'react';
 import { X, RotateCcw, Trash2, Save, Clock, Loader2, CheckSquare, Square, Pencil, Check } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store/useAppStore';
-import { listBackups, createBackup, restoreBackup, deleteBackup, updateBackup } from '../store/campaignStore';
+import { listBackups, createBackup, restoreBackup, deleteBackup, updateBackup, getCampaign } from '../store/campaignStore';
 import { hydrateCampaign } from '../store/campaignHydrator';
 import { cancelPendingSaves, flushAllPendingSaves } from '../store/slices/campaignSlice';
 import { drainStateSaves } from '../store/campaignStateTransport';
-import type { BackupMeta } from '../types';
+import type { BackupMeta, Campaign } from '../types';
 import { toast } from './Toast';
 
 export function BackupModal() {
@@ -22,16 +22,33 @@ export function BackupModal() {
     const [editingTs, setEditingTs] = useState<number | null>(null);
     const [editingLabel, setEditingLabel] = useState('');
     const [restoringTs, setRestoringTs] = useState<number | null>(null);
+    const [restoreScope,setRestoreScope]=useState<{ id:string;storage?:Campaign['canonicalStorage'] }>();
     const [selectedBackups, setSelectedBackups] = useState<Set<number>>(new Set());
     const [deletingBatch, setDeletingBatch] = useState(false);
+    const backupLoad=useRef(0);
+    const cancelBackupLoad=useCallback(()=>{ backupLoad.current++; },[]);
+    const loadBackups=useCallback(async()=>{
+        if (!activeCampaignId) return;
+        const version=++backupLoad.current;
+        setLoading(true); setRestoreScope(undefined);
+        try {
+            const [list,campaign]=await Promise.all([listBackups(activeCampaignId),getCampaign(activeCampaignId)]);
+            if(version!==backupLoad.current) return;
+            if(!campaign) throw new Error('Campaign is unavailable');
+            setBackups(list); setRestoreScope({ id:activeCampaignId,storage:campaign.canonicalStorage });
+        } catch(error) { if(version===backupLoad.current) { setBackups([]); setRestoreScope(undefined); toast.error(error instanceof Error?error.message:'Failed to load backups'); } }
+        finally { if(version===backupLoad.current) setLoading(false); }
+    },[activeCampaignId]);
 
     useEffect(() => {
-        if (backupModalOpen && activeCampaignId) loadBackups();
-    }, [backupModalOpen, activeCampaignId]);
+        let cancelled=false;
+        if (backupModalOpen && activeCampaignId) void Promise.resolve().then(()=>{ if(!cancelled) return loadBackups(); });
+        return ()=>{ cancelled=true; cancelBackupLoad(); };
+    }, [backupModalOpen, activeCampaignId,loadBackups,cancelBackupLoad]);
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape' && backupModalOpen) {
+            if (e.key === 'Escape' && backupModalOpen && restoringTs===null) {
                 if (editingTs !== null) {
                     setEditingTs(null);
                 } else {
@@ -42,20 +59,12 @@ export function BackupModal() {
         };
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [backupModalOpen, toggleBackupModal, editingTs]);
+    }, [backupModalOpen, toggleBackupModal, editingTs,restoringTs]);
 
     if (!backupModalOpen) return null;
 
-    async function loadBackups() {
-        if (!activeCampaignId) return;
-        setLoading(true);
-        const list = await listBackups(activeCampaignId);
-        setBackups(list);
-        setLoading(false);
-    }
-
     async function handleCreateManual() {
-        if (!activeCampaignId) return;
+        if (!activeCampaignId || restoringTs!==null) return;
         setCreating(true);
         await flushAllPendingSaves();
         const customLabel = newBackupLabel.trim();
@@ -74,12 +83,13 @@ export function BackupModal() {
     }
 
     function handleStartEdit(b: BackupMeta) {
+        if(restoringTs!==null) return;
         setEditingTs(b.timestamp);
         setEditingLabel(b.label || '');
     }
 
     async function handleSaveEdit(ts: number) {
-        if (!activeCampaignId) return;
+        if (!activeCampaignId || restoringTs!==null) return;
         const ok = await updateBackup(activeCampaignId, ts, editingLabel.trim());
         if (ok) {
             toast.success('Backup renamed');
@@ -91,17 +101,22 @@ export function BackupModal() {
     }
 
     async function handleRestore(ts: number) {
-        if (!activeCampaignId) return;
+        if (!activeCampaignId || restoringTs!==null || !restoreScope || restoreScope.id!==activeCampaignId) return;
         const backup = backups.find(b => b.timestamp === ts);
         const label = backup ? (backup.label || new Date(backup.timestamp).toLocaleString()) : String(ts);
-        if (!window.confirm(`Restore from "${label}"?\n\nYour current state will be saved as a backup first.`)) return;
+        if (!window.confirm(`Restore from "${label}"?\n\nChanges made after this backup will leave the active campaign. Your current state will be saved as a backup first.`)) return;
 
         setRestoringTs(ts);
         try {
-            await flushAllPendingSaves(); await drainStateSaves(activeCampaignId);
-            cancelPendingSaves();
-            if (!await restoreBackup(activeCampaignId, ts)) throw new Error('Restore failed');
-            cancelPendingSaves(); await hydrateCampaign(activeCampaignId);
+            if(!restoreScope.storage) {
+                await flushAllPendingSaves(); await drainStateSaves(activeCampaignId);
+                cancelPendingSaves();
+            }
+            if (!await restoreBackup(activeCampaignId, ts,restoreScope.storage)) throw new Error('Restore failed');
+            if(useAppStore.getState().activeCampaignId===activeCampaignId) {
+                if(!restoreScope.storage) cancelPendingSaves();
+                await hydrateCampaign(activeCampaignId);
+            }
             toast.success('Restored from backup'); await loadBackups();
         } catch (err) {
             toast.error(err instanceof Error ? err.message : 'Restore failed');
@@ -109,7 +124,7 @@ export function BackupModal() {
     }
 
     async function handleDelete(ts: number) {
-        if (!activeCampaignId) return;
+        if (!activeCampaignId || restoringTs!==null) return;
         if (!window.confirm('Delete this backup permanently?')) return;
         const ok = await deleteBackup(activeCampaignId, ts);
         if (ok) {
@@ -138,7 +153,7 @@ export function BackupModal() {
     }
 
     async function handleBatchDelete() {
-        if (!activeCampaignId || selectedBackups.size === 0) return;
+        if (!activeCampaignId || selectedBackups.size === 0 || restoringTs!==null) return;
         const count = selectedBackups.size;
         if (!window.confirm(`Delete ${count} backup${count > 1 ? 's' : ''} permanently?`)) return;
 
@@ -180,7 +195,7 @@ export function BackupModal() {
     }
 
     return (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center" onClick={() => { setSelectedBackups(new Set()); toggleBackupModal(); }}>
+        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center" onClick={() => { if(restoringTs!==null) return; setSelectedBackups(new Set()); toggleBackupModal(); }}>
             <div
                 className="bg-surface border border-border rounded-lg w-full max-w-2xl max-h-[80vh] flex flex-col shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
@@ -189,7 +204,7 @@ export function BackupModal() {
                 <div className="p-4 border-b border-border space-y-3">
                     <div className="flex items-center justify-between">
                         <h2 className="text-terminal text-sm font-bold tracking-[0.2em] uppercase">Backup Manager</h2>
-                        <button onClick={toggleBackupModal} className="text-text-dim hover:text-text transition-colors">
+                        <button onClick={toggleBackupModal} disabled={restoringTs!==null} className="text-text-dim hover:text-text transition-colors">
                             <X size={18} />
                         </button>
                     </div>
@@ -204,7 +219,7 @@ export function BackupModal() {
                         />
                         <button
                             onClick={handleCreateManual}
-                            disabled={creating}
+                            disabled={creating || restoringTs!==null}
                             className="flex items-center gap-1.5 px-3 py-1.5 bg-terminal/20 text-terminal rounded hover:bg-terminal/30 transition-colors text-xs font-semibold shrink-0 disabled:opacity-50"
                         >
                             {creating ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
@@ -237,7 +252,7 @@ export function BackupModal() {
                                     >
                                         <button
                                             onClick={() => toggleSelect(b.timestamp)}
-                                            disabled={deletingBatch}
+                                            disabled={deletingBatch || restoringTs!==null}
                                             className="shrink-0 text-text-dim hover:text-text transition-colors disabled:opacity-50"
                                         >
                                             {selectedBackups.has(b.timestamp)
@@ -277,6 +292,7 @@ export function BackupModal() {
                                                     />
                                                     <button
                                                         onClick={() => handleSaveEdit(b.timestamp)}
+                                                        disabled={restoringTs!==null}
                                                         className="p-1 text-terminal hover:bg-terminal/20 rounded transition-colors"
                                                         title="Save name"
                                                     >
@@ -297,6 +313,7 @@ export function BackupModal() {
                                                     </p>
                                                     <button
                                                         onClick={() => handleStartEdit(b)}
+                                                        disabled={restoringTs!==null}
                                                         className="opacity-0 group-hover/label:opacity-100 p-0.5 text-text-dim hover:text-terminal transition-opacity"
                                                         title="Rename backup (naming protects from auto-pruning)"
                                                     >
@@ -311,7 +328,7 @@ export function BackupModal() {
                                         <div className="flex items-center gap-1 shrink-0">
                                             <button
                                                 onClick={() => handleRestore(b.timestamp)}
-                                                disabled={restoringTs === b.timestamp}
+                                                disabled={restoringTs!==null || loading || !restoreScope || restoreScope.id!==activeCampaignId}
                                                 className="flex items-center gap-1 px-2 py-1 text-xs rounded bg-terminal/20 text-terminal hover:bg-terminal/30 transition-colors disabled:opacity-50"
                                                 title="Restore from this backup"
                                             >
@@ -324,6 +341,7 @@ export function BackupModal() {
                                             </button>
                                             <button
                                                 onClick={() => handleDelete(b.timestamp)}
+                                                disabled={restoringTs!==null}
                                                 className="p-1 text-text-dim hover:text-danger transition-colors"
                                                 title="Delete this backup"
                                             >
@@ -343,7 +361,7 @@ export function BackupModal() {
                         <div className="flex items-center gap-3">
                             <button
                                 onClick={toggleSelectAll}
-                                disabled={deletingBatch}
+                                disabled={deletingBatch || restoringTs!==null}
                                 className="flex items-center gap-1 hover:text-text transition-colors disabled:opacity-50"
                             >
                                 {selectedBackups.size === backups.length
@@ -359,7 +377,7 @@ export function BackupModal() {
                         {selectedBackups.size > 0 && (
                             <button
                                 onClick={handleBatchDelete}
-                                disabled={deletingBatch}
+                                disabled={deletingBatch || restoringTs!==null}
                                 className="flex items-center gap-1.5 px-3 py-1 bg-danger/20 text-danger rounded hover:bg-danger/30 transition-colors font-semibold disabled:opacity-50"
                             >
                                 {deletingBatch

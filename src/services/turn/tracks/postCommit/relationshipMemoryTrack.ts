@@ -63,7 +63,7 @@ export const relationshipMemoryTrack: PostTurnTrack<PostCommitTrackContext> = {
                 relationshipMemoriesNpcToMc: merged.npcToMc,
                 relationshipMemoriesNpcToNpc: merged.npcToNpc,
             });
-        }).catch(error => {
+        }, true, ctx.activeCampaignId).catch(error => {
             console.warn('[PostTurn] Background relationship memory failed:', error);
             if (assertStillActive(ctx.activeCampaignId, 'Relationship-Memory')) {
                 const current = readState();

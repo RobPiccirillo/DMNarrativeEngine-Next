@@ -26,14 +26,16 @@ const suffixes = { archive: '.archive.md', index: '.archive.index.json', chapter
     drafts: '.drafts.json', npcs: '.npcs.json', locations: '.locations.json', timeline: '.timeline.json', divergence: '.divergence.json',
     relationshipNpcToMc: '.relationship-memory.npc-to-mc.json', relationshipNpcToNpc: '.relationship-memory.npc-to-npc.json' };
 
-export function validateLifecycleSources(read) {
+export function validateLifecycleSources(read,options={}) {
     // Evidence is untrusted input, including on offline restore. Malformed
     // containers must produce a closed validation result, never an exception.
-    try { return validate(read); }
+    try { return validate(read,options); }
     catch { return { managed: true, valid: false, unresolved: true, errors: ['malformed-lifecycle-evidence'] }; }
 }
 
-function validate(read) {
+function validate(read,{ legacyEpochs=[1] }={}) {
+    if(!Array.isArray(legacyEpochs) || !legacyEpochs.length || legacyEpochs.some(epoch=>!Number.isSafeInteger(epoch) || epoch<1)) throw new Error('invalid-legacy-epoch-evidence');
+    const acceptedEpochs=new Set(legacyEpochs);
     const errors = [], add = code => { if (!errors.includes(code)) errors.push(code); };
     const parse = suffix => {
         const bytes = read(suffix); if (bytes === null) return null;
@@ -159,7 +161,7 @@ function validate(read) {
                 || original.campaignInstance !== instance || original.domainId !== 'narrative-evidence' || original.kind !== 'story.accept'
                 || command.logicalKey !== `${instance}/narrative-evidence/command-id/${command.commandId}`
                 || !reference(command.commandId, 'command', instance)) add('original-command-binding-conflict');
-            if (_owner !== 'legacy-runtime' || _epoch !== 1 || original.binding !== 'legacy-compatibility-v1'
+            if (_owner !== 'legacy-runtime' || !acceptedEpochs.has(_epoch) || original.binding !== 'legacy-compatibility-v1'
                 || original.expectedVersion?.mode !== 'exact' || original.expectedVersion.version !== original.payload?.expectedHead
                 || original.idempotency?.mode !== 'command-id' || original.provenance?.origin !== 'current-user-action'
                 || original.provenance.writerId !== 'host.acceptance' || original.provenance.turn?.id !== original.payload?.turnReference

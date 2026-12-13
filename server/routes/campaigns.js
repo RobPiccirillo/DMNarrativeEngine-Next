@@ -10,7 +10,7 @@ import { storeLoreEmbedding, deleteCampaignEmbeddings } from '../lib/vectorStore
 import { startJob, tickJob, endJob } from '../lib/embedJobs.js';
 import { wrapAsync } from '../lib/asyncHandler.js';
 
-export function createCampaignsRouter() {
+export function createCampaignsRouter({ authority }={}) {
     const router = Router();
 
     // ═══════════════════════════════════════════
@@ -24,7 +24,7 @@ export function createCampaignsRouter() {
         // hand-written negative substring filter (campaigns.js:20-33) which had
         // already drifted against the transfer.js filter and would drift again
         // on every mod-declared table.
-        const files = fs.readdirSync(CAMPAIGNS_DIR).filter(f => isCampaignMetaFile(f));
+        const files = fs.readdirSync(CAMPAIGNS_DIR).filter(f => isCampaignMetaFile(f) && (authority?.isLegacyListingLocator?.(f.slice(0,-5)) ?? true));
         const campaigns = files
             .map(f => {
                 const data = readJson(path.join(CAMPAIGNS_DIR, f));
@@ -38,6 +38,11 @@ export function createCampaignsRouter() {
             })
             .filter(c => c !== null);
 
+        for(const metadata of authority?.campaignMetadata() ?? []) {
+            const previous=campaigns.findIndex(row=>row.id===metadata.id);
+            if(previous>=0 && metadata.legacyMetadata) { const view={ ...metadata }; delete view.legacyMetadata; campaigns[previous]={ ...campaigns[previous],...view }; }
+            else if(previous>=0) campaigns[previous]=metadata; else campaigns.push(metadata);
+        }
         console.log(`[API] Returning ${campaigns.length} campaigns:`, campaigns.map(c => c.id).join(', '));
         campaigns.sort((a, b) => (Number(b.lastPlayedAt) || 0) - (Number(a.lastPlayedAt) || 0));
         res.json(campaigns);

@@ -44,6 +44,7 @@ export const locationScanTrack: PostTurnTrack<PostCommitTrackContext> = {
                 && header.feature === scan.currentFeature;
             if (!hasMovementContract && matchesHeader && after.context.currentPlaceId === baselinePlaceId && (after.context.currentFeature ?? null) === baselineFeature
                 && (scan.currentPlaceId !== baselinePlaceId || scan.currentFeature !== baselineFeature)) {
+                ctx.effects?.validateOptionalPresenceProposal?.(scan.currentPlaceId, scan.currentFeature);
                 ctx.guardedUpdateContext({ currentPlaceId: scan.currentPlaceId, currentFeature: scan.currentFeature });
             }
 
@@ -55,6 +56,6 @@ export const locationScanTrack: PostTurnTrack<PostCommitTrackContext> = {
                 (ctx.facade?.write.addLocationSuggestions ?? ctx.guardedAddLocationSuggestions)(scan.suggestions);
             }
             console.log(`[Auto Bookkeeping] Location scan at scene #${ctx.sceneId}: current=${scan.currentPlaceId ?? '(unclear)'}, suggestions=${scan.suggestions.length}`);
-        }).catch(err => console.warn('[Auto Bookkeeping] Location scan failed:', err));
+        }, true, ctx.activeCampaignId).catch(err => console.warn('[Auto Bookkeeping] Location scan failed:', err));
     },
 };

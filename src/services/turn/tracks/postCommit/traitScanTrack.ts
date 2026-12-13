@@ -31,6 +31,6 @@ export const traitScanTrack: PostTurnTrack<PostCommitTrackContext> = {
                 characterProfile: newTraits,
             });
             console.log(`[Auto Bookkeeping] Traits updated at scene #${ctx.sceneId} (${newTraits.activeTraits.filter(t => !t.superseded).length} active)`);
-        }).catch(err => console.warn('[Auto Bookkeeping] Trait scan failed:', err));
+        }, true, ctx.activeCampaignId).catch(err => console.warn('[Auto Bookkeeping] Trait scan failed:', err));
     },
 };

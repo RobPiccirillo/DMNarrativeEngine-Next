@@ -66,6 +66,24 @@ it('a crash during maintenance preserves original receipts and closes every coop
     await expect(f.service.inspect(f.id)).rejects.toThrow('archive-maintenance-recovery-required');
     expect((await f.coordinator.preflight(f.id, f.candidate, 'old-token')).outcome).toEqual(f.committed.outcome);
 });
+it('does not overwrite a source target changed at its physical maintenance sink',async()=>{
+    const f=await accepted(),after=Buffer.from(f.read('.archive.md').toString().replace('Selected Story.','Requested maintenance.')),changed=Buffer.from('External source movement.');
+    expect(()=>maintainLegacyArchive(f.directory,f.id,[{ target:'archive',after }],point=>{
+        if(point==='before-maintenance-write:archive') f.write('.archive.md',changed.toString());
+    })).toThrow('archive-maintenance-version-conflict');
+    expect(f.read('.archive.md')).toEqual(changed);
+    expect(JSON.parse(f.read('.acceptance.json')).maintenance.at(-1).status).toBe('pending');
+});
+it('does not replace a moved journal when publishing maintenance completion',async()=>{
+    const f=await accepted(),after=Buffer.from(f.read('.archive.md').toString().replace('Selected Story.','Requested maintenance.')); let moved;
+    expect(()=>maintainLegacyArchive(f.directory,f.id,[{ target:'archive',after }],point=>{
+        if(point==='after-maintenance-write:archive') {
+            moved=JSON.parse(f.read('.acceptance.json')); moved.externalEvidence='Retain changed source'; f.write('.acceptance.json',moved);
+        }
+    })).toThrow('archive-maintenance-journal-conflict');
+    expect(JSON.parse(f.read('.acceptance.json'))).toEqual(moved);
+    expect(moved.maintenance.at(-1).status).toBe('pending'); expect(f.read('.archive.md')).toEqual(after);
+});
 it('clear preserves the reservation high-water and cannot recreate an earlier head', async () => {
     const f = await accepted(), journal = JSON.parse(f.read('.acceptance.json'));
     maintainLegacyArchive(f.directory, f.id, ['archive', 'index', 'chapters', 'timeline'].map(target => ({ target, after: null })));

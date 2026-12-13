@@ -54,13 +54,13 @@ export function descriptors(roots = []) {
     return result.sort((a,b) => a.suffix.localeCompare(b.suffix));
 }
 
-export function discover({ dataRoot, campaign, descriptorRoots = [], assetRoots = {} }) {
+export function discover({ dataRoot, campaign, descriptorRoots = [], assetRoots = {},sourceFiles }) {
     key(campaign);
     const tables = descriptors(descriptorRoots);
     const expected = new Set(BUILTINS.map(s => `campaigns/${campaign}${s}`));
     for (const t of tables) expected.add(`campaigns/${campaign}${t.suffix}`);
     const dir = inside(dataRoot, 'campaigns');
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    for (const entry of sourceFiles?sourceFiles.entries():fs.readdirSync(dir, { withFileTypes: true })) {
         if (entry.name.startsWith(campaign + '.')) {
             if (!entry.isFile()) fail('unknown-campaign-entry');
             expected.add('campaigns/' + entry.name);
@@ -68,7 +68,7 @@ export function discover({ dataRoot, campaign, descriptorRoots = [], assetRoots 
     }
     const authorityDir = inside(dataRoot, 'authority');
     expected.add(`authority/${campaign}.authority.json`);
-    if (fs.existsSync(authorityDir)) for (const name of fs.readdirSync(authorityDir)) {
+    if (!sourceFiles && fs.existsSync(authorityDir)) for (const name of fs.readdirSync(authorityDir)) {
         if (name.startsWith(campaign + '.')) expected.add('authority/' + name);
     }
     const sourceBytes = new Map(), objectBytes = new Map(), objects = new Map();
@@ -80,8 +80,10 @@ export function discover({ dataRoot, campaign, descriptorRoots = [], assetRoots 
         const base = { id: relative, path: relative, family, critical: ['.json','.state.json'].includes(suffix),
             descriptor: matches.length === 1 ? matches[0] : null, ambiguous: matches.length > 1 };
         Object.assign(base,sourcePolicy(base,campaign));
-        if (!fs.existsSync(file)) return { ...base, presence: 'missing', hash: null, bytes: 0, parse: 'absent' };
-        const bytes = fs.readFileSync(file), json = parse(bytes);
+        const supplied=sourceFiles?sourceFiles.read(relative):null;
+        if(sourceFiles && supplied!==null && !Buffer.isBuffer(supplied)) fail('invalid-persisted-source-bytes');
+        if (sourceFiles?supplied===null:!fs.existsSync(file)) return { ...base, presence: 'missing', hash: null, bytes: 0, parse: 'absent' };
+        const bytes = sourceFiles?supplied:fs.readFileSync(file), json = parse(bytes);
         if (json !== undefined) { lexicalPreflight(bytes); privacy(json); }
         else if (relative.endsWith('.json') || relative.endsWith('.tmp')) {
             // Malformed JSON is retained only after lexical credential-field preflight.
@@ -92,9 +94,10 @@ export function discover({ dataRoot, campaign, descriptorRoots = [], assetRoots 
         for (const reference of references) {
             const location=assetLocation(reference,campaign);
             const root=location.group==='portraits' ? assetRoots.portraits : dataRoot;
-            if (!root) fail('asset-root-required');
-            const target=inside(root,location.relative);
-            const raw=fs.existsSync(target) ? fs.readFileSync(target) : null;
+            if (!root && !sourceFiles) fail('asset-root-required');
+            const target=root?inside(root,location.relative):null;
+            const raw=sourceFiles?sourceFiles.asset(reference):fs.existsSync(target) ? fs.readFileSync(target) : null;
+            if(raw!==null && !Buffer.isBuffer(raw)) fail('invalid-persisted-asset-bytes');
             const sha=raw ? hash(raw) : null;
             objects.set(reference,{reference,hash:sha,bytes:raw?.length ?? 0,required:location.required});
             if(raw) objectBytes.set(sha,raw);
@@ -110,14 +113,20 @@ export function discover({ dataRoot, campaign, descriptorRoots = [], assetRoots 
 }
 
 export function captureSnapshot(options) {
+    const lease=acquireLease(options.dataRoot,'offline-snapshot');
+    try { return capturePersistedBytes(options); } finally { lease.release(); }
+}
+
+// Pure snapshot work shared with the host; lease ownership stays with each caller.
+export function capturePersistedBytes(options,{ hostFence=null,assertFence=()=>{} }={}) {
+    if(options.sourceFiles && !hostFence) fail('host-source-adapter-fence-required');
     const { dataRoot, artifactRoot, campaign, artifactKey = crypto.randomUUID(), fault = () => {} } = options;
     key(artifactKey);
     // Default layout may be a child of DATA_DIR, but never a legacy source/authority/asset root.
     separate(artifactRoot, path.join(dataRoot, 'campaigns'));
     separate(artifactRoot, path.join(dataRoot, 'authority'));
     for (const root of Object.values(options.assetRoots ?? {})) separate(artifactRoot, root);
-    const lease = acquireLease(dataRoot, 'offline-snapshot');
-    try {
+        assertFence();
         const initial = discover(options);
         const sourceBytes=[...initial.sourceBytes.values(),...initial.objectBytes.values()].reduce((n,b)=>n+b.length,0);
         const stat=fs.statfsSync(dataRoot);
@@ -139,24 +148,27 @@ export function captureSnapshot(options) {
         for (const [relative, bytes] of initial.sourceBytes) writeDurable(inside(partial, 'source/' + relative), bytes);
         for (const [sha, bytes] of initial.objectBytes) writeDurable(inside(partial, 'objects/' + sha), bytes);
         fault('after-copy');
+        assertFence();
         const next = discover(options);
         if (canonical([initial.sources, initial.objects]) !== canonical([next.sources, next.objects])) fail('source-drift');
         const snapshotId = crypto.randomUUID(), importCopyKey = crypto.randomUUID();
-        const body = { format: FORMAT, tool: TOOL, policy: 'offline-persisted.v1', artifactKey, snapshotId,
+        const body = { format: FORMAT, tool: TOOL, policy: hostFence?'host-frozen.v1':'offline-persisted.v1',...(hostFence?{ hostFence }:{}), artifactKey, snapshotId,
             campaign, identity: { disposition: 'new-disposable-import-copy', allocationKey: importCopyKey,
                 campaignId: createStableId({ kind: 'campaign', campaign: ROOT_CAMPAIGN_SCOPE, namespace: 'migration.import-copy.v1', key: importCopyKey }) },
             sources: initial.sources, objects: initial.objects };
         seal(inside(partial, 'manifest.json'), body);
-        validateSnapshot(partial);
+        validateSnapshot(partial,{ canonicalSource:Boolean(hostFence) });
         fault('before-publish');
+        assertFence();
+        const final=discover(options);
+        if (canonical([initial.sources, initial.objects]) !== canonical([final.sources, final.objects])) fail('source-drift');
         fs.renameSync(partial, inside(artifact, 'snapshot'));
         return { artifactKey, manifest: readSealed(inside(artifact, 'snapshot/manifest.json')),capacity };
-    } finally { lease.release(); }
 }
 
-export function validateSnapshot(snapshot) {
+export function validateSnapshot(snapshot,{ canonicalSource=false }={}) {
     const m = readSealed(inside(snapshot, 'manifest.json'));
-    if (m.policy !== 'offline-persisted.v1' || m.identity?.disposition !== 'new-disposable-import-copy'
+    if (!(m.policy==='offline-persisted.v1' || canonicalSource && m.policy==='host-frozen.v1' && m.hostFence?.format==='host-frozen-source-v1' && m.hostFence.campaign===m.campaign && typeof m.hostFence.fingerprint==='string' && typeof m.hostFence.freezeToken==='string') || m.identity?.disposition !== 'new-disposable-import-copy'
         || m.identity.campaignId !== createStableId({ kind: 'campaign', campaign: ROOT_CAMPAIGN_SCOPE,
             namespace: 'migration.import-copy.v1', key: m.identity.allocationKey })) fail('invalid-identity-binding');
     key(m.campaign); key(m.artifactKey);

@@ -5,6 +5,7 @@ import { sendMessage } from '../chatEngine';
 import { sanitizePayloadForApi } from '../lib/payloadSanitizer';
 import { extractAndStripSceneStakes } from './sceneStakesTag';
 import { uid } from '../../utils/uid';
+import { runCampaignGeneration } from '../../store/campaignSession';
 
 export const MAX_SWIPES = 5;
 export const SWIPE_BASE_TEMP_OFFSET = 0.1;
@@ -14,6 +15,7 @@ export const SWIPE_SYSTEM_LINE =
     'Do not initiate or invent dice rolls or lore lookups; narrate only from results already in history.';
 
 export interface SwipeGenerationOptions {
+    campaignId?: string | null;
     inferenceProfileId?: 'current' | 'constrained-local-v1';
     provider: LLMProvider | EndpointConfig | ProviderConfig;
     cachedPayload: OpenAIMessage[];     // final completion callback's currentPayload (with tool history)
@@ -36,6 +38,9 @@ export function generateSwipeVariant(
     opts: SwipeGenerationOptions,
     onChunk: (text: string) => void,
 ): Promise<SwipeGenerationResult> {
+    return runCampaignGeneration(opts.campaignId ?? null,()=>generateSwipe(opts,onChunk));
+}
+function generateSwipe(opts: SwipeGenerationOptions,onChunk: (text: string) => void): Promise<SwipeGenerationResult> {
     const { provider, cachedPayload, modelName, temperature, abortSignal, guidance } = opts;
 
     // Sanitize with allowTools=false (swipes 2–5 never get tools).

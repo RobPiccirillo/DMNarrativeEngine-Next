@@ -3,6 +3,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { useAppStore } from '../../store/useAppStore';
 import { hydrateCampaign } from '../campaignHydrator';
 import type { ArcRecord } from '../../types/arc';
+import { rememberStateSaveToken } from '../campaignStateTransport';
 
 // Mock the location table loader (hydrator imports it directly, see enemyHydration.test.ts).
 vi.mock('../../services/tables/locationTable', () => ({
@@ -91,6 +92,24 @@ function resetStore(): void {
         modTables: {},
     } as any);
 }
+
+it('hydrates adopted core values without legacy PC migration, item normalization or repair saves',async()=>{
+    resetStore(); vi.clearAllMocks();
+    const id='canonical-hydration',item={ id:'item',name:'Exact item',qty:1,locationTag:'chest',equipped:true };
+    const context={ playerCharacter:{ id:'pc',name:'Player',isPC:true },characterProfileData:{ name:'Player',hp:{ current:8,max:10 } },inventoryItems:[item],currentPlaceId:'place',currentFeature:'dock' };
+    rememberStateSaveToken(id,{ format:'canonical-state-save-token-v1',campaignId:'canonical',storage:{ incarnation:'i',generation:'g',nonce:'n' },head:'h',draftVersion:'d',stateVersion:'s',coreVersion:'c' });
+    const migration=vi.spyOn(await import('../../services/character/migratePC'),'migratePCIntoContext');
+    vi.mocked(campaignStore.loadCampaignState).mockResolvedValueOnce({ context:context as any,messages:[],condenser:{ condensedUpToIndex:-1 } as any,pinnedExcerpts:[] });
+    vi.mocked(campaignStore.loadDivergenceRegister).mockResolvedValueOnce({ version:2,entries:[] } as any);
+    try {
+        await hydrateCampaign(id);
+        const hydrated=useAppStore.getState();
+        expect(hydrated.inventoryItems).toEqual([item]); expect(hydrated.context.inventoryItems).toEqual([item]);
+        expect(hydrated.playerCharacter).toEqual(context.playerCharacter); expect(hydrated.characterProfileData).toEqual(context.characterProfileData);
+        expect(hydrated.context.currentPlaceId).toBe('place'); expect(migration).not.toHaveBeenCalled();
+        expect(campaignStore.saveCampaignState).not.toHaveBeenCalled(); expect(campaignStore.saveNPCLedger).not.toHaveBeenCalled();
+    } finally { rememberStateSaveToken(id,null); migration.mockRestore(); }
+});
 
 describe('WO-P5-12 §7 Step 1 — Arc state migration (context.arcs → mod.arc.arcs)', () => {
     beforeEach(() => {

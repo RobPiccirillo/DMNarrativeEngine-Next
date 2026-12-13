@@ -113,6 +113,7 @@ export function useSceneContinue(messageId: string | null) {
             const temperature = store.getActivePreset()?.sampling?.temperature ?? 0.7;
             const result = await generateSceneContinuation(
                 {
+                    campaignId:store.activeCampaignId,
                     provider,
                     inferenceProfileId: store.settings.inferenceProfileId,
                     basePayload,

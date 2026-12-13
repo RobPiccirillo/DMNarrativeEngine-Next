@@ -28,7 +28,7 @@ export async function verifyDraftDocument(document, campaignInstance) {
     return document;
 }
 
-export function createLegacyDraftRepository({ directory, storageId, campaignInstance, boundary = () => {} }) {
+export function createLegacyDraftRepository({ directory, storageId, campaignInstance, boundary = () => {},storage,guardWrite=()=>{} }) {
     if (!/^[a-zA-Z0-9_-]+$/.test(storageId) || typeof campaignInstance !== 'string' || !campaignInstance) throw new Error('invalid-campaign-binding');
     const file = path.join(path.resolve(directory), `${storageId}.drafts.json`);
     let flight = Promise.resolve();
@@ -38,10 +38,10 @@ export function createLegacyDraftRepository({ directory, storageId, campaignInst
         return result;
     };
     const load = async () => {
-        const bytes = readExact(file), document = parseStrictJson(bytes);
+        const bytes = storage?storage.read():readExact(file), document = parseStrictJson(bytes);
         if (document === null) return { status: 'absent', version: byteVersion(null) };
         await verifyDraftDocument(document, campaignInstance);
-        return { status: 'loaded', document, version: byteVersion(bytes) };
+        return { status: 'loaded', document, version: storage?.version?storage.version():byteVersion(bytes) };
     };
     return {
         load,
@@ -50,7 +50,7 @@ export function createLegacyDraftRepository({ directory, storageId, campaignInst
                 const before = await load();
                 if (before.version !== expectedVersion) throw new Error('draft-version-conflict');
                 await verifyDraftDocument(document, campaignInstance);
-                if (byteVersion(readExact(file)) !== expectedVersion) throw new Error('draft-version-conflict');
+                if ((storage?.version?storage.version():byteVersion(readExact(file))) !== expectedVersion) throw new Error('draft-version-conflict');
                 if (before.status === 'loaded') {
                     for (const originalSet of before.document.sets) {
                         const nextSet = document.sets.find(set => set.id === originalSet.id);
@@ -74,6 +74,8 @@ export function createLegacyDraftRepository({ directory, storageId, campaignInst
                     }
                 }
                 const bytes = Buffer.from(JSON.stringify(document, null, 2));
+                guardWrite();
+                if(storage) { storage.write(bytes); return load(); }
                 publishDurable(file, bytes, boundary);
                 return { status: 'saved', document: structuredClone(document), version: byteVersion(bytes) };
             });

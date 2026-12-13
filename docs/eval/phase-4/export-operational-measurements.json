@@ -1,0 +1,26 @@
+{
+  "format": "phase4-native-export-operational-samples-v1",
+  "sourceDigest": "604b267ddb8d7868a9f2ce781ab53cafbf96f56550b6e41cc103a090c39e5b8b",
+  "fixture": "synthetic-empty-converted",
+  "environment": {
+    "node": "v24.13.0",
+    "platform": "win32",
+    "cpu": "AMD Ryzen 7 9800X3D 8-Core Processor           "
+  },
+  "timingsMs": {
+    "conversionWithBothNativeProofsMs": 4942.2367,
+    "coldRouterOpenMs": 39.42279999999937,
+    "warmRouterOpenMs": 3.009399999999914,
+    "boundedHydrationMs": 5.611699999999473,
+    "activeDraftInspectionMs": 7.797800000000279,
+    "stateExportMs": 226.1282000000001,
+    "repeatStateExportMs": 27.38050000000021,
+    "markdownExportMs": 27.534300000000258
+  },
+  "bytes": {
+    "stateExport": 907,
+    "markdownExport": 506
+  },
+  "stateExport": "byte-stable-on-repeat",
+  "limitations": "One cold/warm operational sample during concurrent regression work. Backup/restore samples are recorded separately by the authority evaluator. No latency threshold or speedup claim; native process isolation is not hardware power-loss certification."
+}

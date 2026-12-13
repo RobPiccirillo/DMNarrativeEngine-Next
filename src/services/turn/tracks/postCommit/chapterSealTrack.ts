@@ -90,6 +90,6 @@ export const chapterSealTrack: PostTurnTrack<PostCommitTrackContext> = {
                     ctx.effects,
                 );
             }
-        }, false).catch(err => console.warn('[Auto-Seal] Failed:', err));
+        }, false, ctx.activeCampaignId).catch(err => console.warn('[Auto-Seal] Failed:', err));
     },
 };

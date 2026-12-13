@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { managedStateToken } from '../services/managedStateSave.js';
+import { assertCampaignFileMutation,assertCheckedOrdinaryWrite } from './coreAuthorityBoundary.js';
 
 const ordinaryRequest = new AsyncLocalStorage();
 const conflict = code => { throw Object.assign(new Error(code), { statusCode: 409 }); };
@@ -14,6 +15,8 @@ function verifyRequestScope(directory, id, supplied) {
 }
 
 export function assertOrdinaryCampaignWrite(directory, id) {
+    if(assertCheckedOrdinaryWrite(directory,id)) return;
+    assertCampaignFileMutation(path.join(directory,id+'.state.json'));
     const request = ordinaryRequest.getStore();
     if (request && request.id === id && request.directory === directory) verifyRequestScope(directory, id, request.token);
     const draftFile = path.join(directory, `${id}.drafts.json`);
@@ -40,6 +43,7 @@ export function assertOrdinaryCampaignWrite(directory, id) {
 }
 
 export function guardOrdinaryCampaignFile(file) {
+    assertCampaignFileMutation(file);
     const name = path.basename(file);
     if (path.basename(path.dirname(file)) !== 'campaigns') return;
     const id = name.split('.')[0];
@@ -64,6 +68,7 @@ export function acceptanceWriteGuard(directory) {
             } catch { /* The normal guard handles missing or corrupt evidence. */ }
         }
         try {
+            if(assertCheckedOrdinaryWrite(directory,req.params.id)) return next();
             assertOrdinaryCampaignWrite(directory, req.params.id);
             if (!fs.existsSync(path.join(directory, `${req.params.id}.drafts.json`))) return next();
             // Conditional scope belongs to the files acceptance reads/writes.

@@ -229,6 +229,11 @@ export const en = {
     'hub.subtitle': 'Choose your world. Shape its fate.',
     'hub.delete.confirm': 'Delete this campaign? All data — chat history, lore, saves — will be lost forever.',
     'hub.delete.cancel': 'Cancel',
+    'hub.delete.adoptedConfirm': "Delete this campaign? A recovery copy will be kept.",
+    'hub.delete.preparing': "Preparing deletion…",
+    'hub.delete.failed': "Could not delete the campaign. Please try again.",
+    'hub.delete.waiting': "Another window still needs to finish saving. Try again when it is ready.",
+    'hub.delete.conversionPending': "Finish or cancel the conversion before deleting this campaign.",
     'hub.delete.confirmAction': 'Delete',
     'hub.export.failed': 'Export failed',
     'hub.import.success': '"{{name}}" imported — search index rebuilding in background',
@@ -345,6 +350,11 @@ export const en = {
     'chat.lifecycle.retrySaving': 'Retry saving draft',
     'chat.lifecycle.recoverAcceptance': 'Recover acceptance',
     'chat.lifecycle.regenerate': 'Regenerate response',
+    'hub.import.portableTitle': 'Import saved campaign',
+    'hub.import.portableHelp': 'Continue preserves campaign identity and history. It is available when this campaign is not already active here. An independent copy keeps the story and characters with a new identity.',
+    'hub.import.continuation': 'Continue this campaign',
+    'hub.import.copy': 'Create independent copy',
+    'hub.import.cancel': 'Cancel',
     'chat.lifecycle.architectureBlocked': 'Scene acceptance is blocked on this development branch. The native world-map writer needs a safe preparation boundary.',
 } as const;
 

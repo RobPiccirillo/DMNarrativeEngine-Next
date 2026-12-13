@@ -1,3 +1,4 @@
+import { captureCampaignQueueAdmission } from '../../../store/campaignSession';
 import { useAppStore } from '../../../store/useAppStore';
 
 /** Cheap fast-fail for multi-step background closures after a campaign switch. */
@@ -7,6 +8,7 @@ export function assertStillActive(activeCampaignId: string, label: string): bool
         console.warn(`[PostTurn] Aborting ${label} \u2014 campaign switched (${activeCampaignId} \u2192 ${currentId})`);
         return false;
     }
+    captureCampaignQueueAdmission(activeCampaignId);
     return true;
 }
 
@@ -22,6 +24,7 @@ export function makeGuarded<T extends (...args: never[]) => void>(
             console.warn(`[PostTurn] Dropping ${label} — campaign switched (${activeCampaignId} → ${currentId})`);
             return;
         }
+        captureCampaignQueueAdmission(activeCampaignId);
         return fn(...args as never[]);
     }) as T;
 }

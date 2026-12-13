@@ -1,4 +1,6 @@
 import { useAppStore } from './useAppStore';
+import { registerCampaignSession,runCampaignSwitch } from './campaignSession';
+import { captureStateSaveToken } from './campaignStateTransport';
 import { loadDraftLifecycle } from '../services/turn/drafts/runtime';
 import {
     loadCampaignState, getLoreChunks, getNPCLedger,
@@ -260,6 +262,10 @@ export function rebuildSceneStamps(
 }
 
 export async function hydrateCampaign(campaignId: string) {
+    const admittedCurrentId = useAppStore.getState().activeCampaignId;
+    return runCampaignSwitch([admittedCurrentId, campaignId], async () => {
+    if (useAppStore.getState().activeCampaignId !== admittedCurrentId) throw new Error('stale-campaign-switch');
+    await registerCampaignSession(campaignId);
     let managedLifecycle = true;
     try { managedLifecycle = (await loadDraftLifecycle(campaignId)).managed; }
     catch (error) { console.warn('[Lifecycle] Read-only hydration:', error); }
@@ -285,7 +291,10 @@ export async function hydrateCampaign(campaignId: string) {
     const relationshipMemories = state?.context?.relationshipMemory === true ? await loadRelationshipMemories(campaignId) : { npcToMc: [], npcToNpc: [] };
 
     const rawContext: GameContext = { ...DEFAULT_CONTEXT, ...(state?.context ?? {}) } as GameContext;
-    const migratedContext = migrateLegacyContext(rawContext);
+    const canonicalCore = captureStateSaveToken(campaignId)?.format === 'canonical-state-save-token-v1';
+    // SQL hydration already supplies adopted identity, inventory and health.
+    // Legacy repair must never invent or normalize those records on a read.
+    const migratedContext = canonicalCore ? rawContext : migrateLegacyContext(rawContext);
 
     // v1→v2 divergence register migration: wipe-and-restart
     let register: DivergenceRegister;
@@ -311,7 +320,7 @@ export async function hydrateCampaign(campaignId: string) {
     // into `context.playerCharacter`. Idempotent — no-op on already-migrated
     // campaigns. If migration strips a row, persist the trimmed ledger back to
     // disk so the legacy row doesn't复活 on next hydrate.
-    const pcMigration = migratePCIntoContext(migratedContext, npcs ?? []);
+    const pcMigration = canonicalCore ? { context:migratedContext,npcLedger:npcs ?? [],migrated:false } : migratePCIntoContext(migratedContext, npcs ?? []);
     let finalContext = pcMigration.context;
     const finalNpcLedger = pcMigration.npcLedger;
     if (pcMigration.migrated) {
@@ -369,6 +378,7 @@ export async function hydrateCampaign(campaignId: string) {
         console.warn('[Hydrator] Arc migration failed (non-fatal); context.arcs left intact:', e);
     }
 
+    if (useAppStore.getState().activeCampaignId !== admittedCurrentId) throw new Error('stale-campaign-switch');
     useAppStore.setState({
         context: finalContext,
         messages: finalMessages,
@@ -408,4 +418,5 @@ export async function hydrateCampaign(campaignId: string) {
     try { await loadDraftLifecycle(campaignId, true); }
     catch (error) { console.warn('[Lifecycle] Mutation remains blocked:', error); }
     emitCoreEvent('campaign.opened', { campaignId });
+    });
 }

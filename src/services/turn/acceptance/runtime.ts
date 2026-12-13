@@ -1,9 +1,11 @@
 import { acceptanceCandidate } from '@narrative/engine/contracts/draftLifecycle';
-import type { LegacyAcceptanceCommand } from '@narrative/engine/contracts/legacyAcceptance';
+import { canonicalAcceptanceCandidate } from '@narrative/engine/contracts/canonicalDraftLifecycle';
+import { acceptanceCampaign } from '@narrative/engine/contracts/hostAcceptance';
+import type { HostAcceptanceCommand } from '@narrative/engine/contracts/hostAcceptance';
 import { API_BASE } from '../../../lib/apiBase';
 import { useAppStore } from '../../../store/useAppStore';
 import { saveCampaignState } from '../../../store/campaignStore';
-import { drainStateSaves } from '../../../store/campaignStateTransport';
+import { drainStateSaves,canonicalStorageHeaders } from '../../../store/campaignStateTransport';
 import { flushAllPendingSaves, cancelPendingSaves } from '../../../store/slices/campaignSlice';
 import { activeDraft, loadDraftLifecycle } from '../drafts/runtime';
 import type { TurnState } from '../turnOrchestrator';
@@ -14,11 +16,11 @@ import { captureWorldMapSolverInputs, hasPreparedWorldMap, installWorldMapPublic
 
 type Store = ReturnType<typeof useAppStore.getState>;
 interface Outcome { head: string; revisionId: string; hash: string; worldmapProjection?: unknown }
-interface Publication extends AcceptancePreparation { outcome: Outcome; command: LegacyAcceptanceCommand; index: Store['archiveIndex']; chapters: Store['chapters'] }
+interface Publication extends AcceptancePreparation { outcome: Outcome; command: HostAcceptanceCommand; index: Store['archiveIndex']; chapters: Store['chapters'] }
 interface Prepared extends AcceptancePreparation { status: 'prepare' | 'in-progress' | 'duplicate'; logicalKey?: string }
 
 async function request<T>(id: string, action: string, body: object): Promise<T> {
-    const response = await fetch(`${API_BASE}/campaigns/${id}/acceptance/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const response = await fetch(`${API_BASE}/campaigns/${id}/acceptance/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...canonicalStorageHeaders(id) }, body: JSON.stringify(body) });
     const value = await response.json();
     if (!response.ok) throw new Error(value.code ?? `acceptance-http-${response.status}`);
     return value;
@@ -61,7 +63,7 @@ export async function acceptManagedTurn(original: TurnState, messages: ChatMessa
         if (view.unsavedRequest || view.document?.conflicts.length) throw new Error('draft-recovery-required');
         const message = initial.messages.find(message => message.id === set.assistantMessageId);
         if (!message) throw new Error('missing-selected-message');
-        const candidate = acceptanceCandidate(set, message.content);
+        const candidate = 'campaignId' in set ? canonicalAcceptanceCandidate(set, message.content) : acceptanceCandidate(set, message.content);
         let runtimeInput: unknown;
         if (!pending) {
             await flushAllPendingSaves(); await drainStateSaves(id);
@@ -77,7 +79,7 @@ export async function acceptManagedTurn(original: TurnState, messages: ChatMessa
             if (prepared.status === 'in-progress') await request(id, 'recover', { logicalKey: prepared.logicalKey });
             await install(id, prepared.logicalKey); return;
         }
-        const logicalKey = `${prepared.command.campaignInstance}/narrative-evidence/command-id/${prepared.command.commandId}`;
+        const logicalKey = prepared.logicalKey ?? `${acceptanceCampaign(prepared.command)}/narrative-evidence/command-id/${prepared.command.commandId}`;
         await loadDraftLifecycle(id);
         useAppStore.setState({ draftLifecycle: { ...useAppStore.getState().draftLifecycle!, status: 'recovering' } });
         if (hasPreparedWorldMap()) {

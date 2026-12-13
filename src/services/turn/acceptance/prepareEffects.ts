@@ -19,11 +19,13 @@ import { createWorldMapPreparation, hasPreparedWorldMap } from './worldmapPrepar
 import type { WorldMapInputs, WorldMapPreparation } from './worldmapPreparation.js';
 import { movementPositionKey } from '../storyMovement';
 import { recordedTurnInputs } from './recordedTurnInputs';
+import { validateOptionalCoreProposal, validateOptionalNpcCoreProposal, validateOptionalPresenceProposal, validateOptionalPlayerProposal } from './optionalCoreProposal';
 
 type StoreState = ReturnType<typeof useAppStore.getState>;
 export interface AcceptancePreparation {
+    coreControl?: import('../../../types').CoreControlSnapshot;
     ticketId: string;
-    command: import('@narrative/engine/contracts/legacyAcceptance').LegacyAcceptanceCommand;
+    command: import('@narrative/engine/contracts/hostAcceptance').HostAcceptanceCommand;
     preview: { sceneId: string; block: string; index: ArchiveIndexEntry[]; chapters: ArchiveChapter[] };
     chapterSeal: { sealedChapter: ArchiveChapter; newOpenChapter: ArchiveChapter } | null;
     state: { context: GameContext; messages: ChatMessage[]; condenser: StoreState['condenser']; bookkeepingTurnCounter?: number;
@@ -43,9 +45,14 @@ export interface AcceptancePreparation {
 }
 
 const clone = <T>(value: T): T => structuredClone(value);
-const equal = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
+const ordered = (value: unknown): unknown => Array.isArray(value) ? value.map(ordered)
+    : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>[key,ordered(item)])) : value;
+// SQL and the renderer serialize object keys in different orders. Array order
+// and every value remain significant to the frozen preparation comparison.
+const equal = (left: unknown, right: unknown) => JSON.stringify(ordered(left)) === JSON.stringify(ordered(right));
 
 export async function prepareTurnEffects(preparation: AcceptancePreparation, original: TurnState, messages: ChatMessage[], story: string) {
+    if (preparation.command.binding === 'canonical-preparation-v1' && !preparation.coreControl) throw new Error('canonical-control-preparation-required');
     const live = useAppStore.getState(), initialMessages = clone(preparation.state.messages), notifications: (() => void)[] = [];
     if (!equal(preparation.state.context, live.context)) throw new Error('acceptance-live-context-source-conflict');
     const readLiveVersion = () => {
@@ -57,7 +64,7 @@ export async function prepareTurnEffects(preparation: AcceptancePreparation, ori
     const recorded = preparation.turnInputs ? recordedTurnInputs(preparation.turnInputs) : undefined;
     let revoked = false;
     let requiredWriterFailure: Error | undefined;
-    const jobs: Promise<void>[] = [], jobStatus: { label: string; status: string }[] = [];
+    const jobs: Promise<void>[] = [], jobStatus: { label: string; status: string; reason?: string }[] = [];
     const data = { ...live, context: clone(preparation.state.context), messages: clone(initialMessages), npcLedger: clone(preparation.npcs),
         locationLedger: clone(preparation.locations), modTables: clone(preparation.modTables), archiveIndex: clone(original.archiveIndex),
         timeline: clone(preparation.timeline), chapters: clone(original.chapters), divergenceRegister: clone(preparation.divergence ?? live.divergenceRegister),
@@ -149,6 +156,22 @@ export async function prepareTurnEffects(preparation: AcceptancePreparation, ori
             chapters = chapters.map(chapter => chapter.chapterId === result.sealedChapter.chapterId ? clone(result.sealedChapter) : chapter); chapters.push(clone(result.newOpenChapter)); return clone(result); },
     } };
     const adapter: TurnEffectAdapter = {
+        ...(preparation.command.binding === 'canonical-preparation-v1' ? { validateOptionalProposal: (kind: 'profile' | 'inventory', value: import('../../../types').CharacterProfile | import('../../../types').InventoryItem[]) => validateOptionalCoreProposal(data.context, kind, value) } : {}),
+        ...(preparation.command.binding === 'canonical-preparation-v1' ? {
+            validateOptionalPlayerProposal: (patch: Partial<import('../../../types').PlayerCharacter>) => {
+                try { validateOptionalPlayerProposal(data.playerCharacter, patch); }
+                catch (error) { jobStatus.push({ label: 'optional-player-core-proposal', status: 'incomplete', reason: 'optional-player-proposal-requires-confirmation' }); throw error; }
+            },
+            validateOptionalPresenceProposal: (place: string | null, feature: string | null) => validateOptionalPresenceProposal(data.context, place, feature),
+            validateOptionalNpcProposal: (id: string, patch: Partial<NPCEntry>) => {
+                try {
+                    const control = preparation.coreControl?.controllers[id];
+                    if (!control) throw new Error('missing-canonical-npc-control');
+                    validateOptionalNpcCoreProposal(data.npcLedger.find(row => row.id === id), patch, control.controller);
+                }
+                catch (error) { jobStatus.push({ label: 'optional-npc-core-proposal', status: 'incomplete', reason: 'optional-npc-proposal-requires-confirmation' }); throw error; }
+            },
+        } : {}),
         recorded,
         generationPosition: preparation.generationPosition,
         ...(preparation.resumed ? { modelCall: async () => {
@@ -163,9 +186,9 @@ export async function prepareTurnEffects(preparation: AcceptancePreparation, ori
         store: effectStore, api: io, notify: notification => notifications.push(notification),
         enqueue: (label, work, model) => {
             if (preparation.resumed && model) { jobStatus.push({ label, status: 'incomplete' }); return Promise.resolve(); }
-            const status = { label, status: 'dispatched' }; jobStatus.push(status);
+            const status: { label: string; status: string; reason?: string } = { label, status: 'dispatched' }; jobStatus.push(status);
             const promise = (model ? backgroundQueue.pushModel(label, work) : backgroundQueue.push(label, work))
-                .then(() => { status.status = 'produced'; }, error => { status.status = 'incomplete'; throw error; });
+                .then(() => { status.status = 'produced'; }, error => { status.status = 'incomplete'; if (/^optional-(?:profile|inventory|presence|npc|player)-proposal-requires-confirmation$/.test(error?.message)) status.reason = error.message; throw error; });
             jobs.push(promise); return promise;
         },
         readRelationships: () => data,
@@ -175,7 +198,7 @@ export async function prepareTurnEffects(preparation: AcceptancePreparation, ori
     };
     const callbacks = Object.fromEntries(Object.entries(mutations).map(([key, value]) => [key, value])) as unknown as TurnCallbacks;
     Object.assign(callbacks, { onCheckingNotes: () => {}, setStreaming: () => {}, getFreshLocationState: () => ({ activeCampaignId: data.activeCampaignId, context: data.context, locationLedger: data.locationLedger }) });
-    const state: TurnState = { ...original, context: data.context, npcLedger: data.npcLedger, effectAdapter: adapter, messages: clone(messages), getMessages: () => clone(messages),
+    const state: TurnState = { ...original, coreControl: preparation.coreControl, context: data.context, npcLedger: data.npcLedger, effectAdapter: adapter, messages: clone(messages), getMessages: () => clone(messages),
         getFreshContext: () => data.context, setChapters: stateView.setChapters, incrementBookkeepingTurnCounter: stateView.incrementBookkeepingTurnCounter,
         resetBookkeepingTurnCounter: stateView.resetBookkeepingTurnCounter };
     const facade = buildHostFacade(state, callbacks, { reactiveStore: effectStore, modelCall: adapter.modelCall });

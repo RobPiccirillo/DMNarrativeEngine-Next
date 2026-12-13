@@ -1,5 +1,8 @@
+import { canonicalInventoryView } from '../canonicalInventoryView';
+import { canonicalPlayerView } from '../canonicalPlayerView';
 import { campaignResourceRequest } from '../campaignStateTransport';
-import { putCampaignState, captureStateSaveToken, drainStateSaves, hasInFlightCampaignSaves } from '../campaignStateTransport';
+import { assertCampaignOpen,campaignSessionsEnabled,runCampaignSwitch } from '../campaignSession';
+import { putCampaignState, captureStateSaveToken, captureQueuedStateSaveToken, drainStateSaves, hasInFlightCampaignSaves } from '../campaignStateTransport';
 import type { StateCreator } from 'zustand';
 import type { ArchiveChapter, ChatMessage, CondenserState, DivergenceRegister, GameContext, LoreChunk, ArchiveIndexEntry, NPCEntry, NpcSuggestion, SemanticFact, EntityEntry, TimelineEvent, InventoryItem, CharacterProfile, PinnedExcerpt, LocationEntry, LocationSuggestion, RelationshipMemoryFault, RelationshipMemoryRecord, GalleryEntry } from '../../types';
 import { DEFAULT_CHARACTER_PROFILE, DEFAULT_INVENTORY, migrateLegacyContext, buildDefaultDiceSystem, normalizeInventoryItem } from '../../types';
@@ -89,7 +92,7 @@ export function debouncedSaveDivergenceRegister(register: DivergenceRegister) {
     if (!campaignId) return;
     const pending = divergenceSaves.get(campaignId);
     if (pending) clearTimeout(pending.timer);
-    const token = captureStateSaveToken(campaignId);
+    const token = captureQueuedStateSaveToken(campaignId);
     const timer = setTimeout(() => {
         divergenceSaves.delete(campaignId);
         void putDivergenceRegister(campaignId, register, token);
@@ -141,7 +144,7 @@ export async function flushAllPendingSaves(): Promise<void> {
         clearTimeout(stateTimer);
         stateTimer = null;
         saves.push(
-            putCampaignState(activeCampaignId, { context, messages, condenser, pinnedExcerpts })
+            putCampaignState(activeCampaignId, { context, messages, condenser, pinnedExcerpts }, stateTimerToken)
         );
     }
 
@@ -177,7 +180,8 @@ export async function flushAllPendingSaves(): Promise<void> {
 export function debouncedSaveCampaignState() {
     if (stateTimer) clearTimeout(stateTimer);
     const scheduledId = _getStateForSave?.().activeCampaignId;
-    const token = scheduledId ? captureStateSaveToken(scheduledId) : undefined;
+    const token = scheduledId ? captureQueuedStateSaveToken(scheduledId) : undefined;
+    stateTimerToken = token;
     stateTimer = setTimeout(() => {
         stateTimer = null;
         if (!_getStateForSave) return;
@@ -189,11 +193,12 @@ export function debouncedSaveCampaignState() {
 }
 
 let loreTimer: ReturnType<typeof setTimeout> | null = null;
+let stateTimerToken: ReturnType<typeof captureStateSaveToken>;
 let loreToken: ReturnType<typeof captureStateSaveToken>;
 function debouncedSaveLoreChunks(campaignId: string | null, chunks: LoreChunk[]) {
     if (!campaignId) return;
     if (loreTimer) clearTimeout(loreTimer);
-    const token = captureStateSaveToken(campaignId);
+    const token = captureQueuedStateSaveToken(campaignId);
     loreToken = token;
     loreTimer = setTimeout(() => {
         loreTimer = null;
@@ -210,7 +215,7 @@ let npcToken: ReturnType<typeof captureStateSaveToken>;
 export function debouncedSaveNPCLedger(campaignId: string | null, npcs: NPCEntry[]) {
     if (!campaignId) return;
     if (npcTimer) clearTimeout(npcTimer);
-    const token = captureStateSaveToken(campaignId);
+    const token = captureQueuedStateSaveToken(campaignId);
     npcToken = token;
     npcTimer = setTimeout(() => {
         npcTimer = null;
@@ -467,7 +472,8 @@ const locationSliceDescriptor = {
     hooks: { onRemove: ((campaignId: string, id: string, state: CampaignDeps) => {
         preOpBackup(campaignId, 'pre-delete-location');
         if (state.context.currentPlaceId !== id) return undefined;
-        const context = migrateLegacyContext({ ...state.context, currentPlaceId: null, currentFeature: null });
+        const next = { ...state.context, currentPlaceId: null, currentFeature: null };
+        const context = captureStateSaveToken(campaignId)?.format==='canonical-state-save-token-v1' ? next : migrateLegacyContext(next);
         debouncedSaveCampaignState();
         return { context };
     }) as never },
@@ -492,6 +498,9 @@ export const createCampaignSlice: StateCreator<CampaignDeps, [], [], CampaignSli
     return {
     activeCampaignId: null,
     setActiveCampaign: async (id) => {
+        const admittedCurrentId = get().activeCampaignId;
+        return runCampaignSwitch([admittedCurrentId, id], async () => {
+        if (get().activeCampaignId !== admittedCurrentId) throw new Error('stale-campaign-switch');
         // Swipe Generation v1 — commit any pending turn for the CURRENT campaign
         // before switching. The arc/agency ticks + archive append derived at
         // commit read the OLD campaign's state, so a deferred commit must fire
@@ -502,6 +511,7 @@ export const createCampaignSlice: StateCreator<CampaignDeps, [], [], CampaignSli
         // OLD campaign's state from the live store.
         const currentId = get().activeCampaignId;
         if (id !== currentId) {
+            if (currentId && campaignSessionsEnabled()) await assertCampaignOpen(currentId);
             try {
                 const { commitPendingTurn } = await import('../../services/turn/pendingCommit');
                 await commitPendingTurn();
@@ -552,6 +562,8 @@ export const createCampaignSlice: StateCreator<CampaignDeps, [], [], CampaignSli
         // `disposeCampaignSubscriptions(currentId)` above has already revoked
         // the mod's reactive handles by the time this arrives. Survivable — a
         // teardown handler reads the payload, not a subscription.
+        if (currentId && currentId !== id && campaignSessionsEnabled()) await assertCampaignOpen(currentId);
+        if (get().activeCampaignId !== admittedCurrentId) throw new Error('stale-campaign-switch');
         if (currentId && currentId !== id) {
             emitCoreEvent('campaign.closing', { campaignId: currentId, nextCampaignId: id });
         }
@@ -581,6 +593,7 @@ export const createCampaignSlice: StateCreator<CampaignDeps, [], [], CampaignSli
                 }
             }, 10 * 60 * 1000);
         }
+        });
     },
     loreChunks: [],
     setLoreChunks: (chunks) => set((s) => {
@@ -774,9 +787,11 @@ export const createCampaignSlice: StateCreator<CampaignDeps, [], [], CampaignSli
     context: migrateLegacyContext({}),
     updateContext: (patch) =>
         set((s) => {
-            const newContext = migrateLegacyContext({ ...s.context, ...patch });
+            const canonical = s.activeCampaignId && captureStateSaveToken(s.activeCampaignId)?.format === 'canonical-state-save-token-v1';
+            const merged = { ...s.context, ...patch };
+            const newContext = canonicalPlayerView(s.activeCampaignId, s.context, canonicalInventoryView(s.activeCampaignId, s.context, canonical ? merged : migrateLegacyContext(merged), patch), patch);
             debouncedSaveCampaignState();
-            return { context: newContext };
+            return { context: newContext, ...(canonical ? { inventoryItems:newContext.inventoryItems,playerCharacter: newContext.playerCharacter ?? null, characterProfileData: newContext.characterProfileData ?? s.characterProfileData } : {}) };
         }),
 
     addGalleryUpload: (entry) =>
@@ -815,34 +830,35 @@ export const createCampaignSlice: StateCreator<CampaignDeps, [], [], CampaignSli
     inventoryItems: DEFAULT_INVENTORY,
     setInventoryItems: (items) => set((s) => {
         const normalized = (items || []).map(normalizeInventoryItem);
-        const newContext = { ...s.context, inventoryItems: normalized };
+        const newContext = canonicalInventoryView(s.activeCampaignId, s.context, { ...s.context, inventoryItems: normalized });
         debouncedSaveCampaignState();
         return { context: newContext, inventoryItems: normalized } as Partial<CampaignDeps>;
     }),
     updateInventoryItem: (id, patch) => set((s) => {
         const newItems = s.inventoryItems.map(it => it.id === id ? normalizeInventoryItem({ ...it, ...patch }) : it);
-        const newContext = { ...s.context, inventoryItems: newItems };
+        const newContext = canonicalInventoryView(s.activeCampaignId, s.context, { ...s.context, inventoryItems: newItems });
         debouncedSaveCampaignState();
         return { context: newContext, inventoryItems: newItems };
     }),
     removeInventoryItem: (id) => set((s) => {
         const newItems = s.inventoryItems.filter(it => it.id !== id);
-        const newContext = { ...s.context, inventoryItems: newItems };
+        const newContext = canonicalInventoryView(s.activeCampaignId, s.context, { ...s.context, inventoryItems: newItems });
         debouncedSaveCampaignState();
         return { context: newContext, inventoryItems: newItems };
     }),
     addInventoryItem: (item) => set((s) => {
         const normalizedItem = normalizeInventoryItem(item);
         const newItems = [...s.inventoryItems, normalizedItem];
-        const newContext = { ...s.context, inventoryItems: newItems };
+        const newContext = canonicalInventoryView(s.activeCampaignId, s.context, { ...s.context, inventoryItems: newItems });
         debouncedSaveCampaignState();
         return { context: newContext, inventoryItems: newItems };
     }),
     characterProfileData: DEFAULT_CHARACTER_PROFILE,
     setCharacterProfileData: (p) => set((s) => {
-        const newContext = { ...s.context, characterProfileData: p };
+        const newContext = canonicalPlayerView(s.activeCampaignId, s.context, { ...s.context, characterProfileData: p }, { characterProfileData: p });
         debouncedSaveCampaignState();
-        return { context: newContext, characterProfileData: p } as Partial<CampaignDeps>;
+        const canonical = s.activeCampaignId && captureStateSaveToken(s.activeCampaignId)?.format === 'canonical-state-save-token-v1';
+        return { context: newContext, characterProfileData: p, ...(canonical ? { playerCharacter: newContext.playerCharacter ?? null } : {}) } as Partial<CampaignDeps>;
     }),
 
     // ── Player Character (WO-A rewrite 2 §2) ─────────────────────────────
@@ -857,16 +873,18 @@ export const createCampaignSlice: StateCreator<CampaignDeps, [], [], CampaignSli
     setRelationshipMemories: (npcToMc, npcToNpc) => set({ relationshipMemoriesNpcToMc: npcToMc, relationshipMemoriesNpcToNpc: npcToNpc } as Partial<CampaignDeps>),
     addRelationshipMemoryFault: (fault) => set((state) => ({ relationshipMemoryFaults: [...state.relationshipMemoryFaults, fault] } as Partial<CampaignDeps>)),
     setPlayerCharacter: (pc) => set((s) => {
-        const newContext = { ...s.context, playerCharacter: pc ?? null };
+        const newContext = canonicalPlayerView(s.activeCampaignId, s.context, { ...s.context, playerCharacter: pc ?? null }, { playerCharacter: pc ?? null });
         debouncedSaveCampaignState();
-        return { context: newContext, playerCharacter: pc } as Partial<CampaignDeps>;
+        const canonical = s.activeCampaignId && captureStateSaveToken(s.activeCampaignId)?.format === 'canonical-state-save-token-v1';
+        return { context: newContext, playerCharacter: pc, ...(canonical ? { characterProfileData: newContext.characterProfileData ?? s.characterProfileData } : {}) } as Partial<CampaignDeps>;
     }),
     updatePlayerCharacter: (patch) => set((s) => {
         if (!s.playerCharacter) return {} as Partial<CampaignDeps>;
         const merged = { ...s.playerCharacter, ...patch };
-        const newContext = { ...s.context, playerCharacter: merged };
+        const newContext = canonicalPlayerView(s.activeCampaignId, s.context, { ...s.context, playerCharacter: merged }, { playerCharacter: merged });
         debouncedSaveCampaignState();
-        return { context: newContext, playerCharacter: merged } as Partial<CampaignDeps>;
+        const canonical = s.activeCampaignId && captureStateSaveToken(s.activeCampaignId)?.format === 'canonical-state-save-token-v1';
+        return { context: newContext, playerCharacter: merged, ...(canonical ? { characterProfileData: newContext.characterProfileData ?? s.characterProfileData } : {}) } as Partial<CampaignDeps>;
     }),
 
     // ── Mod tables (WO-P5-05) ───────────────────────────────────────────

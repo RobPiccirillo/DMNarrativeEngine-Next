@@ -1,0 +1,426 @@
+{
+  "source": {
+    "branch": "phase/4-transactional-canonical-core",
+    "startingCommit": "5f4ec17efcee252a3a06d6bf8b6d5538666daa35",
+    "date": "2026-11-19"
+  },
+  "completion": "INCOMPLETE — production integration and Package C are not implemented",
+  "environment": {
+    "node": "v24.13.0",
+    "platform": "win32",
+    "arch": "x64",
+    "cpu": "AMD Ryzen 7 9800X3D 8-Core Processor",
+    "logicalCpus": 16
+  },
+  "initialClosure": [
+    {
+      "name": "engine-build",
+      "command": "node node_modules/typescript/bin/tsc -p packages/engine/tsconfig.json",
+      "cwd": ".",
+      "code": 0,
+      "signal": null,
+      "milliseconds": 853
+    },
+    {
+      "name": "engine-boundary",
+      "command": "node packages/engine/scripts/boundary-gate.mjs",
+      "cwd": ".",
+      "code": 0,
+      "signal": null,
+      "milliseconds": 65
+    },
+    {
+      "name": "engine-tests",
+      "command": "node <workspace>\\node_modules\\vitest\\vitest.mjs run",
+      "cwd": "packages/engine",
+      "code": 0,
+      "signal": null,
+      "milliseconds": 1157
+    },
+    {
+      "name": "contract-typecheck",
+      "command": "node node_modules/typescript/bin/tsc -p packages/engine/tsconfig.contracts.json",
+      "cwd": ".",
+      "code": 0,
+      "signal": null,
+      "milliseconds": 1002
+    },
+    {
+      "name": "architecture",
+      "command": "node scripts/architecture/check-writers.mjs",
+      "cwd": ".",
+      "code": 0,
+      "signal": null,
+      "milliseconds": 6048
+    },
+    {
+      "name": "inference",
+      "command": "node scripts/architecture/check-inference.mjs",
+      "cwd": ".",
+      "code": 1,
+      "signal": null,
+      "milliseconds": 2345
+    },
+    {
+      "name": "migration",
+      "command": "node scripts/architecture/check-migration.mjs",
+      "cwd": ".",
+      "code": 1,
+      "signal": null,
+      "milliseconds": 3140
+    },
+    {
+      "name": "i18n",
+      "command": "node scripts/i18n-check.mjs",
+      "cwd": ".",
+      "code": 0,
+      "signal": null,
+      "milliseconds": 144
+    },
+    {
+      "name": "frontend-typecheck",
+      "command": "node node_modules/typescript/bin/tsc -b",
+      "cwd": ".",
+      "code": 0,
+      "signal": null,
+      "milliseconds": 14987
+    },
+    {
+      "name": "frontend-build",
+      "command": "node node_modules/vite/bin/vite.js build",
+      "cwd": ".",
+      "code": 0,
+      "signal": null,
+      "milliseconds": 7062
+    },
+    {
+      "name": "phase0-eval",
+      "command": "node scripts/run-eval.mjs compare",
+      "cwd": ".",
+      "code": 0,
+      "signal": null,
+      "milliseconds": 42506
+    },
+    {
+      "name": "full-application",
+      "command": "node node_modules/vitest/vitest.mjs run",
+      "cwd": ".",
+      "code": 1,
+      "signal": null,
+      "milliseconds": 111209
+    },
+    {
+      "name": "base-app",
+      "command": "node node_modules/vitest/vitest.mjs run src/services/turn/__tests__/baseAppGate/baseAppGate.test.ts",
+      "cwd": ".",
+      "code": 0,
+      "signal": null,
+      "milliseconds": 3946
+    },
+    {
+      "name": "phase0-determinism",
+      "command": "node scripts/run-eval.mjs verify-determinism",
+      "cwd": ".",
+      "code": 0,
+      "signal": null,
+      "milliseconds": 68288
+    },
+    {
+      "name": "phase1l-determinism",
+      "command": "node scripts/run-eval.mjs verify-determinism --suite phase-1l-constrained-v1",
+      "cwd": ".",
+      "code": 0,
+      "signal": null,
+      "milliseconds": 61393
+    },
+    {
+      "name": "phase2-eval",
+      "command": "node scripts/phase2/evaluate-persistence.mjs",
+      "cwd": ".",
+      "code": 0,
+      "signal": null,
+      "milliseconds": 2215
+    },
+    {
+      "name": "phase3-eval",
+      "command": "node scripts/phase3/evaluate-acceptance.mjs verify-determinism",
+      "cwd": ".",
+      "code": 0,
+      "signal": null,
+      "milliseconds": 148597
+    },
+    {
+      "name": "phase4-eval",
+      "command": "node scripts/phase4/evaluate-authority.mjs --repeat",
+      "cwd": ".",
+      "code": 0,
+      "signal": null,
+      "milliseconds": 28569
+    }
+  ],
+  "corrections": [
+    {
+      "gate": "inference",
+      "finding": "CRLF-only Markdown mismatch",
+      "resolution": "Gate normalizes CRLF; generator preserves existing newline convention.",
+      "recheckExitCode": 0
+    },
+    {
+      "gate": "migration",
+      "finding": "Initial new raw-SQL recognition also caught existing staging/vector-only queries.",
+      "resolution": "Recognizes named Phase 4 core tables and preserves staging/vector boundaries; no blanket exemption.",
+      "recheckExitCode": 0
+    },
+    {
+      "gate": "full-application",
+      "finding": "Two 5000ms source-census timeouts under competing full/evaluator workload; one CRLF projection equality failure.",
+      "resolution": "Corrected newline handling; affected architecture checks passed and full suite rerun with four workers passed."
+    }
+  ],
+  "fullApplicationRecheck": {
+    "command": "npm run test:run -- --maxWorkers=4",
+    "exitCode": 0,
+    "passedFiles": 448,
+    "skippedFiles": 3,
+    "passedTests": 6010,
+    "skippedTests": 3,
+    "durationMs": 201360,
+    "scopeNote": "Full run preceded the final private row-token/evidence-ID/privacy refinements; affected Phase 4 tests were rerun after those refinements."
+  },
+  "finalAffected": {
+    "command": "npm run test:phase4",
+    "exitCode": 0,
+    "passedFiles": 5,
+    "passedTests": 42
+  },
+  "finalArchitectureRecheck": {
+    "affectedFiles": 4,
+    "passedTests": 43,
+    "command": "vitest run providerInventory extensionFreeze migrationBoundary phase4Boundary --maxWorkers=2",
+    "exitCode": 0
+  },
+  "finalStaticRechecks": {
+    "architecture": 0,
+    "inference": 0,
+    "migration": 0,
+    "i18n": 0,
+    "changedFileLintNewFindings": 0,
+    "writerProjection": {
+      "byteStable": true,
+      "matchesCommittedProjection": true,
+      "sha256": "386dce0be5a7ca6f4b9f3b2734c9439990def27d54ce86e9bd4433dd3b85380b"
+    },
+    "diffCheck": {
+      "exitCode": 0
+    }
+  },
+  "evaluations": {
+    "phase0": "PASS; five MATCH scenarios; baseline VALID; BYTE_STABLE",
+    "phase1l": "PASS; seven scenarios; BYTE_STABLE",
+    "phase2": "PASS",
+    "phase3": "PASS; 308 tests; BYTE_STABLE",
+    "phase4": "PASS_FOR_DECLARED_SCOPE; four repository fixtures repeated BYTE_STABLE; Phase 4 INCOMPLETE"
+  },
+  "liveSmoke": {
+    "status": "NOT_RUN",
+    "reason": "Production adopted gameplay and Phase 3 storage integration are not implemented. No endpoint-unavailability claim.",
+    "modelSettingsChanged": false
+  },
+  "graph": {
+    "instructedScript": "scripts/patch-graph-imports.mjs",
+    "present": false,
+    "rebuilt": false
+  },
+  "baselineFilesChanged": [],
+  "workflow": {
+    "realCampaignsConverted": 0,
+    "subagentsSpawned": 0,
+    "independentReviewPerformed": false,
+    "merged": false,
+    "tagged": false,
+    "phase4CStarted": false,
+    "laterPhasesStarted": false
+  },
+  "shadowAcceptanceCheckpoint": {
+    "date": "2026-11-24",
+    "completion": "INCOMPLETE",
+    "application": {
+      "passed": 6158,
+      "skipped": 3,
+      "files": 457,
+      "skippedFiles": 3,
+      "log": ".eval-output/phase4/application-20261124-shadow-acceptance.log",
+      "scope": "Full run before the final independent shadow-evidence negative; subsequent affected tests cover it."
+    },
+    "focused": {
+      "passed": 193,
+      "files": 14,
+      "log": ".eval-output/phase4/focused-20261124-shadow-acceptance.log"
+    },
+    "subsequentCoreAndShadow": {
+      "passed": 50,
+      "scope": "Includes unmaterialized shadow alias rejection; after full run."
+    },
+    "engine": {
+      "passed": 476,
+      "purity": "PASS"
+    },
+    "contracts": "PASS",
+    "frontendBuild": "PASS",
+    "i18n": "PASS",
+    "architectureAndBaseApp": {
+      "passed": 146,
+      "files": 11
+    },
+    "writerInventory": {
+      "status": "PASS",
+      "writers": 224
+    },
+    "migration": "PASS",
+    "inference": "PASS",
+    "changedScopeLint": "PASS",
+    "diffCheck": "PASS",
+    "evaluator": {
+      "status": "PASS_FOR_DECLARED_SCOPE",
+      "repositoryFixtures": 4,
+      "additionalScenarios": 4,
+      "byteStable": true,
+      "sha256": "5d0c76cf327f4a2d2752deb6a3ead27e82529560ecee5e2f29e8d48d36a5cb2b",
+      "completion": "INCOMPLETE"
+    },
+    "liveSmoke": "NOT RUN; production 4B2 remains incomplete",
+    "realCampaignsConverted": 0,
+    "independentReviewPerformed": false,
+    "subsequentShadow": {
+      "passed": 33,
+      "scope": "Includes linkage of issued actor/item aliases to the projection change set."
+    },
+    "writerProjection": {
+      "status": "BYTE_STABLE",
+      "sha256": "0fa1b4df0a5c2b71417cfbfe6b11be190ee166b1bfd9e9ebf37d3e321c8ed21d"
+    },
+    "phase3": {
+      "status": "PASS",
+      "passed": 311,
+      "failed": 0,
+      "determinism": "BYTE_STABLE",
+      "baselineRepinned": false,
+      "log": ".eval-output/phase4/phase3-20261124-shadow-acceptance.log"
+    }
+  },
+  "shadowComparisonAndQuiescenceCheckpoint": {
+    "date": "2026-11-24",
+    "completion": "INCOMPLETE",
+    "application": {
+      "passed": 6173,
+      "skipped": 3,
+      "files": 458,
+      "skippedFiles": 3,
+      "maxWorkers": 4,
+      "log": ".eval-output/phase4/application-20261124-optional-work-bounded.log",
+      "scope": "All production changes through switch and optional background guards; the later additional queue integration test passed in the affected run."
+    },
+    "focused": {
+      "passed": 202,
+      "files": 14,
+      "maxWorkers": 4,
+      "log": ".eval-output/phase4/focused-20261124-optional-work-bounded.log"
+    },
+    "subsequentAffected": {
+      "passed": 83,
+      "files": 11,
+      "log": ".eval-output/phase4/optional-work-integration-tests.log",
+      "scope": "Includes the actual optional queue callback rejecting a stale scheduling epoch."
+    },
+    "earlierApplication": {
+      "passed": 6167,
+      "skipped": 3,
+      "log": ".eval-output/phase4/application-20261124-shadow-holder.log"
+    },
+    "concurrentAttempts": {
+      "application": {
+        "passed": 6163,
+        "failed": 9,
+        "skipped": 3,
+        "log": ".eval-output/phase4/application-20261124-optional-work.log"
+      },
+      "focused": {
+        "passed": 196,
+        "failed": 6,
+        "log": ".eval-output/phase4/focused-20261124-optional-work.log"
+      },
+      "disposition": "Concurrent broad runs hit 5-second test timeouts, including a cleanup error after timeout. Complete bounded-worker reruns passed without fixture/assertion/timeout changes."
+    },
+    "phase0": {
+      "baseline": "VALID",
+      "determinism": "5 BYTE_STABLE",
+      "matches": 5,
+      "knownTargetDisposition": "unchanged",
+      "log": ".eval-output/phase4/phase0-20261124-switch-fence.log"
+    },
+    "phase1L": {
+      "baseline": "UNPINNED",
+      "determinism": "7 BYTE_STABLE",
+      "log": ".eval-output/phase4/phase1l-20261124-switch-fence.log"
+    },
+    "phase2": {
+      "status": "PASS",
+      "log": ".eval-output/phase4/phase2-20261124-shadow-comparison.log"
+    },
+    "phase3": {
+      "status": "PASS",
+      "passed": 311,
+      "failed": 0,
+      "determinism": "BYTE_STABLE",
+      "log": ".eval-output/phase4/phase3-20261124-switch-fence.log"
+    },
+    "evaluator": {
+      "status": "PASS_FOR_DECLARED_SCOPE",
+      "repositoryFixtures": 4,
+      "additionalScenarios": 4,
+      "byteStable": true,
+      "sha256": "6c718d5aa67267aac43b6312f3cddfd5bbad0410aa2f7455fc5778422854a1fd",
+      "completion": "INCOMPLETE",
+      "log": ".eval-output/phase4/evaluator-20261124-optional-work.log"
+    },
+    "engine": {
+      "passed": 476,
+      "purity": "PASS",
+      "scope": "Earlier continuation run; no engine implementation changed in the renderer continuation."
+    },
+    "contracts": "PASS; repeated during changed-source continuation",
+    "frontendBuild": {
+      "status": "PASS",
+      "log": ".eval-output/phase4/build-20261124-optional-guards.log"
+    },
+    "writerInventory": {
+      "status": "PASS",
+      "writers": 225,
+      "producers": 156,
+      "sinks": 69,
+      "frozenSites": 573,
+      "frozenFiles": 144,
+      "scopeArgumentKeys": "one-for-one updates; counts and dependency permissions unchanged"
+    },
+    "writerProjection": {
+      "status": "BYTE_STABLE",
+      "sha256": "a7ae986623b99095dcdabbd3916b30651f4d584f4ae609d7360cc7910e292645"
+    },
+    "migration": "PASS",
+    "inference": "PASS",
+    "changedFileLint": {
+      "files": 176,
+      "baselineFindings": 0,
+      "currentFindings": 0,
+      "newFindings": 0,
+      "log": ".eval-output/phase4/changed-file-lint-20261124-optional-work.json"
+    },
+    "diffCheck": "PASS",
+    "graphPatch": "Required scripts/patch-graph-imports.mjs absent; no graph rebuild claimed",
+    "baselinesRepinned": false,
+    "realCampaignsConverted": 0,
+    "liveSmoke": "NOT RUN; production 4B2 remains incomplete",
+    "independentReviewPerformed": false,
+    "remaining": "Complete producer/typed-refresh integration and Package B gate; all production Package C lifecycle/publication/recovery operations; full authority matrix, final closure and live smoke."
+  }
+}

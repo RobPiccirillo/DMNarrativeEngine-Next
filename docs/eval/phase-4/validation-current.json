@@ -1,0 +1,316 @@
+{
+  "format": "phase4-final-validation-v1",
+  "sourceDigest": "f63f2bb858ce9c25c05e747518579dd7bdbe130200af99f149ff1e483d863183",
+  "checks": [
+    {
+      "id": "blockers-focused",
+      "code": 0,
+      "commands": [
+        [
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "server/__tests__/phase4/blockerRemediation.test.js",
+          "server/__tests__/phase4/configuredPrivateRoot.test.js",
+          "server/__tests__/phase4/completionEvidence.test.js",
+          "src/architecture/__tests__/phase4Boundary.test.ts",
+          "--maxWorkers=2",
+          "--reporter=json",
+          "--outputFile=C:\\Users\\Robert Piccirillo\\Documents\\dev\\DMNarrativeEngine-Next\\.eval-output\\phase4\\final-blockers-focused.json"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-blockers-focused.log",
+      "sha256": "90507b48e8fcc61ff45d13f5099c7772a4fc7a60ab8ed0d2a9fbf2781bf7c40c"
+    },
+    {
+      "id": "phase4",
+      "code": 0,
+      "commands": [
+        [
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "server/__tests__/phase4",
+          "src/architecture/__tests__/phase4Boundary.test.ts",
+          "--maxWorkers=2",
+          "--reporter=json",
+          "--outputFile=C:\\Users\\Robert Piccirillo\\Documents\\dev\\DMNarrativeEngine-Next\\.eval-output\\phase4\\final-phase4.json"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-phase4.log",
+      "sha256": "34b6d6776b6b19a517a45ab801916a2d56366c70722ea2052dd5819faeda6475"
+    },
+    {
+      "id": "application",
+      "code": 0,
+      "commands": [
+        [
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "--maxWorkers=2",
+          "--reporter=json",
+          "--outputFile=C:\\Users\\Robert Piccirillo\\Documents\\dev\\DMNarrativeEngine-Next\\.eval-output\\phase4\\final-application.json"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-application.log",
+      "sha256": "61bfc2a1afc2ae7dff8965bfbd5eda61fb4649f375fdd103780f6196493b2e0d"
+    },
+    {
+      "id": "engine",
+      "code": 0,
+      "commands": [
+        [
+          "C:\\Users\\Robert Piccirillo\\Documents\\dev\\DMNarrativeEngine-Next\\node_modules\\vitest\\vitest.mjs",
+          "run",
+          "--maxWorkers=2",
+          "--reporter=json",
+          "--outputFile=C:\\Users\\Robert Piccirillo\\Documents\\dev\\DMNarrativeEngine-Next\\.eval-output\\phase4\\final-engine.json"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-engine.log",
+      "sha256": "b0bef85ca3988252c63e492b4d9ff837d2d215ec094ac017f0fee0ec58388446"
+    },
+    {
+      "id": "purity",
+      "code": 0,
+      "commands": [
+        [
+          "packages/engine/scripts/boundary-gate.mjs"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-purity.log",
+      "sha256": "4d425fe7c7d319c8fdb5e88f57a77e6b9c938b3a842cf06f701c58c519f3c401"
+    },
+    {
+      "id": "contracts",
+      "code": 0,
+      "commands": [
+        [
+          "node_modules/typescript/bin/tsc",
+          "-p",
+          "packages/engine/tsconfig.contracts.json"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-contracts.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "build",
+      "code": 0,
+      "commands": [
+        [
+          "node_modules/typescript/bin/tsc",
+          "-b"
+        ],
+        [
+          "node_modules/vite/bin/vite.js",
+          "build"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-build.log",
+      "sha256": "0394838c5c0ab9447c27dfd2b0122f8aac7f3c739168bcea6fed42cb3917c83d"
+    },
+    {
+      "id": "base-app",
+      "code": 0,
+      "commands": [
+        [
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "src/services/turn/__tests__/baseAppGate/baseAppGate.test.ts",
+          "--maxWorkers=2"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-base-app.log",
+      "sha256": "ffd4963bf13ed3dd576247a0c08299b230fd780842a98be8e2b9f1b1b5bd8aad"
+    },
+    {
+      "id": "architecture",
+      "code": 0,
+      "commands": [
+        [
+          "scripts/architecture/check-writers.mjs"
+        ],
+        [
+          "node_modules/vitest/vitest.mjs",
+          "run",
+          "src/architecture/__tests__",
+          "--maxWorkers=2"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-architecture.log",
+      "sha256": "477dbe432aa81644d27f2128f2611b79f0abbaa5f9e574e63c15ac379b5a57bb"
+    },
+    {
+      "id": "inference",
+      "code": 0,
+      "commands": [
+        [
+          "scripts/architecture/check-inference.mjs"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-inference.log",
+      "sha256": "9c23317b2dc83b50d592cc6ab7e8fe256f1bfa1b173a5f56da575a81e68d9b38"
+    },
+    {
+      "id": "migration",
+      "code": 0,
+      "commands": [
+        [
+          "scripts/architecture/check-migration.mjs"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-migration.log",
+      "sha256": "ef4471de5dbeeedbedc2ce36f2e8b2e3330df014e58c7ebdda9886b7bc1e9d72"
+    },
+    {
+      "id": "phase0",
+      "code": 0,
+      "commands": [
+        [
+          "scripts/run-eval.mjs",
+          "compare"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-phase0.log",
+      "sha256": "162972095fb936041d23833873f70549280c05562559eb773b711f60de5b0530"
+    },
+    {
+      "id": "phase0-determinism",
+      "code": 0,
+      "commands": [
+        [
+          "scripts/run-eval.mjs",
+          "verify-determinism"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-phase0-determinism.log",
+      "sha256": "01695a28e3071b81faadb7a9d745f27c829abce003c3a076a88f7bc3fe8bf569"
+    },
+    {
+      "id": "phase1l-determinism",
+      "code": 0,
+      "commands": [
+        [
+          "scripts/run-eval.mjs",
+          "verify-determinism",
+          "--suite",
+          "phase-1l-constrained-v1"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-phase1l-determinism.log",
+      "sha256": "ebce18c1f83c129584bc07656e7a2de546465931b5f353cbb8d1653233741562"
+    },
+    {
+      "id": "phase2",
+      "code": 0,
+      "commands": [
+        [
+          "scripts/phase2/evaluate-persistence.mjs"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-phase2.log",
+      "sha256": "87fb4eee06b5939cb23f974478f7d6a4d22f75ff4bdd2933e24404691bda21e7"
+    },
+    {
+      "id": "phase3",
+      "code": 0,
+      "commands": [
+        [
+          "scripts/phase3/evaluate-acceptance.mjs",
+          "verify-determinism"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-phase3.log",
+      "sha256": "dd1c7ef6455274413a0221a5f5b11b2acd78b789103e47729631f40b44099a49"
+    },
+    {
+      "id": "i18n",
+      "code": 0,
+      "commands": [
+        [
+          "scripts/i18n-check.mjs"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-i18n.log",
+      "sha256": "e0679811ac25b28c7c4ec1efbb01cc32536aa51f40cc7ffd020d85836422be2f"
+    },
+    {
+      "id": "changed-lint",
+      "code": 0,
+      "commands": [
+        [
+          "scripts/phase4/changed-lint.mjs"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-changed-lint.log",
+      "sha256": "1fcf6e1f55f3d5044c93dbcc5e4690b8aa6074dafbea8b40330b7a8e350ca9a1"
+    },
+    {
+      "id": "writer-determinism",
+      "code": 0,
+      "commands": [
+        [
+          "scripts/architecture/check-writers.mjs",
+          "--write-report"
+        ],
+        [
+          "scripts/architecture/check-writers.mjs",
+          "--write-report"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-writer-determinism.log",
+      "sha256": "1d16bc95a7c674ecb8117dd6d834f32e7f58279b025f8e5925eba163d9a2c45b"
+    },
+    {
+      "id": "diff-check",
+      "code": 0,
+      "commands": [
+        [
+          "git",
+          "diff",
+          "--check"
+        ]
+      ],
+      "path": ".eval-output/phase4/final-diff-check.log",
+      "sha256": "94e0eea6f6e487286e13cdb178857099355aff616d18c37d0c8d3c6692a3d33b"
+    }
+  ],
+  "reports": [
+    {
+      "path": ".eval-output/phase4/final-blockers-focused.json",
+      "sha256": "a24aa2d86c5589a3d9a92fc51890bd60b6ac9eb28ac6be6eebc70146069c85bd"
+    },
+    {
+      "path": ".eval-output/phase4/final-phase4.json",
+      "sha256": "a96d2b112645c83cfa01dd12f66a1f9a6904f00e336bd64a8d7f571e6323fcbd"
+    },
+    {
+      "path": ".eval-output/phase4/final-application.json",
+      "sha256": "e4fb7f7a87ad30bf141ca628e27f77fd0a03c6426f82c89e939053ac34139760"
+    },
+    {
+      "path": ".eval-output/phase4/final-engine.json",
+      "sha256": "439276de0e40602c147cd1aa17e23fd89a81555474a949f97611512c1e8302f0"
+    }
+  ],
+  "date": "2026-12-10",
+  "scope": "One full application pass after focused C1-C3; full Phase 4, static/build and prior-phase preservation gates; no live rerun",
+  "authorityEvaluator": {
+    "id": "authority-evaluator",
+    "code": 0,
+    "commands": [
+      [
+        "scripts/phase4/evaluate-authority.mjs",
+        "--repeat"
+      ]
+    ],
+    "path": ".eval-output/phase4/final-authority-evaluator.log",
+    "sha256": "35d60147074691fd84aeb4a73d71dd6f2abdc2e4800ee07b2d3501a73375ed61"
+  },
+  "authoritySha256": "eca0c47f5f514c9cb60b61e2dc67495e6fe6dcb32e85cce049b60d13a2928222",
+  "byteStable": true,
+  "retainedLiveSmoke": {
+    "sourceDigest": "699e7a33cb4f68eb3a4f3610c72387bf9b0ce171604f3b22faa5d44451e4aba3",
+    "contentSha256": "bdcb03b763f6d7b1dcd5df6eca9a0834da00b2388d9ff448f00c4f396674179e",
+    "attribution": "Original accepted observation retained unchanged; not a new run against the remediation tree"
+  }
+}

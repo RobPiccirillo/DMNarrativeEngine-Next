@@ -1,0 +1,118 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach,it,expect } from 'vitest';
+import { createStableId } from '@narrative/engine/contracts/identity';
+import { openLiveCampaignDb,liveTransaction } from '../../db/liveCampaignDb.js';
+import { CampaignRepository } from '../../repositories/live/CampaignRepository.js';
+import { AuthorityRepository } from '../../repositories/live/AuthorityRepository.js';
+import { BackupRepository,inspectPlayableRecoveryState } from '../../repositories/live/BackupRepository.js';
+import { createRestoreGeneration } from '../../repositories/live/RestoreRepository.js';
+import { createMutationService } from '../../services/canonicalAuthority/mutationService.js';
+import { AcceptanceStorageRepository } from '../../repositories/live/AcceptanceStorageRepository.js';
+import { canonical,hash } from '../../repositories/live/value.js';
+import { openAuthorityRepository } from '../../repositories/live/AuthorityRouterRepository.js';
+
+const roots=[],handles=[];
+afterEach(()=>{ for (const db of handles.splice(0)) if (db.open) db.close(); for (const root of roots.splice(0)) { if (path.dirname(path.resolve(root))!==path.resolve(os.tmpdir()) || !path.basename(root).startsWith('phase4-restore-')) throw new Error('unsafe-test-cleanup'); fs.rmSync(root,{ recursive:true,force:true }); } });
+it('restores old fiction with new currentness while retaining consumed commands, commit high-water and the whole-core latch',async()=>{
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),'phase4-restore-')); roots.push(root);
+    const file=path.join(root,'live.sqlite'),db=openLiveCampaignDb({ file,mode:'create-candidate' }); handles.push(db);
+    const repo=new CampaignRepository(db),campaign=repo.initialize({ adoptionDigest:'a',incarnation:'i',generation:'g',nonce:'n' }),authority=new AuthorityRepository(db,campaign);
+    liveTransaction(db,()=>{ authority.transition('verify',{ proofDigest:'proof' }); authority.transition('prepare-cutover'); authority.transition('commit-cutover',{ nextEpoch:2 }); authority.openReadiness({ status:'verified',artifactDigest:'b',controlGeneration:3,head:null }); });
+    const backup=path.join(root,'old.sqlite'); await new BackupRepository(db).backup(backup);
+    const command={ campaignId:campaign,commandId:createStableId({ kind:'command',campaign,namespace:'test',key:'consumed' }),domainId:'identity-control',kind:'entity.create',provenance:{ origin:'current-user-action' },expectedOwner:'sqlite.identity',expectedFormatEpoch:2,expectedVersion:{ mode:'create-if-absent' },idempotency:{ mode:'caller-key',key:'consumed' },payload:{ kind:'entity.create',entityKind:'npc',name:'Displaced',controller:'engine',primaryPc:false } };
+    const original=createMutationService({ db,authorize:()=>true }).apply(command,repo.binding());
+    const destination=path.join(root,'restored.sqlite');
+    const state=await createRestoreGeneration({ sourceFile:backup,displaced:db,generation:'new-generation',destination,parentBackupDigest:'backup-digest' });
+    const restored=openLiveCampaignDb({ file:destination,mode:'open-live',binding:{ campaignId:campaign,adoptionDigest:'a',incarnation:'i',generation:state.storage.generation,nonce:state.storage.nonce } }); handles.push(restored);
+    expect(restored.prepare('SELECT count(*) n FROM entities').get().n).toBe(0);
+    expect(state.control.every(row=>row.first_write===1 && row.epoch===3)).toBe(true);
+    const service=createMutationService({ db:restored,authorize:()=>true });
+    expect(service.apply(command,{ nonce:'n' })).toMatchObject({ status:'duplicate',value:original.value,disposition:'displaced' });
+    const fresh={ ...command,commandId:createStableId({ kind:'command',campaign,namespace:'test',key:'fresh' }),idempotency:{ mode:'caller-key',key:'fresh' },expectedFormatEpoch:3 };
+    expect(()=>service.apply(fresh,repo.binding())).toThrow('stale-storage-currentness');
+    const restoredAuthority=new AuthorityRepository(restored,campaign);
+    liveTransaction(restored,()=>restoredAuthority.openReadiness({ status:'verified',artifactDigest:'new-artifact',controlGeneration:state.control[0].control_generation,head:null }));
+    service.apply(fresh,new CampaignRepository(restored).binding());
+    expect(restored.prepare('SELECT sequence FROM canonical_head').get().sequence).toBe(2);
+    expect(()=>liveTransaction(restored,()=>restoredAuthority.transition('rollback',{ nextEpoch:4 }))).toThrow('rollback-prohibited');
+});
+
+it('retains an immutable displaced legacy bundle envelope without importing its working journal or Story',async()=>{
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),'phase4-restore-')); roots.push(root);
+    const db=openLiveCampaignDb({ file:path.join(root,'legacy-outcome.sqlite'),mode:'create-candidate' }); handles.push(db);
+    const allocator=new CampaignRepository(db),campaign=allocator.initialize({ adoptionDigest:'legacy-replay',incarnation:'i',generation:'g',nonce:'n' }),authority=new AuthorityRepository(db,campaign);
+    liveTransaction(db,()=>{ authority.transition('verify',{ proofDigest:'proof' }); authority.transition('prepare-cutover'); authority.transition('commit-cutover',{ nextEpoch:2 }); authority.openReadiness({ status:'verified',artifactDigest:'b',controlGeneration:3,head:null }); });
+    const backup=path.join(root,'before-legacy.sqlite'); await new BackupRepository(db).backup(backup);
+    const key='legacy-instance/narrative-evidence/command-id/legacy-command',candidate={ setId:'old-set',revisionId:'old-revision' },command={ commandId:'legacy-command',payload:candidate },semantic=canonical({ schema:'legacy-story-accept-v1',command }),result={ head:'legacy-result',sceneNumber:1 },bundleDigest='sha256:'+hash('exact-bundle');
+    db.prepare('INSERT INTO command_outcomes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').run(campaign,'narrative-evidence','command-id',key,command.commandId,'legacy-story-accept-v1',semantic,hash(semantic),canonical(result),result.head,'legacy-runtime',3,'current');
+    db.prepare('INSERT INTO adopted_legacy_commands VALUES (?,?,?,?,?,?,?)').run(campaign,key,command.commandId,'completed',1,hash(semantic),JSON.stringify({ status:'completed',commandId:command.commandId,semanticRequest:semantic,semanticDigest:hash(semantic),frozen:{ bundleDigest } }));
+    const file=path.join(root,'retained-legacy.sqlite'),state=await createRestoreGeneration({ sourceFile:backup,displaced:db,generation:'restored-legacy-replay',destination:file,parentBackupDigest:'backup-digest' });
+    const restored=openLiveCampaignDb({ file,mode:'open-live',binding:{ campaignId:campaign,adoptionDigest:'legacy-replay',incarnation:'i',generation:state.storage.generation,nonce:state.storage.nonce } }); handles.push(restored);
+    const acceptance=new AcceptanceStorageRepository(restored,campaign),original=acceptance.load({ logicalKey:key }).commands[0];
+    expect(original).toMatchObject({ status:'completed',outcome:result,frozen:{ candidate,bundleDigest } });
+    expect(acceptance.load({ candidate }).commands).toEqual([original]);
+    expect(acceptance.acknowledge(key,result.head)).toEqual(result);
+    expect(restored.prepare('SELECT count(*) n FROM adopted_legacy_commands').get().n).toBe(0);
+    expect(restored.prepare('SELECT count(*) n FROM turns').get().n).toBe(0);
+    expect(()=>restored.prepare("UPDATE legacy_replay_envelopes SET digest=?").run('f'.repeat(64))).toThrow('immutable-legacy-replay-envelope');
+    expect(()=>restored.prepare('DELETE FROM legacy_replay_envelopes').run()).toThrow('retained-legacy-replay-envelope');
+    const plan=restored.prepare("EXPLAIN QUERY PLAN SELECT * FROM command_outcomes WHERE campaign=? AND semantic_format='legacy-story-accept-v1' AND json_extract(semantic,'$.command.payload.setId')=? AND json_extract(semantic,'$.command.payload.revisionId')=? LIMIT 2").all(campaign,candidate.setId,candidate.revisionId);
+    expect(plan.some(row=>row.detail.includes('legacy_outcome_candidate'))).toBe(true);
+    const repository=openAuthorityRepository({ file,binding:new CampaignRepository(restored).binding() });
+    try {
+        const replay=repository.displacedLegacyAcceptance({ lookup:{ logicalKey:key },targetRegistry:{} });
+        expect(replay.document.commands).toEqual([original]);
+        expect(replay.journal.acknowledge(key,result.head)).toEqual(result);
+        expect(()=>replay.journal.acknowledge(key,'wrong-head')).toThrow('invalid-outcome-acknowledgement');
+        for(const action of ['begin','prepareGroup','apply','complete','recordPreparation','assertPublication']) expect(()=>replay.journal[action]()).toThrow('historical-command-displaced');
+        expect(()=>replay.read()).toThrow('historical-command-displaced');
+        expect(repository.displacedLegacyAcceptance({ lookup:{ logicalKey:'unseen' },targetRegistry:{} })).toBeNull();
+    } finally { repository.close(); }
+});
+
+it('opens and natively backs up a generation beyond the Windows legacy path limit',async()=>{
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),'phase4-restore-')); roots.push(root);
+    const directory=path.join(root,...Array.from({ length:4 },()=> 'canonical-generation-'.repeat(3))); fs.mkdirSync(directory,{ recursive:true });
+    const file=path.join(directory,'live.sqlite'); expect(file.length).toBeGreaterThan(260);
+    const db=openLiveCampaignDb({ file,mode:'create-candidate' }); handles.push(db);
+    const allocator=new CampaignRepository(db); allocator.initialize({ adoptionDigest:'long-path',incarnation:'instance',generation:'generation',nonce:'nonce' });
+    const backup=path.join(directory,'backup.sqlite'); await new BackupRepository(db).backup(backup); db.close();
+    const reopened=openLiveCampaignDb({ file:backup,mode:'inspect-readonly' }); handles.push(reopened); expect(new CampaignRepository(reopened).binding().adoptionDigest).toBe('long-path');
+});
+
+it('retains displaced unfinished acceptance as an immutable subject fence without blocking the restored generation',async()=>{
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),'phase4-restore-')); roots.push(root);
+    const db=openLiveCampaignDb({ file:path.join(root,'live.sqlite'),mode:'create-candidate' }); handles.push(db);
+    const allocator=new CampaignRepository(db),campaign=allocator.initialize({ adoptionDigest:'intent',incarnation:'i',generation:'g',nonce:'n' }),authority=new AuthorityRepository(db,campaign);
+    liveTransaction(db,()=>{ authority.transition('verify',{ proofDigest:'proof' }); authority.transition('prepare-cutover'); authority.transition('commit-cutover',{ nextEpoch:2 }); authority.openReadiness({ status:'verified',artifactDigest:'b',controlGeneration:3,head:null }); });
+    const backup=path.join(root,'before.sqlite'); await new BackupRepository(db).backup(backup);
+    const candidate={ setId:'old-set',revisionId:'old-revision' },command={ domainId:'narrative-evidence',commandId:liveTransaction(db,()=>allocator.allocate('command',campaign)),idempotency:{ mode:'command-id' } },semantic=canonical({ schema:'host-story-preflight-v1',command });
+    db.prepare("INSERT INTO acceptance_preparations(campaign,operation_key,command_id,semantic,candidate,inputs,status) VALUES (?,?,?,?,?,?,'prepared')").run(campaign,'old-key',command.commandId,semantic,canonical(candidate),canonical({ format:'sql-acceptance-envelope-v1',publicSemantic:semantic }));
+    const completedId=liveTransaction(db,()=>allocator.allocate('command',campaign)),result={ head:'displaced-head',sceneNumber:9 };
+    const completedSemantic=canonical({ schema:'mutation-command-v1',command:{ ...command,commandId:completedId } });
+    db.prepare("INSERT INTO command_outcomes VALUES (?,?,'command-id',?,?,?, ?,?,?,?,? ,?,'current')").run(campaign,'narrative-evidence',completedId,completedId,'mutation-command-v1',completedSemantic,hash(completedSemantic),canonical(result),'displaced-head','sqlite.narrative',2);
+    db.prepare("INSERT INTO acceptance_preparations(campaign,operation_key,command_id,semantic,candidate,inputs,status) VALUES (?,?,?,?,?,?,'committed')").run(campaign,'unacknowledged-key',completedId,completedSemantic,canonical({ setId:'committed-set',revisionId:'committed-revision' }),canonical({ format:'sql-acceptance-envelope-v1',publicSemantic:completedSemantic,frozen:{ preparation:{ preview:{ sceneNumber:9 } },plans:[] } }));
+    expect(()=>inspectPlayableRecoveryState(path.join(root,'live.sqlite'))).toThrow('acceptance-recovery-required');
+    db.prepare("UPDATE acceptance_preparations SET status='acknowledged' WHERE operation_key='old-key'").run();
+    expect(()=>inspectPlayableRecoveryState(path.join(root,'live.sqlite'))).toThrow('acceptance-recovery-required');
+    db.prepare("UPDATE acceptance_preparations SET status='prepared' WHERE operation_key='old-key'").run();
+    const destination=path.join(root,'restored.sqlite'); await createRestoreGeneration({ sourceFile:backup,displaced:db,generation:'restored',destination,parentBackupDigest:'snapshot' });
+    const restored=openLiveCampaignDb({ file:destination,mode:'inspect-readonly' }); handles.push(restored);
+    const acceptance=new AcceptanceStorageRepository(restored,campaign);
+    expect(acceptance.load().commands).toEqual([]);
+    expect(()=>acceptance.load({ candidate })).toThrow('historical-command-displaced');
+    expect(()=>acceptance.load({ logicalKey:'old-key' })).toThrow('historical-command-displaced');
+    expect(restored.prepare('SELECT disposition,status FROM acceptance_preparations WHERE operation_key=?').get('old-key')).toEqual({ disposition:'displaced',status:'prepared' });
+    expect(acceptance.load({ logicalKey:'unacknowledged-key' }).commands[0]).toMatchObject({ status:'completed',acknowledged:false,outcome:result });
+    expect(acceptance.acknowledge('unacknowledged-key',result.head)).toEqual(result);
+    expect(()=>acceptance.acknowledge('unacknowledged-key','wrong-head')).toThrow('invalid-outcome-acknowledgement');
+    expect(restored.prepare('SELECT status FROM acceptance_preparations WHERE operation_key=?').get('unacknowledged-key').status).toBe('committed');
+    new BackupRepository(restored).assertReconciled();
+    const restoredBinding=new CampaignRepository(restored).binding(); restored.close();
+    const writable=openLiveCampaignDb({ file:destination,mode:'open-live',binding:restoredBinding });
+    handles.push(writable);
+    expect(()=>writable.prepare("UPDATE acceptance_preparations SET status='acknowledged'").run()).toThrow('immutable-displaced-acceptance');
+    expect(()=>writable.prepare('DELETE FROM acceptance_preparations').run()).toThrow('retained-displaced-acceptance');
+});

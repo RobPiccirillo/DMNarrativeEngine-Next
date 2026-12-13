@@ -1,4 +1,5 @@
 import { guardOrdinaryCampaignFile } from './acceptanceWriteGuard.js';
+import { assertLegacyCoreFile,readCampaignRemainder,writeCampaignRemainder } from './coreAuthorityBoundary.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -83,6 +84,9 @@ export function ensureDirs() {
 }
 
 export function readJson(filePath, fallback = null) {
+    const routed=readCampaignRemainder(filePath);
+    if(routed.handled) return routed.value ?? fallback;
+    assertLegacyCoreFile(filePath);
     try {
         if (!fs.existsSync(filePath)) return fallback;
         return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
@@ -90,6 +94,7 @@ export function readJson(filePath, fallback = null) {
 }
 
 export function writeJson(filePath, data) {
+    if(writeCampaignRemainder(filePath,data)) return;
     guardOrdinaryCampaignFile(filePath);
     try {
         // Write to a temp file first, then rename for atomicity (prevents partial writes on crash/disk-full)
@@ -204,22 +209,7 @@ export function getNextSceneNumber(id) {
     return highest + 1;
 }
 
-export function createDefaultChapter(chapterId, title, sceneRangeStart, sceneCount = 0) {
-    return {
-        chapterId,
-        title,
-        sceneRange: [sceneRangeStart, sceneRangeStart],
-        sceneIds: [],
-        summary: '',
-        keywords: [],
-        npcs: [],
-        majorEvents: [],
-        unresolvedThreads: [],
-        tone: '',
-        themes: [],
-        sceneCount,
-    };
-}
+export { createDefaultChapter } from './legacyChapterDefaults.js';
 
 /**
  * Phase 8.5 — the per-campaign migration ledger.
@@ -275,6 +265,8 @@ export function campaignFileNames(id) {
 }
 
 export function computeCampaignHash(id) {
+    validateCampaignId(id);
+    assertLegacyCoreFile(path.join(CAMPAIGNS_DIR,id+'.state.json'));
     const hash = crypto.createHash('md5');
     for (const name of campaignFileNames(id)) {
         const fp = path.join(CAMPAIGNS_DIR, name);

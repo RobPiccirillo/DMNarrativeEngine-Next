@@ -1,6 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+const ownedLeases=new WeakMap();
+
+export function assertOwnedLease(lease,root,purpose) {
+    const owned=ownedLeases.get(lease);
+    if (!owned || owned.released || owned.root!==path.resolve(root) || owned.purpose!==purpose || inspectLease(root,owned.name)?.token!==owned.token) throw new Error('lifetime-lease-fence-conflict');
+    return owned.token;
+}
 
 // Every cooperating pathname mutation uses the same atomic, short-lived guard.
 // A crash-held guard fails closed; it is never stolen based on PID/age.
@@ -27,7 +34,7 @@ export function inspectLease(root, name = '.data-directory.lease') {
 export function acquireLease(root, purpose, name = '.data-directory.lease') {
     fs.mkdirSync(root, { recursive: true });
     const file = path.join(path.resolve(root), name);
-    const owner = { pid: process.pid, token: crypto.randomUUID(), purpose };
+    const owner = Object.freeze({ pid: process.pid, token: crypto.randomUUID(), purpose });
     let fd;
     withLeaseGuard(root, name, () => {
     try { fd = fs.openSync(file, 'wx'); }
@@ -36,13 +43,15 @@ export function acquireLease(root, purpose, name = '.data-directory.lease') {
     finally { fs.closeSync(fd); }
     });
     let released = false;
-    return { owner, release() {
+    const capability={ owner, release() {
         if (released) return;
         withLeaseGuard(root, name, () => {
             if (inspectLease(root, name)?.token !== owner.token) throw new Error('lease-owner-changed');
-            fs.unlinkSync(file); released = true;
+            fs.unlinkSync(file); released = true; ownedLeases.get(capability).released=true;
         });
     } };
+    ownedLeases.set(capability,{ root:path.resolve(root),name,purpose,token:owner.token,released:false });
+    return capability;
 }
 export function recoverLease(root, token, confirmedStopped, name = '.data-directory.lease', fault = () => {}) {
     return withLeaseGuard(root, name, () => {

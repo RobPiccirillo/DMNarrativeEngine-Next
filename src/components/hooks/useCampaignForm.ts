@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { saveCampaign, getNPCLedger, saveNPCLedger, getLoreChunks, saveLoreChunks } from '../../store/campaignStore';
+import { createCampaign, saveCampaign, getNPCLedger, saveNPCLedger, getLoreChunks, saveLoreChunks } from '../../store/campaignStore';
 import { initializeCampaignState } from '../../services/campaignInit';
 import { uid } from '../../utils/uid';
 import { readWorldFile, type WorldImport } from '../../services/lore/worldCard';
@@ -29,13 +29,14 @@ export function useCampaignForm(params: {
     const [saving, setSaving] = useState(false);
     const saveLock = useRef(false);
     const pendingId = useRef<string | null>(null);
+    const pendingCreationRequest = useRef<string | null>(null);
 
     const resetForm = () => {
         setName(''); setCoverFile(null); setCoverPreview('');
         setLoreFile(null); setLoreName('');
         setRulesFile(null); setRulesName('');
         setLootFile(null); setLootName('');
-        setRoster([]); setPreparedWorld(undefined); pendingId.current = null;
+        setRoster([]); setPreparedWorld(undefined); pendingId.current = null; pendingCreationRequest.current = null;
         setEditingCampaign(null);
     };
     const openCreate = () => { resetForm(); };
@@ -63,8 +64,10 @@ export function useCampaignForm(params: {
                 ? { ...editingCampaign!, name: name.trim(), lastPlayedAt: Date.now() }
                 : { id: pendingId.current ?? (pendingId.current = uid()), name: name.trim(), coverImage: '', createdAt: Date.now(), lastPlayedAt: Date.now() };
             if (coverFile || isEdit) campaign.coverImage = coverPreview;
-            await saveCampaign(campaign);
-            await initializeCampaignState({ campaignId: campaign.id, loreFile, rulesFile, lootFile, preparedWorld: world });
+            let created: { canonical: boolean } | undefined;
+            if (isEdit) await saveCampaign(campaign);
+            else created = await createCampaign(campaign, pendingCreationRequest.current ?? (pendingCreationRequest.current = crypto.randomUUID()));
+            await initializeCampaignState({ campaignId: campaign.id, loreFile, rulesFile, lootFile, preparedWorld: world, initializeDefaults: created?.canonical });
             if (roster.length) {
                 const npcs: NPCEntry[] = [];
                 for (const entry of roster) {

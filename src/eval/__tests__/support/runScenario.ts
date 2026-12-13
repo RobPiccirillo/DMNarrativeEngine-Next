@@ -1,6 +1,8 @@
 import { vi } from 'vitest';
 import { setTimeout as hostDelay } from 'node:timers/promises';
 import { useAppStore } from '../../../store/useAppStore';
+import { drainStateSaves } from '../../../store/campaignStateTransport';
+import { draftRuntimeCallbacks } from '../../../services/turn/drafts/runtime';
 import { cancelPendingSaves, flushAllPendingSaves, hasPendingSaves } from '../../../store/slices/campaignSlice';
 import { runTurn } from '../../../services/turn/turnOrchestrator';
 import type { TurnCallbacks, TurnState } from '../../../services/turn/turnOrchestrator';
@@ -36,6 +38,7 @@ export type RunOptions = {
     now?: () => number;
     afterTurn?: (value: { ordinal: number; draftMs: number; commitMs: number; operationStart: number; draftCompleted: number; commitStart: number; commitEnd: number; quiescent: number; commitOnlyMs: number; gatherStart: number | null; gatherEnd: number | null; acceptanceDiagnostics?: Json }) => void;
     captureCalls?: (calls: ModelCall[], timings: Map<ModelCall, CallTiming[]>) => void;
+    nativeCampaign?: { fetch: typeof fetch; initialize: () => Promise<void>; index: () => { sceneId: string }[]; verifyAccepted: (messageId: string) => Promise<void> };
 };
 
 export async function runScenario(scenario: EvalScenario, options: RunOptions = {}) {
@@ -49,6 +52,11 @@ export async function runScenario(scenario: EvalScenario, options: RunOptions = 
     if (!options.live) { vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] }); vi.setSystemTime(FIXTURE_NOW_MS); }
     const observer = observe(now);
     const io = syntheticIO(observer, options.live ? { fetch: realFetch, endpoint: getChatUrl(options.live.provider, { stream: true }), perCallMs: options.live.perCallMs, provider: options.live.provider, sampling: options.live.sampling, now, allowAuxiliary: options.live.allowAuxiliary } : undefined);
+    if(options.nativeCampaign) {
+        const providerIO=globalThis.fetch;
+        globalThis.fetch=(input,init)=>new URL(String(input),'http://eval.invalid').pathname.startsWith('/api/campaigns/') ? options.nativeCampaign!.fetch(input,init) : providerIO(input,init);
+    }
+    const archiveIndex=()=>options.nativeCampaign?.index() ?? io.index;
     const runAbort = new AbortController();
     const totalTimer = options.live ? setTimeout(() => runAbort.abort(), options.live.totalMs) : null;
     const recorder = new Recorder();
@@ -83,6 +91,7 @@ export async function runScenario(scenario: EvalScenario, options: RunOptions = 
         // inference needs the declared live-run budget, rather than 100 × 5 ms.
         for (let step = 0; options.live ? step === 0 || now() - started < options.live.totalMs : step < 100; step++) {
             await drive(flushAllPendingSaves());
+            if(options.nativeCampaign) await drive(drainStateSaves(FIXTURE_CAMPAIGN_ID));
             if (!options.live) { await vi.advanceTimersByTimeAsync(0); await vi.advanceTimersByTimeAsync(1); await hostDelay(1); }
             else await new Promise(resolve => setTimeout(resolve, 25));
             if (observer.idle() && io.idle() && !hasPendingSaves() && !getActiveCalls().length) return;
@@ -123,9 +132,11 @@ export async function runScenario(scenario: EvalScenario, options: RunOptions = 
             io.index[0].keywords = ['Moon Key', 'Mira', 'holder'];
             useAppStore.setState({ archiveIndex: structuredClone(io.index) });
         }
+        await options.nativeCampaign?.initialize();
         await idle();
         const store = () => useAppStore.getState();
         const cb: TurnCallbacks = {
+            ...(options.nativeCampaign?{ drafts:draftRuntimeCallbacks }:{}),
             onCheckingNotes: () => {}, addMessage: m => store().addMessage(m),
             updateLastAssistant: s => store().updateLastAssistant(s), updateLastMessage: p => store().updateLastMessage(p),
             updateLastAssistantMessage: p => store().updateLastAssistantMessage(p), updateContext: p => store().updateContext(p),
@@ -141,7 +152,7 @@ export async function runScenario(scenario: EvalScenario, options: RunOptions = 
             restoreNPC: id => store().restoreNPC(id), stageInventoryProposal: () => {}, onDirectorBriefPhase: () => {},
             persistTurnState: () => { void persistPendingTurn(); },
         };
-        const callbacks = wrapCallbacksWithRecorder(cb, recorder);
+        const callbacks = { ...wrapCallbacksWithRecorder(cb, recorder),...(options.nativeCampaign?{ drafts:draftRuntimeCallbacks }:{}) };
         for (const [i, turn] of scenario.turns.entries()) {
             if (runAbort.signal.aborted || (options.live && now() - started >= options.live.totalMs)) throw new Error('Total smoke ceiling reached');
             const turnStarted = now();
@@ -166,7 +177,7 @@ export async function runScenario(scenario: EvalScenario, options: RunOptions = 
                 deepSearchThisTurn: options.deepSearchThisTurn ?? false, armedRoll: null, armedLoot: null, armedOneShot: null,
                 absoluteCommand: null, nextTurnOocBrief: undefined, directorSkipController: null,
             };
-            const archiveBefore = io.index.length;
+            const archiveBefore = archiveIndex().length;
             io.begin(turn.response);
             await drive(runTurn(state, callbacks, runAbort));
             const draftMs = now() - turnStarted;
@@ -183,7 +194,7 @@ export async function runScenario(scenario: EvalScenario, options: RunOptions = 
             if (!snapshot?.turnContext || !payload?.length) throw new Error('Successful turn has no captured payload/context');
             const ctx = snapshot.turnContext, g = ctx.gathered;
             const pending = messages(store().messages);
-            const archiveAtDraft = io.index.length;
+            const archiveAtDraft = archiveIndex().length;
             const castAtDraft = [...state.onStageNpcIds ?? []];
             await idle();
             observer.setPhase('commit');
@@ -202,14 +213,15 @@ export async function runScenario(scenario: EvalScenario, options: RunOptions = 
                 acceptanceDiagnostics = {
                     turn: i + 1, draftId: draft.id, accepted: metadata(accepted),
                     storyByDraftId: metadata(accepted), lastMessage: metadata(store().messages.at(-1)),
-                    appendedSceneIds: io.index.slice(archiveBefore).map(entry => entry.sceneId),
-                    archiveDelta: io.index.length - archiveBefore, callDelta: observer.calls.length - callStart,
+                    appendedSceneIds: archiveIndex().slice(archiveBefore).map(entry => entry.sceneId),
+                    archiveDelta: archiveIndex().length - archiveBefore, callDelta: observer.calls.length - callStart,
                     tail: store().messages.slice(-3).map(metadata),
                 };
-                if (accepted?.role !== 'assistant' || !accepted.content.trim() || !accepted.sceneId || accepted.sceneId !== io.index[archiveBefore]?.sceneId || accepted.pendingCommit || io.index.length !== archiveBefore + 1 || archiveAtDraft !== archiveBefore || observer.calls.length !== callStart + 1) {
+                if (accepted?.role !== 'assistant' || !accepted.content.trim() || !accepted.sceneId || accepted.sceneId !== archiveIndex()[archiveBefore]?.sceneId || accepted.pendingCommit || archiveIndex().length !== archiveBefore + 1 || archiveAtDraft !== archiveBefore || observer.calls.length !== callStart + 1) {
                     throw new Error('Live Story response was not committed cleanly or triggered an unexpected call: ' + JSON.stringify(acceptanceDiagnostics));
                 }
             }
+            await options.nativeCampaign?.verifyAccepted(draft.id);
             if (observer.violations.length) throw new Error(observer.violations.join(', '));
             const effects = recorder.effects.slice(effectStart).flatMap(e => {
                 const args = e.args as unknown[] | undefined;
@@ -234,8 +246,8 @@ export async function runScenario(scenario: EvalScenario, options: RunOptions = 
                     engine: engine(store().context), inventory: store().context.inventory, registerBefore,
                     location: pick(store().context, ['currentPlaceId', 'currentFeature']),
                     entries: entries(store().divergenceRegister.entries), castAtDraft,
-                    castAfterCommit: store().onStageNpcIds, archiveBefore, archiveAtDraft, archiveAfterCommit: io.index.length,
-                    appendSceneId: io.index.at(-1)!.sceneId,
+                    castAfterCommit: store().onStageNpcIds, archiveBefore, archiveAtDraft, archiveAfterCommit: archiveIndex().length,
+                    appendSceneId: archiveIndex().at(-1)!.sceneId,
                 },
                 diagnostics: { violations: [...io.violations, ...observer.violations], warnings: observer.warnings.slice(warningStart), idle: observer.idle() && io.idle(), pendingSaves: hasPendingSaves() },
             };
