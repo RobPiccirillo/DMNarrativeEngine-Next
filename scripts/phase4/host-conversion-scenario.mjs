@@ -21,6 +21,7 @@ import { registerCoreAuthority } from '../../server/lib/coreAuthorityBoundary.js
 import { writeJson } from '../../server/lib/fileStore.js';
 import { canonical,hash,storyHash } from '../../server/repositories/live/value.js';
 import { proveLiveRecoveryArtifact } from '../../server/services/canonicalAuthority/isolatedProof.js';
+import { createContinuationImport } from '../../server/services/canonicalAuthority/continuationImport.js';
 
 /** Only an existing, disposable legacy-format fixture. This does not implement
  * or simulate the separate new-empty direct SQL initialization requirement. */
@@ -86,6 +87,14 @@ export async function evaluateHostConversion(assert) {
         const backup=await measured('liveNativeBackupMs',()=>call('post','/backup',{ label:'Evaluator generation',isAuto:false,trigger:'manual' },{ headers }));
         const artifact=path.join(dataRoot,'backups/canonical',token.storage.incarnation,backup.artifactKey),proof=await measured('liveBackupIsolatedRestoreMs',()=>proveLiveRecoveryArtifact({ backup:artifact,unavailableRoots:[dataRoot],forbiddenRoots:[process.cwd()] })); proofWorkspaces.push(proof.workspace);
         assert(proof.proof.status==='verified','host-live-backup-proof-failed');
+        const copyId=randomUUID(),copyLifecycle=createContinuationImport({ dataRoot,lifetimeLease:lease,authority,enabled:true });
+        await copyLifecycle.importCopy('existing-copy',{ requestId:copyId,backup:artifact });
+        const copyReceipt=JSON.parse(fs.readFileSync(path.join(dataRoot,'authority/continuation-operations/existing-copy',copyId,'operation.json'),'utf8'));
+        proofWorkspaces.push(copyReceipt.preWorkspace,copyReceipt.restoreWorkspace);
+        assert(authority.resolve('existing-copy').storage.campaignId!==authority.resolve('existing').storage.campaignId,'host-adopted-copy-reused-campaign');
+        assert(authority.readStory('existing-copy',{ limit:25 }).rows[0].hash===storyHash(text),'host-adopted-copy-story-changed');
+        const copiedState=authority.hydrate('existing-copy').state;
+        assert(copiedState.context.characterProfileData.hp.current===10 && copiedState.context.inventoryItems[0].qty===1 && authority.readFamily('existing-copy','npcs')[0].condition==='wounded','host-adopted-copy-fields-changed');
         const displacedToken=authority.stateToken('existing'),displacedState=authority.hydrate('existing').state,displacedRequest={ requestId:randomUUID(),state:{ ...displacedState,context:{ ...displacedState.context,characterProfileData:{ ...displacedState.context.characterProfileData,hp:{ ...displacedState.context.characterProfileData.hp,current:6 } } } } };
         await call('post','/core/state-save',displacedRequest,{ headers:{ ...headers,'X-Phase3-State-Token':encodeURIComponent(JSON.stringify(displacedToken)) } });
         const restoreFreeze=await call('post','/authority/freeze/prepare',{});

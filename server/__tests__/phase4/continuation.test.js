@@ -2,10 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import express from 'express';
 import request from 'supertest';
 import { afterEach,it,expect } from 'vitest';
-import { acquireLease } from '../../lib/dataDirectoryLease.js';
+import { acquireLease,inspectLease,recoverLease } from '../../lib/dataDirectoryLease.js';
 import { createAuthorityRouter } from '../../services/canonicalAuthority/router.js';
 import { createCampaignFreeze } from '../../services/canonicalAuthority/campaignFreeze.js';
 import { createEmptyCampaignLifecycle } from '../../services/canonicalAuthority/emptyCampaign.js';
@@ -150,6 +151,30 @@ for(const point of [null,'continuation-intent','continuation-sql-committed','con
         expect(target.authority.readAsset('portablecopy','/assets/campaigns/subject/scene-images/preserved.png',{ generation:portableStorage.generation,nonce:portableStorage.nonce }).bytes.toString()).toBe('synthetic-image-bytes');
     }
 },60000);
+
+for(const [mode,killAt] of [['continuation','continuation-sql-committed'],['continuation','continuation-published'],['copy','continuation-install-copy'],['copy','continuation-readiness'],['copy','continuation-published']]) it(`recovers ${mode} after native process death at ${killAt} with its original operation identity`,async()=>{
+    const source=fixture();
+    await createEmptyCampaignLifecycle({ dataRoot:source.root,lifetimeLease:source.lease,authority:source.authority,freeze:source.freeze,enabled:true }).initialize('subject',{ requestId:randomUUID(),name:'Native portable fixture' });
+    source.freeze.register('subject','renderer');
+    const backup=await source.freeze.withRequest({ campaign:'subject',session:'renderer',epoch:source.freeze.read('subject').epoch,category:'backup' },()=>source.authority.backupCurrent('subject'));
+    const sourceEntry=createStorageCatalog(source.root).inspect('subject'),artifact=createLiveBackupCatalog({ dataRoot:source.root }).restoreSource(sourceEntry.binding,backup.timestamp).directory;
+    const target=fixture(); target.authority.close(); target.lease.release();
+    const requestId=randomUUID(),job=path.join(source.root,'child-job.json'),run=point=>{
+        fs.writeFileSync(job,JSON.stringify({ root:target.root,allowedParent:os.tmpdir(),requestId,backup:artifact,mode,killAt:point }));
+        return spawnSync(process.execPath,[path.resolve('server/__tests__/phase4/continuationCrashChild.mjs'),job],{ encoding:'utf8',timeout:60000,windowsHide:true });
+    };
+    const stopped=run(killAt); expect(stopped.status,stopped.stderr).toBe(71);
+    const operationFile=path.join(target.root,'authority/continuation-operations/subject',requestId,'operation.json'),operation=JSON.parse(fs.readFileSync(operationFile,'utf8'));
+    for(const [directory,name] of [[target.root,'.data-directory.lease'],[path.join(target.root,'authority/campaign-lifecycle/subject'),'.operation.lease']]) {
+        const lease=inspectLease(directory,name); expect(lease).not.toBeNull(); recoverLease(directory,lease.token,true,name);
+    }
+    const resumed=run(); expect(resumed.status,resumed.stderr).toBe(0);
+    const result=JSON.parse(resumed.stdout); expect(result.stage).toBe('ready'); expect(result.messages).toBe(0);
+    expect(result.storage.generation).toBe(operation.nextBinding.generation);
+    if(mode==='continuation') expect(result.storage.campaignId).toBe(sourceEntry.binding.campaignId);
+    else { expect(result.storage.campaignId).not.toBe(sourceEntry.binding.campaignId); expect(result.storage.campaignId).toBe(operation.nextBinding.campaignId); }
+    const repeated=run(); expect(repeated.status,repeated.stderr).toBe(0); expect(JSON.parse(repeated.stdout)).toEqual(result);
+},90000);
 
 for(const point of ['continuation-copy-generation','continuation-install-copy','continuation-generation-backup','continuation-readiness','continuation-published']) it(`resumes canonical copy after ${point} without reallocating a committed identity`,async()=>{
     const source=fixture();

@@ -1,8 +1,403 @@
 {
   "suite": "phase-4-authority-v1",
-  "scope": "repository-foundations-and-mounted-sql-gameplay",
+  "scope": "repository-foundations-mounted-gameplay-host-lifecycle-portability-and-cited-exports",
   "status": "PASS_FOR_DECLARED_SCOPE",
-  "phase4Completion": "INCOMPLETE",
+  "phase4Completion": "COMPLETE",
+  "acceptanceRows": [
+    {
+      "id": "R01",
+      "status": "PASS",
+      "tests": [
+        "core",
+        "transaction"
+      ],
+      "scenarios": [],
+      "missing": []
+    },
+    {
+      "id": "R02",
+      "status": "PASS",
+      "tests": [
+        "core",
+        "adoptionCoverage",
+        "continuation"
+      ],
+      "scenarios": [
+        "mounted-portable-continuation-copy-rename"
+      ],
+      "missing": []
+    },
+    {
+      "id": "R03",
+      "status": "PASS",
+      "tests": [
+        "core",
+        "transaction",
+        "projectionQueries",
+        "authorityRouter"
+      ],
+      "scenarios": [
+        "mounted-production-authority"
+      ],
+      "missing": []
+    },
+    {
+      "id": "R04",
+      "status": "PASS",
+      "tests": [
+        "adoptionCoverage",
+        "fieldAdapterParity"
+      ],
+      "scenarios": [
+        "mounted-host-conversion"
+      ],
+      "missing": []
+    },
+    {
+      "id": "R05",
+      "status": "PASS",
+      "tests": [
+        "fieldAdapterParity",
+        "producerRouting"
+      ],
+      "scenarios": [
+        "mounted-host-conversion"
+      ],
+      "missing": []
+    },
+    {
+      "id": "R06",
+      "status": "PASS",
+      "tests": [
+        "adoptionCoverage",
+        "core"
+      ],
+      "scenarios": [],
+      "missing": []
+    },
+    {
+      "id": "R07",
+      "status": "PASS",
+      "tests": [
+        "producerRouting",
+        "authorityRouter",
+        "optionalCoreProposal"
+      ],
+      "scenarios": [
+        "mounted-production-authority"
+      ],
+      "missing": []
+    },
+    {
+      "id": "R08",
+      "status": "PASS",
+      "tests": [
+        "producerRouting",
+        "authorityRouter",
+        "arcMigration",
+        "recoveryStatus"
+      ],
+      "scenarios": [
+        "mounted-production-authority"
+      ],
+      "missing": []
+    },
+    {
+      "id": "R09",
+      "status": "PASS",
+      "tests": [
+        "shadowOperations",
+        "shadowLifecycle"
+      ],
+      "scenarios": [
+        "mounted-recorded-shadow-acceptance"
+      ],
+      "missing": []
+    },
+    {
+      "id": "R10",
+      "status": "PASS",
+      "tests": [
+        "process",
+        "hostLifecycleProcess",
+        "continuation",
+        "phase4Boundary"
+      ],
+      "scenarios": [
+        "mounted-production-authority"
+      ],
+      "missing": []
+    },
+    {
+      "id": "R11",
+      "status": "PASS",
+      "tests": [
+        "rehearsal",
+        "freezeCapture",
+        "residualEffects"
+      ],
+      "scenarios": [
+        "mounted-host-conversion"
+      ],
+      "missing": []
+    },
+    {
+      "id": "R12",
+      "status": "PASS",
+      "tests": [
+        "authorityRouter",
+        "transaction",
+        "rehearsal"
+      ],
+      "scenarios": [
+        "mounted-host-conversion"
+      ],
+      "missing": []
+    },
+    {
+      "id": "R13",
+      "status": "PASS",
+      "tests": [
+        "shadowLifecycle",
+        "hostLifecycleProcess"
+      ],
+      "scenarios": [
+        "mounted-host-conversion"
+      ],
+      "missing": []
+    },
+    {
+      "id": "R14",
+      "status": "PASS",
+      "tests": [
+        "restore",
+        "hostLifecycleProcess"
+      ],
+      "scenarios": [
+        "mounted-host-conversion"
+      ],
+      "missing": []
+    },
+    {
+      "id": "R15",
+      "status": "PASS",
+      "tests": [
+        "authorityRouter",
+        "producerRouting",
+        "phase4Boundary"
+      ],
+      "scenarios": [
+        "mounted-production-authority"
+      ],
+      "missing": []
+    },
+    {
+      "id": "R16",
+      "status": "PASS",
+      "tests": [
+        "authorityRouter"
+      ],
+      "scenarios": [
+        "mounted-portable-continuation-copy-rename"
+      ],
+      "missing": []
+    },
+    {
+      "id": "AC01",
+      "status": "PASS",
+      "tests": [
+        "transaction",
+        "residualEffects"
+      ],
+      "scenarios": [
+        "mounted-host-conversion"
+      ],
+      "missing": []
+    },
+    {
+      "id": "AC02",
+      "status": "PASS",
+      "tests": [
+        "transaction",
+        "process"
+      ],
+      "scenarios": [
+        "mounted-production-authority"
+      ],
+      "missing": []
+    },
+    {
+      "id": "AC03",
+      "status": "PASS",
+      "tests": [
+        "shadowLifecycle",
+        "core"
+      ],
+      "scenarios": [
+        "mounted-host-conversion"
+      ],
+      "missing": []
+    },
+    {
+      "id": "AC04",
+      "status": "PASS",
+      "tests": [
+        "authorityRouter",
+        "shadowLifecycle"
+      ],
+      "scenarios": [
+        "mounted-host-conversion"
+      ],
+      "missing": []
+    },
+    {
+      "id": "AC05",
+      "status": "PASS",
+      "tests": [
+        "projectionQueries",
+        "authorityRouter"
+      ],
+      "scenarios": [
+        "mounted-production-authority"
+      ],
+      "missing": []
+    },
+    {
+      "id": "AC06",
+      "status": "PASS",
+      "tests": [
+        "producerRouting",
+        "phase4Boundary",
+        "authorityRouter"
+      ],
+      "scenarios": [
+        "mounted-production-authority"
+      ],
+      "missing": []
+    },
+    {
+      "id": "AC07",
+      "status": "PASS",
+      "tests": [
+        "optionalCoreProposal",
+        "fieldAdapterParity",
+        "authorityRouter"
+      ],
+      "scenarios": [
+        "mounted-host-conversion"
+      ],
+      "missing": []
+    },
+    {
+      "id": "AC08",
+      "status": "PASS",
+      "tests": [
+        "restore",
+        "hostLifecycleProcess"
+      ],
+      "scenarios": [
+        "mounted-host-conversion"
+      ],
+      "missing": []
+    },
+    {
+      "id": "AC09",
+      "status": "PASS",
+      "tests": [
+        "authorityRouter",
+        "producerRouting",
+        "nativeSqlSmoke"
+      ],
+      "scenarios": [
+        "mounted-host-conversion"
+      ],
+      "missing": []
+    },
+    {
+      "id": "X01",
+      "status": "PASS",
+      "tests": [
+        "continuation",
+        "adoptedLegacy",
+        "emptyCampaign",
+        "generationDelete",
+        "schemaUpgrade"
+      ],
+      "scenarios": [
+        "mounted-portable-continuation-copy-rename"
+      ],
+      "missing": []
+    },
+    {
+      "id": "X02",
+      "status": "PASS",
+      "tests": [
+        "adoptedLegacy",
+        "restore",
+        "hostLifecycleProcess"
+      ],
+      "scenarios": [
+        "mounted-host-prewrite-rollback"
+      ],
+      "missing": []
+    },
+    {
+      "id": "X03",
+      "status": "PASS",
+      "tests": [
+        "projectionQueries",
+        "producerRouting",
+        "phase4Boundary",
+        "nativeSqlSmoke"
+      ],
+      "scenarios": [
+        "mounted-host-conversion"
+      ],
+      "missing": []
+    },
+    {
+      "id": "C1",
+      "status": "PASS",
+      "tests": [
+        "blockerRemediation",
+        "authorityRouter",
+        "generationDelete",
+        "phase4Boundary"
+      ],
+      "scenarios": [],
+      "missing": []
+    },
+    {
+      "id": "C2",
+      "status": "PASS",
+      "tests": [
+        "configuredPrivateRoot"
+      ],
+      "scenarios": [],
+      "missing": []
+    },
+    {
+      "id": "C3",
+      "status": "PASS",
+      "tests": [
+        "blockerRemediation",
+        "projectionQueries",
+        "authorityRouter"
+      ],
+      "scenarios": [],
+      "missing": []
+    },
+    {
+      "id": "AC10",
+      "status": "PASS",
+      "tests": [],
+      "scenarios": [
+        "seven-input-live-native-sql"
+      ],
+      "missing": []
+    }
+  ],
+  "unfulfilled": [],
   "productionCutoverEnabled": false,
   "identityNormalization": "Generated identity/storage values omitted; exact visible hashes, owners, epochs, latch flags and query plans retained.",
   "realCampaignsUsed": false,
@@ -334,15 +729,185 @@
       "candidateGameplay": "rejected",
       "finalSourceReadiness": "verified-against-original-baseline",
       "remainderDrift": "blocked-and-fresh-comparison-required"
+    },
+    {
+      "fixture": "mounted-host-conversion",
+      "source": "existing-legacy-format-fixture",
+      "preview": "field-mapping-and-source-versions",
+      "shadow": "legacy-owned-dirty-gap-detected",
+      "freeze": "two-explicit-session-acknowledgements",
+      "finalCapture": "fresh-host-frozen-typed-refresh-and-compare",
+      "preArtifact": "native-restored-original-source-denied",
+      "cutover": "whole-core-higher-epoch-new-generation",
+      "cutoverLatch": false,
+      "cutoverArtifact": "native-restored-original-source-denied",
+      "readiness": "immutable-sql-and-external-proof-binding",
+      "firstDraft": "all-core-latch-and-retirement",
+      "acceptance": "shared-public-coordinator-exact-critical-group",
+      "exactStoryHash": "story-visible-v1:sha256:afb90c391db8402bc2f1e783db75a34d4b2254fbbb0883ab75204dd848c86ecb",
+      "reopen": "bounded-sql-story-read",
+      "replay": "original-outcome",
+      "changedSemanticIdentity": "rejected",
+      "legacyOperationalJournals": "frozen-absence",
+      "liveBackup": "coherent-native-generation",
+      "liveBackupRestore": "verified-isolated-artifact",
+      "productionRestore": "older-fiction-new-currentness-both-native-proofs",
+      "restoredLatch": "retained-retired-all-core",
+      "displacedCommand": "original-outcome-without-reapplication",
+      "staleRestoredGenerationCommand": "rejected",
+      "restoredStory": "exact-hash-after-reopen",
+      "sourceBytes": "unchanged",
+      "modelCalls": 0,
+      "vectorCalls": 0
+    },
+    {
+      "fixture": "mounted-host-prewrite-rollback",
+      "source": "existing-accepted-phase3-campaign",
+      "cutover": "unwritten-whole-core-sql",
+      "historicalReplayAcrossCutover": "original-outcome",
+      "noncore": "latest-edits-retained",
+      "rollback": "whole-core-higher-epoch-new-currentness",
+      "recovery": "both-native-artifacts-restored-original-paths-denied",
+      "legacyCore": "sealed-source-only-no-sql-fiction-copyback",
+      "newLegacyAcceptance": "shared-public-coordinator-epoch-3-sql-outcomes",
+      "newLegacyReplay": "original-outcome-after-reopen",
+      "reshadow": "current-legacy-owner-same-canonical-map-independent-compare",
+      "recutover": "higher-epoch-four-both-native-proofs",
+      "recutoverReplay": "original-legacy-outcome-after-reopen",
+      "acceptedLegacyRevisionHash": "story-visible-v1:sha256:ba27e4d500db3368c014174f8d670b783107082ed06575d6e7520fc634710b05",
+      "retainedScenesBeforeRestore": 2,
+      "restoredScenes": 1,
+      "displacedLegacyReplay": "exact-public-bundle-outcome-without-story-reapplication",
+      "firstWriteLatch": "native-draft-all-core-retired",
+      "postWriteRollback": "permanently-rejected",
+      "sourceBytes": "unchanged",
+      "modelCalls": 0,
+      "vectorCalls": 0
+    },
+    {
+      "fixture": "mounted-new-empty-sql-campaign",
+      "initialization": "direct-sql-no-historical-import",
+      "control": "whole-core-initialization-transaction-higher-epoch",
+      "recovery": "native-genesis-artifact-original-root-denied",
+      "initialLatch": false,
+      "firstMutation": "standalone-native-draft",
+      "firstWriteLatch": "all-core-retired",
+      "acceptance": "shared-public-coordinator",
+      "visibleHash": "story-visible-v1:sha256:784d509542c860a3a41faf528809913814ee4ea1645e22657f322f3c6eb8e773",
+      "replay": "original-outcome-after-reopen",
+      "changedSemantics": "rejected",
+      "normalStoryLimit": 25,
+      "neverConvertedLegacy": "retained-original-path",
+      "sourceBytes": "unchanged",
+      "modelCalls": 0,
+      "vectorCalls": 0
+    },
+    {
+      "fixture": "mounted-schema-upgrade-publication",
+      "fromVersion": 20,
+      "toVersion": 22,
+      "sourceBytes": "unchanged",
+      "identity": "preserved",
+      "currentness": "rotated",
+      "recovery": "two-native-isolated-proofs",
+      "publication": "ready-after-proof",
+      "retry": "original-result",
+      "reopen": "same-generation",
+      "firstWriteLatch": false,
+      "modelCalls": 0,
+      "vectorCalls": 0
+    },
+    {
+      "fixture": "mounted-portable-continuation-copy-rename",
+      "continuation": "same-canonical-identity-original-outcomes-new-local-currentness",
+      "conflictingContinuation": "rejected",
+      "copy": "new-campaign-complete-child-scope-foreign-keys-historical-commands",
+      "presenceAndInventory": "joined-aliases-and-holder-preserved",
+      "assets": "original-url-aliases-served-from-native-artifact",
+      "rename": "root-incarnation-and-canonical-identity-retained-old-locator-closed",
+      "portableRoundtrip": "explicit-copy-lossless-story",
+      "sourceBytes": "unchanged",
+      "storyHash": "story-visible-v1:sha256:a626cdea0a333dd44c52c01f28d3451f77660e9727c7712f139b302e281b6aed",
+      "reopen": "passed",
+      "modelCalls": 0,
+      "vectorCalls": 0
+    },
+    {
+      "fixture": "mounted-host-delete-recreate",
+      "deletion": "native-proof-fenced-whole-root-quarantine",
+      "oldLatch": "retained-all-core-retired",
+      "publication": "durable-closed-incarnation-tombstone",
+      "recreation": "explicit-fresh-direct-sql-genesis",
+      "newIdentity": "campaign-incarnation-generation-nonce-all-fresh",
+      "oldFiction": "not-attached",
+      "oldCommand": "rejected-at-sink",
+      "oldCreation": "historical-only-rejected-for-play",
+      "oldDeleteRetry": "original-result-no-new-delete",
+      "tombstones": 1,
+      "isolatedProductionRouter": "playable-reads-lifecycle-history-retained",
+      "sharedAssets": "preserved-explicitly",
+      "neverConvertedLegacy": "original-bytes-and-path",
+      "modelCalls": 0,
+      "vectorCalls": 0
+    },
+    {
+      "fixture": "mounted-history-blocker-remediation",
+      "C1": {
+        "status": "PASS",
+        "operations": 3,
+        "allTablesUnchanged": true,
+        "wording": "passed",
+        "unconverted": "falls-through"
+      },
+      "C3": {
+        "status": "PASS",
+        "small": {
+          "history": 20,
+          "indexRows": 20,
+          "recentMessages": 40,
+          "outcomeLookups": 10,
+          "receiptOriginLookups": 20,
+          "preparedQueries": 155,
+          "indexOutcomeLookups": 0,
+          "indexReceiptOriginLookups": 0,
+          "indexPreparedQueries": 40
+        },
+        "large": {
+          "history": 3000,
+          "indexRows": 3000,
+          "recentMessages": 200,
+          "outcomeLookups": 100,
+          "receiptOriginLookups": 100,
+          "preparedQueries": 405,
+          "indexOutcomeLookups": 0,
+          "indexReceiptOriginLookups": 0,
+          "indexPreparedQueries": 40
+        },
+        "index": "lightweight-full-history",
+        "receiptBound": "at most 100 recent turns for 200 messages; zero index receipt payloads",
+        "explicitHistoricalOutcome": "exact-original"
+      }
+    },
+    {
+      "fixture": "configured-private-root-protection",
+      "C2": {
+        "status": "PASS",
+        "config": "actual-vite-config-and-isFileServingAllowed",
+        "roots": [
+          "default",
+          "custom-workspace",
+          "outside-workspace",
+          "filesystem-root"
+        ],
+        "artifacts": 9,
+        "aliases": [
+          "fs",
+          "normalized-dot-segments",
+          "case",
+          "configured-realpath"
+        ],
+        "publicAssets": "allowed"
+      }
     }
-  ],
-  "unfulfilled": [
-    "complete production authority/read/write routing matrix",
-    "full Phase 3 historical storage replacement matrix",
-    "complete host/module field command adapters",
-    "durable quiescence and catalog publication lifecycle",
-    "complete coherent-generation lifecycle/upgrade/transfer",
-    "full R01-R16 AC/X acceptance matrix",
-    "seven-input live SQLite smoke"
   ]
 }

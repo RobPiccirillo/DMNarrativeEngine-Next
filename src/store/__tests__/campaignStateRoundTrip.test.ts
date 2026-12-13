@@ -146,6 +146,22 @@ it('does not install an older successful response over a newer read token',async
     const pending=transport.putCampaignState('late',{ context:{},messages:[] }); transport.rememberStateSaveToken('late',{ ...base,stateVersion:'state-2',coreVersion:'core-2' }); const rejected=expect(pending).rejects.toThrow('managed-state-currentness-moved'); release(); await rejected;
     expect(transport.captureStateSaveToken('late')!.stateVersion).toBe('state-2');
 });
+it('advances a queued manual snapshot through its own preceding tracked head change, while external head changes reject',async()=>{
+    const transport=await import('../campaignStateTransport'),base={ format:'canonical-state-save-token-v1' as const,campaignId:'canonical',storage:{ incarnation:'i',generation:'g',nonce:'n' },head:'head-0',draftVersion:'draft',coreVersion:'core-0',stateVersion:'state-0' };
+    transport.rememberStateSaveToken('tracked-queue',base);
+    let release!:()=>void; const wait=new Promise<void>(resolve=>{ release=resolve; }); let calls=0;
+    fetchMock.mockImplementation(async(_url:string,init?:RequestInit)=>{
+        const ordinal=++calls; if(ordinal===1) await wait;
+        else expect(JSON.parse(decodeURIComponent((init!.headers as Record<string,string>)['X-Phase3-State-Token'])).head).toBe('head-1');
+        return { ok:true,headers:{ get:()=>encodeURIComponent(JSON.stringify({ ...base,head:'head-'+ordinal,stateVersion:'state-'+ordinal,coreVersion:'core-'+ordinal })) },json:async()=>({ ok:true }) };
+    });
+    const first=transport.putCampaignState('tracked-queue',{ context:{ notes:'first tracked edit' },messages:[] }),second=transport.putCampaignState('tracked-queue',{ context:{ notes:'second tracked edit' },messages:[] });
+    release(); await first; await second; expect(calls).toBe(2);
+    const captured=transport.captureStateSaveToken('tracked-queue');
+    transport.rememberStateSaveToken('tracked-queue',{ ...base,head:'other-renderer-head',stateVersion:'external' });
+    await expect(transport.putCampaignState('tracked-queue',{ context:{ notes:'stale' },messages:[] },captured)).rejects.toThrow('managed-state-version-conflict');
+    expect(calls).toBe(2);
+});
 
 it('regenerates a retired inventory view from typed edits and omits it from checked persistence',async()=>{
     const transport=await import('../campaignStateTransport'),{ canonicalInventoryView }=await import('../canonicalInventoryView');

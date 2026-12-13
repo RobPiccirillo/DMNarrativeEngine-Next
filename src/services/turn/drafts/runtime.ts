@@ -5,7 +5,7 @@ import type { ChatMessage, SwipeVariant } from '../../../types';
 import { useAppStore } from '../../../store/useAppStore';
 import { saveCampaignState } from '../../../store/campaignStore';
 import { API_BASE } from '../../../lib/apiBase';
-import { rememberStateSaveToken,canonicalStorageHeaders } from '../../../store/campaignStateTransport';
+import { rememberStateSaveToken,canonicalStorageHeaders,captureStateSaveToken,drainStateSaves } from '../../../store/campaignStateTransport';
 import type { StateSaveToken } from '../../../store/campaignStateTransport';
 
 export interface LifecycleView {
@@ -64,7 +64,9 @@ function project(id: string, view: LifecycleView, applyText: boolean, syncVarian
             return { id: revision.id, revisionId: revision.id, text: revision.text, contentHash: revision.hash,
                 sceneStakes: revision.metadata?.sceneStakes ?? 'calm', tagPresent: revision.metadata?.tagPresent ?? false };
         });
-        messages = messages.map(message => message.id !== set.assistantMessageId ? message : {
+        messages = messages.map(message => view.binding==='canonical-lifecycle-v1' && message.id===set.sourceMessageId
+            ? { ...message,content:set.archivedUserText,...(message.displayContent!==undefined?{ displayContent:set.archivedUserText }:{}) }
+            : message.id !== set.assistantMessageId ? message : {
             ...message, draftSetId: set.id, selectedRevisionId: set.selectedRevisionId, displayedRevisionId: set.displayedRevisionId,
             draftStatus: set.state, draftHash: selected?.hash,
             ...(syncVariants && selected ? { swipeSet: variants, swipeActiveIndex: variants.findIndex(variant => variant.id === selected.id), pendingCommit: true } : {}),
@@ -103,6 +105,13 @@ export async function loadDraftLifecycle(id: string, restore = false): Promise<L
 async function mutate(id: string, body: Record<string, unknown>, applyText = true, replay = false) {
     const transitionId = replay ? body.transitionId : crypto.randomUUID();
     return serialize(id, async () => {
+        if(captureStateSaveToken(id)?.format==='canonical-state-save-token-v1') {
+            // A locally queued streaming save belongs to the preceding lifecycle
+            // version. Drain it before advancing that version; never relax a
+            // stale-generation check or rebase another renderer's capture.
+            const { flushAllPendingSaves }=await import('../../../store/slices/campaignSlice');
+            await flushAllPendingSaves(); await drainStateSaves(id);
+        }
         const store = useAppStore.getState();
         if (store.activeCampaignId !== id) throw new Error('draft-campaign-changed');
         const view = store.draftLifecycle;

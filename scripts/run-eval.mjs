@@ -89,7 +89,7 @@ export function main(args = process.argv.slice(2)) {
         const config = resolve(args[2]);
         const ignored = spawnSync('git', ['check-ignore', '--quiet', '--', config]);
         if (ignored.status !== 0) throw new Error('Live configuration must be ignored by git');
-        const run = spawnSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', '--config', 'vitest.eval-live.config.ts'], {
+        const run = spawnSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', '--config', args.includes('--phase4') ? 'vitest.phase4-live.config.ts' : 'vitest.eval-live.config.ts'], {
             stdio: 'inherit', env: { ...process.env, EVAL_LIVE_CONFIG: config, EVAL_LIVE_OPT_IN: '1', TZ: 'UTC' },
         });
         return run.status ?? 1;

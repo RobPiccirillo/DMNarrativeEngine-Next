@@ -1,6 +1,8 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import path from 'node:path'
+import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import packageJson from './package.json'
 
@@ -10,8 +12,46 @@ import packageJson from './package.json'
 const projectRoot = fileURLToPath(new URL('.', import.meta.url)).replace(/\\/g, '/').replace(/\/$/, '')
 const rootGlob = (dir: string) => `${projectRoot}/${dir}/**`
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
+// Match fileStore's process-environment semantics (relative DATA_DIR uses cwd).
+// Deny both the lexical path and the filesystem-resolved alias, even when the
+// final directory has not been created yet. This does not initialize persistence.
+function realPrivatePath(value: string): string {
+  if (fs.existsSync(value)) return fs.realpathSync.native(value)
+  const parent = path.dirname(value)
+  return parent === value ? value : path.join(realPrivatePath(parent), path.basename(value))
+}
+function privatePersistenceGuard(roots: string[]): Plugin {
+  const comparable = (value: string) => process.platform === 'win32' ? value.toLowerCase() : value
+  const privatePaths = roots.flatMap(value => [path.resolve(value), realPrivatePath(path.resolve(value))]).map(comparable)
+  return {
+    name: 'private-persistence-guard',
+    configureServer(server) {
+      // Vite's public-directory middleware bypasses server.fs checks. Also
+      // resolve filesystem aliases here before either static middleware runs.
+      server.middlewares.use((req, res, next) => {
+        let url: string
+        try { url = decodeURIComponent((req.url || '/').split(/[?#]/)[0]) }
+        catch { res.statusCode = 400; res.end(); return }
+        const candidates = url.startsWith('/@fs/') ? [path.resolve(url.slice(5))] : [
+          path.resolve(server.config.root, '.' + url),
+          ...(server.config.publicDir ? [path.resolve(server.config.publicDir, '.' + url)] : []),
+        ]
+        const denied = candidates.some(file => {
+          const resolved = comparable(realPrivatePath(file))
+          return privatePaths.some(root => resolved === root || resolved.startsWith(root.endsWith(path.sep) ? root : root + path.sep))
+        })
+        if (denied) { res.statusCode = 403; res.end('Private persistence is not served'); return }
+        next()
+      })
+    },
+  }
+}
+export default defineConfig(() => {
+  const privateRoot = path.resolve(process.env.DATA_DIR || path.join(projectRoot, 'data'))
+  const privateGlobs = [...new Set([privateRoot, realPrivatePath(privateRoot)])]
+    .map(value => value.replace(/\\/g, '/').replace(/\/$/, '').replace(/[()[\]{}!+@]/g, '\\$&') + '/**')
+  return {
+  plugins: [privatePersistenceGuard([path.join(projectRoot, 'data'), privateRoot]), react(), tailwindcss()],
   define: {
     __APP_VERSION__: JSON.stringify(packageJson.version),
   },
@@ -31,6 +71,7 @@ export default defineConfig({
       deny: [
         '.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**',
         rootGlob('data'),
+        ...privateGlobs,
       ],
     },
     // Non-app folders live inside the project root (planning docs, campaign
@@ -58,4 +99,5 @@ export default defineConfig({
       },
     },
   },
+  }
 })

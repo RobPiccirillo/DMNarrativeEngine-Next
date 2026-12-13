@@ -5,8 +5,6 @@ import { createMutationService } from './MutationRepository.js';
 import { assertSafeCanonicalInput } from '../../services/canonicalAdoption/source.js';
 import { canonical,hash,fail } from './value.js';
 import { archiveEditIndex } from '../../services/archiveEditIndex.js';
-import { repairChaptersAfterSceneDelete,nextChapterNumber,formatChapterId } from '../../services/chapterFitting.js';
-import { createDefaultChapter } from '../../lib/legacyChapterDefaults.js';
 
 /** Named host maintenance; original accepted revisions and receipts remain immutable. */
 export class HostArchiveRepository {
@@ -59,42 +57,8 @@ export class HostArchiveRepository {
             return createMutationService({ db:this.db,authorize:actual=>trusted.has(actual),guardWrite:()=>{ this.guardWrite(); assertResidualCurrent(); } }).apply(command,storage);
         });
     }
-    remove(request,{ storage,expectedVersion,assertResidualCurrent,remainders,makeLegacyStep }) {
-        if(!request || Object.keys(request).some(key=>!['requestId','sceneId','mode'].includes(key)) || typeof request.requestId!=='string' || !/^[a-f0-9-]{36}$/.test(request.requestId) || !['single','from','all'].includes(request.mode ?? 'single') || request.mode!=='all' && (typeof request.sceneId!=='string' || !/^\d+$/.test(request.sceneId))) fail('invalid-archive-remove');
-        if(request.mode!=='all' && (!Number.isSafeInteger(Number(request.sceneId)) || Number(request.sceneId)<1)) fail('invalid-scene-number');
-        return liveTransaction(this.db,()=>{
-            const historical=this.historicalRemoval(request); if(historical) return historical;
-            this.guardWrite(); assertResidualCurrent();
-            const mode=request.mode ?? 'single',number=mode==='all'?0:Number(request.sceneId),sceneId=String(number).padStart(3,'0'),removes=id=>mode==='all' || (mode==='from'?Number(id)>=number:Number(id)===number);
-            const rows=this.db.prepare('SELECT t.id,t.current_revision,a.scene_number FROM turns t LEFT JOIN turn_scene_aliases a ON a.campaign=t.campaign AND a.turn_id=t.id WHERE t.campaign=? AND t.tombstone=0 ORDER BY t.accepted_commit').all(this.campaign),removed=rows.filter(row=>mode==='all' || row.scene_number!==null && removes(row.scene_number));
-            const after=structuredClone(remainders),operations=removed.map(row=>({ kind:'story.remove',turn:row.id,expectedRevision:row.current_revision }));
-            if(after['archive.index']) after['archive.index']=after['archive.index'].filter(value=>!removes(value.compatibilityRef));
-            if(after.timeline) after.timeline=after.timeline.filter(value=>!removes(parseInt(value.sceneId,10)));
-            let chapterRepaired=false;
-            if(after['archive.chapters']) {
-                if(mode==='single') {
-                    const remaining=rows.filter(row=>!removed.includes(row) && row.scene_number!==null).map(row=>row.scene_number);
-                    const repaired=repairChaptersAfterSceneDelete(after['archive.chapters'],remaining,sceneId);
-                    after['archive.chapters']=repaired.chapters; chapterRepaired=repaired.changed;
-                } else if(mode==='all') { after['archive.chapters']=[]; chapterRepaired=true; }
-                else {
-                    const original=after['archive.chapters'].length;
-                    after['archive.chapters']=after['archive.chapters'].filter(ch=>parseInt(ch.sceneRange[0],10)<number);
-                    for(const chapter of after['archive.chapters']) if(parseInt(chapter.sceneRange[1],10)>=number) {
-                        chapter.sceneRange[1]=String(number-1).padStart(3,'0'); chapter.invalidated=true; delete chapter.sealedAt; chapter.sceneCount=number-parseInt(chapter.sceneRange[0],10); chapterRepaired=true;
-                    }
-                    if(after['archive.chapters'].length!==original) chapterRepaired=true;
-                    if(!after['archive.chapters'].some(ch=>!ch.sealedAt)) {
-                        const next=nextChapterNumber(after['archive.chapters']); after['archive.chapters'].push(createDefaultChapter(formatChapterId(next),`Chapter ${next}`,sceneId)); chapterRepaired=true;
-                    }
-                }
-            }
-            const hostResult=mode==='all'?{ ok:true,chaptersCleared:true }:mode==='from'?{ ok:true,removedFrom:sceneId,chaptersRepaired:chapterRepaired,condenserResetRecommended:true }:{ ok:true,removedSceneId:sceneId,sceneExisted:removed.length>0,chapterRepaired };
-            const allocator=new CampaignRepository(this.db),authority=new AuthorityRepository(this.db,this.campaign).view('identity-control');
-            const command={ campaignId:this.campaign,commandId:allocator.allocate('command',this.campaign),domainId:'identity-control',kind:'state.save',provenance:{ origin:'current-user-action',writerId:'host.archive-maintenance' },expectedOwner:authority.owner,expectedFormatEpoch:authority.formatEpoch,expectedVersion:{ mode:'exact',version:expectedVersion },idempotency:{ mode:'caller-key',key:'archive-remove:'+request.requestId },payload:{ operations,legacySteps:[makeLegacyStep(after)],hostRequest:request,hostResult } };
-            const trusted=new WeakSet([command]);
-            return createMutationService({ db:this.db,authorize:actual=>trusted.has(actual),guardWrite:()=>{ this.guardWrite(); assertResidualCurrent(); } }).apply(command,storage);
-        });
+    remove() {
+        fail('canonical-history-deletion-retired');
     }
     edit(request,{ storage,expectedVersion,assertResidualCurrent,remainders,makeLegacyStep }) {
         if(!request || Object.keys(request).some(key=>!['requestId','sceneId','assistantContent'].includes(key)) || typeof request.requestId!=='string' || !/^[a-f0-9-]{36}$/.test(request.requestId) || typeof request.sceneId!=='string' || !/^\d+$/.test(request.sceneId) || typeof request.assistantContent!=='string' || !request.assistantContent.trim()) fail('invalid-archive-edit');

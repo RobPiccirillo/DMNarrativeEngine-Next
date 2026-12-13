@@ -147,10 +147,14 @@ export function putCampaignState(id: string, state: unknown, captured = captureS
     const write = async () => {
         if (campaignSessionsEnabled()) await registerCampaignSession(id);
         const current = tokens.get(id);
-        if (captured && (!current || scope(captured) !== scope(current) || captured.head !== current.head
-            || captured.draftVersion !== current.draftVersion)) throw new Error('managed-state-version-conflict');
+        if (captured && (!current || scope(captured) !== scope(current))) throw new Error('managed-state-version-conflict');
+        if(captured && current && (captured.head !== current.head || captured.draftVersion !== current.draftVersion)
+            && capturedRevisions.get(captured)!==(tokenRevisions.get(id) ?? 0)) throw new Error('managed-state-version-conflict');
+        // This queue's own successful tracked save may advance the head as well
+        // as the residual version. A read, lifecycle response or another writer
+        // rotates tokenRevisions and still invalidates the queued capture.
         if (captured && tokenKey(captured) !== tokenKey(current) && capturedRevisions.get(captured) !== (tokenRevisions.get(id) ?? 0)) throw new Error('managed-state-version-conflict');
-        const token = captured ? { ...captured, stateVersion: current!.stateVersion, ...(captured.format === 'canonical-state-save-token-v1' && current?.format === 'canonical-state-save-token-v1' ? { coreVersion: current.coreVersion } : {}) } : undefined;
+        const token = captured ? { ...current! } : undefined;
         const response = await fetch(`${API_BASE}/campaigns/${id}/${checked ? 'core/state-save' : 'state'}`, { method: checked ? 'POST' : 'PUT', headers: {
             'Content-Type': 'application/json', ...(token ? { [header]: encodeURIComponent(JSON.stringify(token)) } : {}),
             ...campaignSessionHeaders(id, captured ? queuedAdmissions.get(captured) : undefined),

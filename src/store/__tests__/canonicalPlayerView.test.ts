@@ -41,3 +41,9 @@ it('keeps the existing unswitched legacy editor behavior',()=>{
     useAppStore.getState().updatePlayerCharacter({ name:'Legacy name' });
     expect(useAppStore.getState().playerCharacter?.name).toBe('Legacy name'); expect(useAppStore.getState().characterProfileData.name).toBe('Player');
 });
+it('preserves adopted item values during unrelated context edits and keeps the inventory mirror current',()=>{
+    const item={ id:'item',name:'Exact item',qty:1,locationTag:'chest',equipped:true };
+    useAppStore.setState({ context:{ ...useAppStore.getState().context,inventoryItems:[item] },inventoryItems:[item] });
+    useAppStore.getState().updateContext({ worldDay:2 });
+    expect(useAppStore.getState().context.inventoryItems).toEqual([item]); expect(useAppStore.getState().inventoryItems).toEqual([item]);
+});

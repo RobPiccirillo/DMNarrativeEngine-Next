@@ -1,3 +1,4 @@
+import { createAuthorityFixtureScope } from './authorityFixture.js';
 import { campaignFreezeRequestScope } from '../../routes/campaignFreeze.js';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -31,7 +32,7 @@ import { acquireLease } from '../../lib/dataDirectoryLease.js';
 import { createShadowLifecycle } from '../../services/canonicalAuthority/shadowLifecycle.js';
 import { importCanonicalSnapshot } from '../../services/canonicalAdoption/import.js';
 
-const roots=[],cleanup=[];
+const { fixture,roots,cleanup }=createAuthorityFixtureScope();
 afterEach(()=>{
     for (const close of cleanup.splice(0)) close();
     for (const root of roots.splice(0)) {
@@ -39,51 +40,6 @@ afterEach(()=>{
         fs.rmSync(root,{ recursive:true,force:true });
     }
 });
-async function fixture(stage='sqlite',turns=1) {
-    const root=fs.mkdtempSync(path.join(os.tmpdir(),'phase4-router-')); roots.push(root);
-    const directory=path.join(root,'campaigns'); fs.mkdirSync(directory);
-    const scenes=Array.from({ length:turns },(_,index)=>({ sceneId:String(index+1).padStart(3,'0'),user:'Wait.',text:turns===1?'SQL accepted Story.':'SQL Story '+index }));
-    const source=path.join(directory,'source.state.json'),bytes=Buffer.from(JSON.stringify({ context:{},messages:turns===1?[{ id:'frozen',role:'user',content:'Frozen legacy evidence' }]:scenes.flatMap((scene,index)=>[{ id:'user-'+index,role:'user',content:scene.user },{ id:'assistant-'+index,role:'assistant',content:scene.text,sceneId:scene.sceneId }]) })); fs.writeFileSync(source,bytes);
-    for(const id of ['source','second']) {
-        fs.writeFileSync(path.join(directory,id+'.json'),JSON.stringify({ id,name:id }));
-        if(id==='second') fs.writeFileSync(path.join(directory,id+'.state.json'),JSON.stringify({ context:{},messages:[] }));
-        const rows=id==='source'?scenes:[{ sceneId:'001',user:'Second.',text:'Second SQL Story.' }];
-        fs.writeFileSync(path.join(directory,id+'.archive.index.json'),JSON.stringify(rows.map(row=>({ sceneId:row.sceneId }))));
-        fs.writeFileSync(path.join(directory,id+'.archive.md'),rows.map(row=>`## SCENE ${row.sceneId}\n*synthetic*\n\n**[USER]**\n${row.user}\n\n**[GM]**\n${row.text}\n\n---\n\n`).join(''));
-    }
-    const catalog=createStorageCatalog(root);
-    async function initialize(id) {
-        const lease=acquireLease(root,'application-server'),freeze=createCampaignFreeze({ dataRoot:root }),runtime=createAuthorityRouter({ dataRoot:root,recoveryFence:(key,token)=>freeze.assertFrozen(key,token) });
-        try {
-            const lifecycle=createShadowLifecycle({ dataRoot:root,lifetimeLease:lease,authority:runtime,freeze,cutoverEnabled:true }),requestId=randomUUID(),preview=await lifecycle.preview(id,{ requestId });
-            await lifecycle.publish(id,{ requestId,previewDigest:preview.report.digest }); const frozen=freeze.prepare(id);
-            await lifecycle.prepare(id,{ requestId,freezeToken:frozen.token }); await lifecycle.convert(id,{ requestId,freezeToken:frozen.token });
-            const record=JSON.parse(fs.readFileSync(path.join(root,'authority/campaign-operations',id,requestId,'operation.json'),'utf8'));
-            for(const workspace of [record.cutover.preProofWorkspace,record.cutover.cutoverProofWorkspace]) cleanup.push(()=>{
-                if(path.dirname(path.resolve(workspace))!==path.resolve(os.tmpdir()) || !path.basename(workspace).startsWith('phase4-isolated-proof-')) throw new Error('unsafe-proof-cleanup');
-                fs.rmSync(workspace,{ recursive:true,force:true });
-            });
-        } finally { runtime.close(); lease.release(); }
-    }
-    if(stage==='sqlite') {
-        await initialize('source'); const inspected=catalog.inspect('source'),authority=createAuthorityRouter({ dataRoot:root }); cleanup.push(()=>authority.close());
-        return { root,directory,source,bytes,binding:Object.fromEntries(['campaignId','adoptionDigest','incarnation','generation','nonce'].map(key=>[key,inspected.binding[key]])),dbFile:inspected.dbFile,catalog,authority,initializeSecond:()=>initialize('second') };
-    }
-    catalog.classifyLegacyInventory(['source','second']); const legacy=catalog.read().entries.find(row=>row.storageKey==='source');
-    captureSnapshot({ dataRoot:root,campaign:'source',artifactRoot:path.join(root,'captures'),artifactKey:'initial' });
-    const snapshot=path.join(root,'captures/initial/snapshot'),file=path.join(root,'candidate.sqlite'),db=openLiveCampaignDb({ file,mode:'create-candidate' }),imported=importCanonicalSnapshot({ db,snapshot,incarnation:legacy.incarnation,generation:'generation-one',nonce:'nonce-one' }),campaigns=new CampaignRepository(db);
-    cleanup.push(()=>{ if(db.open) db.close(); });
-    const binding=Object.fromEntries(['campaignId','adoptionDigest','incarnation','generation','nonce'].map(key=>[key,campaigns.binding()[key]])); db.close();
-    catalog.replace(catalog.read().version,entries=>entries.map(entry=>entry.storageKey==='source'?{ ...entry,...binding,rootKey:'root-one',phase:'adopting' }:entry));
-    const generationRoot=path.join(root,'live-campaigns/root-one/generations/generation-one'); fs.mkdirSync(generationRoot,{ recursive:true });
-    const dbFile=path.join(generationRoot,'campaign.sqlite'); fs.renameSync(file,dbFile);
-    fs.mkdirSync(path.join(generationRoot,'legacy'),{ recursive:true }); fs.writeFileSync(path.join(generationRoot,'legacy/remainders.json'),canonical(imported.remainders));
-    fs.mkdirSync(path.join(generationRoot,'evidence'),{ recursive:true }); fs.cpSync(snapshot,path.join(generationRoot,'evidence/initial'),{ recursive:true });
-    fs.writeFileSync(path.join(root,'live-campaigns/root-one/campaign.json'),JSON.stringify({ format:'live-campaign-v1',...binding }));
-    catalog.replace(catalog.read().version,entries=>entries.map(entry=>entry.storageKey==='source'?{ ...entry,phase:'ready' }:entry));
-    const authority=createAuthorityRouter({ dataRoot:root }); cleanup.push(()=>authority.close());
-    return { root,directory,source,bytes,binding,dbFile,catalog,authority };
-}
 it('selects one production owner from SQL and serves bounded Story reads without touching frozen source',async()=>{
     const f=await fixture(),app=express(); app.use(createCanonicalAuthorityRoutes(f.authority));
     const status=await request(app).get('/api/campaigns/source/authority/status');
@@ -116,6 +72,23 @@ it('hydrates and accepts through the production router with 3000 historical turn
     f.authority.close(); expect(f.authority.hydrate('source').state.messages).toHaveLength(200);
     expect(fs.readFileSync(f.source)).toEqual(f.bytes);
 },240000);
+it('generates cited immutable state exports from SQL beyond the normal message window without changing authority',async()=>{
+    const f=await fixture('sqlite',125),app=express(); app.use(createCanonicalAuthorityRoutes(f.authority));
+    const before=f.authority.stateToken('source'),sourceBytes=fs.readFileSync(f.source);
+    const result=await request(app).get('/api/campaigns/source/core/export');
+    expect(result.status,JSON.stringify(result.body)).toBe(200);
+    const document=JSON.parse(result.text);
+    expect(document).toMatchObject({ format:'canonical-state-export-v1',readOnly:true,source:{ campaignId:before.campaignId,storage:before.storage,head:before.head,coreVersion:before.coreVersion,coreOwner:'sqlite.canonical',residualOwner:'legacy.remainders',residualVersion:before.stateVersion } });
+    expect(document.projection.state.messages).toHaveLength(250);
+    expect(document.projection.state.messages[1].content).toBe('SQL Story 0');
+    expect(document.projection.state.messages.at(-1).content).toBe('SQL Story 124');
+    expect(document.projection['archive.index']).toHaveLength(125);
+    expect(f.authority.stateToken('source')).toEqual(before); expect(fs.readFileSync(f.source)).toEqual(sourceBytes);
+    expect((await request(app).get('/api/campaigns/source/core/export')).text).toBe(result.text);
+    const directory=path.join(path.dirname(f.dbFile),'exports');
+    expect(fs.readdirSync(directory)).toHaveLength(1);
+    expect((await request(app).get('/api/campaigns/source/core/export?repair=true')).status).toBe(409);
+},60000);
 it('bounds connection reuse and never evicts a campaign pinned across an asynchronous operation',async()=>{
     const f=await fixture(); f.authority.close();
     await f.initializeSecond();
@@ -389,30 +362,23 @@ it('persists the mounted draft lifecycle in SQL, freezes original journals and r
     expect(await coordinator.preflight('source',candidate,{ nonce:'stale' })).toMatchObject({ status:'duplicate',outcome:accepted.outcome });
     f.authority.close();
     expect((await request(app).post('/api/campaigns/source/archive/rename').set('X-Campaign-Operation-Id',renameId).send({ from:'Wait',to:'Pause' })).body).toEqual({ ...rename.body,status:'duplicate' });
-    const removePath=`/api/campaigns/source/archive/scenes/${accepted.outcome.sceneId}`,removeId=randomUUID();
-    const removed=await request(app).delete(removePath).set('X-Campaign-Operation-Id',removeId).set('X-Phase3-State-Token',encodeURIComponent(JSON.stringify(f.authority.stateToken('source'))));
-    expect(removed.status,JSON.stringify(removed.body)).toBe(200);
-    expect(removed.body).toMatchObject({ ok:true,sceneExisted:true,removedSceneId:accepted.outcome.sceneId,status:'accepted' });
-    expect(f.authority.readScenes('source',[accepted.outcome.sceneId])).toEqual([]);
-    const afterRemoval=f.authority.projection('source').state;
-    expect(afterRemoval.messages).toEqual([]);
-    const followup={ ...afterRemoval,messages:[{ id:'follow-user',role:'user',content:'Next action.',timestamp:3 },{ id:'follow-assistant',role:'assistant',content:'',timestamp:4 }] };
-    expect((await f.authority.saveState('source',{ requestId:randomUUID(),state:followup },f.authority.stateToken('source'))).status).toBe('accepted');
-    expect(f.authority.projection('source').state.messages.map(row=>row.id)).toEqual(['follow-user','follow-assistant']);
-    f.authority.close();
-    expect((await request(app).delete(removePath).set('X-Campaign-Operation-Id',removeId)).body).toEqual({ ...removed.body,status:'duplicate' });
-    const next=await request(app).post('/api/campaigns/source/lifecycle').set('X-Phase4-Storage',storage).send({ action:'begin',transitionId:randomUUID(),kind:'initial',profileId:'current',sourceMessageId:'follow-user',assistantMessageId:'follow-assistant',archivedUserText:'Next action.' });
-    expect(next.status,JSON.stringify(next.body)).toBe(200);
-    const discarded=await request(app).post('/api/campaigns/source/lifecycle').set('X-Phase4-Storage',storage).send({ action:'discard',transitionId:randomUUID(),setId:next.body.document.activeSetId,expectedVersion:next.body.version });
-    expect(discarded.status,JSON.stringify(discarded.body)).toBe(200);
-    const from=await request(app).delete('/api/campaigns/source/archive/scenes-from/001').set('X-Campaign-Operation-Id',randomUUID()).set('X-Phase3-State-Token',encodeURIComponent(JSON.stringify(f.authority.stateToken('source'))));
-    expect(from.status,JSON.stringify(from.body)).toBe(200); expect(from.body).toMatchObject({ ok:true,removedFrom:'001',condenserResetRecommended:true });
-    const clearId=randomUUID(),cleared=await request(app).delete('/api/campaigns/source/archive').set('X-Campaign-Operation-Id',clearId).set('X-Phase3-State-Token',encodeURIComponent(JSON.stringify(f.authority.stateToken('source'))));
-    expect(cleared.status,JSON.stringify(cleared.body)).toBe(200); expect(cleared.body).toMatchObject({ ok:true,chaptersCleared:true });
-    expect(f.authority.readStory('source').rows).toEqual([]);
-    expect(f.authority.storyStatus('source').next.sceneNumber).toBe(accepted.outcome.sceneNumber+1);
-    f.authority.close();
-    expect((await request(app).delete('/api/campaigns/source/archive').set('X-Campaign-Operation-Id',clearId)).body).toEqual({ ...cleared.body,status:'duplicate' });
+    const beforeStory=f.authority.readStory('source'),beforeToken=f.authority.stateToken('source');
+    const snapshot=()=>{
+        const db=openLiveCampaignDb({ file:f.dbFile,mode:'inspect-readonly',binding:f.binding });
+        try { return Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(({ name })=>[name,db.prepare('SELECT * FROM "'+name+'"').all()])); }
+        finally { db.close(); }
+    };
+    const before=snapshot();
+    for(const suffix of ['/scenes/'+accepted.outcome.sceneId,'/scenes-from/001','']) {
+        const rejected=await request(app).delete('/api/campaigns/source/archive'+suffix).set('X-Campaign-Operation-Id',randomUUID()).set('X-Phase3-State-Token',encodeURIComponent(JSON.stringify(beforeToken)));
+        expect(rejected.status).toBe(409);
+        expect(rejected.body.code).toBe('canonical-history-deletion-retired');
+        expect(f.authority.readStory('source')).toEqual(beforeStory);
+        expect(f.authority.stateToken('source')).toEqual(beforeToken);
+        // Includes head, tracked core, revisions, tombstones, outcomes, change records.
+        expect(snapshot()).toEqual(before);
+    }
+    expect(await coordinator.preflight('source',candidate,{ nonce:'stale' })).toMatchObject({ status:'duplicate',outcome:accepted.outcome });
     expect(fs.readFileSync(f.source)).toEqual(f.bytes);
     expect(fs.existsSync(path.join(f.directory,'source.drafts.json'))).toBe(false);
     expect(fs.existsSync(path.join(f.directory,'source.acceptance.json'))).toBe(false);

@@ -1,0 +1,26 @@
+{
+  "format": "phase4-sql-residual-write-observation-v1",
+  "sourceDigest": "604b267ddb8d7868a9f2ce781ab53cafbf96f56550b6e41cc103a090c39e5b8b",
+  "toolSha256": "44aac08aabb1286352b79b8d7b6f7853b533b6367a1bb64fc812341665c71805",
+  "environment": {
+    "node": "v24.13.0",
+    "platform": "win32",
+    "cpu": "AMD Ryzen 7 9800X3D 8-Core Processor           "
+  },
+  "fixture": "mounted-host-conversion",
+  "logicalVisibleBytes": 53,
+  "samples": [
+    {
+      "databaseChangedPageBytes": 0,
+      "walChangedFrameBytes": 407880,
+      "residualBytes": 1130,
+      "residualPublications": 1,
+      "transactions": 3,
+      "requestBytes": 3820,
+      "status": 200,
+      "observedWriteBytes": 409010,
+      "visiblePayloadRatio": 7717.169811320755
+    }
+  ],
+  "limitations": "Native changed-page/WAL-frame observation across complete SQL transactions plus actual residual publication bytes. Excludes VFS repeats, OS/device amplification and backup/cutover work outside the measured acceptance request. Denominator is visible action plus Story bytes, not full critical-state payload. One synthetic sample; concurrent regression work can affect timings; no hardware durability or speedup claim."
+}

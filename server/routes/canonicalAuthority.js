@@ -31,6 +31,13 @@ export function createCanonicalAuthorityRoutes(authority,{ openExport=openArchiv
         } catch(error) { res.status(error.statusCode ?? 409).json({ code:error.code ?? error.message }); }
     });
     router.get('/api/campaigns/:id/story',handle(req=>authority.readStory(req.params.id,{ after:Number(req.query.after ?? 0),limit:Number(req.query.limit ?? 50),...(req.query.head?{ expectedHead:req.query.head }:{}) })));
+    router.get('/api/campaigns/:id/core/export',async(req,res)=>{
+        try {
+            if(Object.keys(req.query).length) throw new Error('invalid-state-export-request');
+            const generated=await authority.exportState(req.params.id);
+            res.download(generated.file,'State.json');
+        } catch(error) { res.status(error.statusCode ?? 409).json({ code:error.code ?? error.message }); }
+    });
     for(const action of ['open','export']) router.get('/api/campaigns/:id/archive/'+action,async(req,res,next)=>{
         try {
             const selected=authority.resolve(req.params.id);

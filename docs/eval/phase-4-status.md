@@ -1,3 +1,61 @@
+<!-- phase4-current:start -->
+# Phase 4 — C1–C3 remediated; independent recheck pending
+
+**Implementation and automated completion evidence are complete. This is not merge/tag authorization; the user will launch the independent narrow C1–C3 recheck.**
+
+The final independent review found C1–C3, and read-only reproduction confirmed all three. Earlier retirement/privacy/boundedness and COMPLETE claims are superseded by the December 9?10 remediation and the evidence below.
+
+- **C1:** adopted single-scene deletion, suffix deletion and archive clear reject with HTTP 409 / `canonical-history-deletion-retired` before writes. Mounted tests prove unchanged head/version, accepted Story and every stored table, including tracked core, tombstones, changes and outcomes. Service, host repository and SQL-owned canonical sink enforce retirement. Wording replacement, legacy behavior and full campaign delete/recreate remain supported.
+- **C2:** actual resolved Vite configuration protects default and configured private roots, including filesystem aliases and not-yet-created descendants. A guard runs before static/public serving because Vite public middleware bypasses `server.fs`. DB/WAL/SHM, authority/control/catalog, backup/recovery/staging and private source/remainders/evidence are denied. Normal application/public assets remain available.
+- **C3:** mounted `/state` plus `/archive/index` against 3,000 turns / 2,990 native receipts return 200 correct recent messages and 3,000 lightweight index rows. Outcome lookups are 100 (previously 3,090); receipt-origin lookups are 100 (previously 3,100); prepared queries are 405 (previously 6,392). The index alone uses 40 prepared queries at both measured sizes and zero origin/outcome-payload lookups. Historical replay retrieves the exact original outcome.
+
+The index remains O(history) lightweight metadata, without receipt result/semantic decoding. The recent state window is at most 200 messages, hence at most 200 unique accepted turns (100 paired turns in this fixture). No second authority, copied replay payloads, schema change or rewind semantics were introduced.
+
+[Remediation details](phase-4/blocker-remediation.md), [before/after measurements](phase-4/blocker-remediation.json), [acceptance matrix](phase-4/acceptance-matrix.json) and [current validation](phase-4/validation-current.json) record the exact scope. C1/C2/C3 are explicit mandatory completion rows, alongside all R/AC/X requirements. Missing or failed blocker evidence prevents COMPLETE.
+
+`phase-4-authority-v1` passed twice with byte-identical authority output: SHA-256 `eca0c47f5f514c9cb60b61e2dc67495e6fe6dcb32e85cce049b60d13a2928222`. The evaluator derives `phase4Completion: COMPLETE` from 4 repository fixtures, 12 additional runtime/configuration scenarios and checksummed current-source validation; no completion bit was manually forced.
+
+Focused blocker gate: **26 passed**. Full application: **6462 passed, 3 skipped** across 483 files. Full Phase 4: **423 passed**. Engine: **476 passed**. Frontend typecheck/build, contracts/purity, base-app, architecture/inference/migration, Phase 0 comparison/determinism, Phase 1L constrained determinism, Phase 2, Phase 3, i18n, changed-file lint, writer determinism and diff checks pass. The full application was run once after focused fixes because the projection is shared by campaign reads. No baseline was repinned.
+
+The accepted [live-smoke record](phase-4/live-smoke.json), [human report](phase-4/live-smoke.md) and [environment](phase-4/live-environment.json) remain unchanged, retaining the original source digest and exact content hash. No Ollama/live rerun occurred. Human review remains **PASS WITH DOCUMENTED LIMITATIONS**: repetitive imagery/dialogue, overstated bridge certainty, limited direct correction pressure and a knowledge-scope claim that cannot be certified from the review text alone. These remain nonblocking narrative-quality observations. Hardware wording remains **Radeon RX 9070 XT**, **16 GB-class VRAM**; **31 GPU layers remains not independently reconfirmed**.
+
+Canonical identity/adoption, atomic data/outcome/all-core latch, rollback, cutover, Phase 3 integration, backup/restore, continuation/copy/rename/delete, schema upgrade and new-empty initialization retain passing regression evidence. The graph rebuild was attempted; `scripts/patch-graph-imports.mjs` is still absent.
+
+No subagents/reviewers, real campaign conversion, commit, merge, tag, Phase 4C or Phase 5 work occurred in this remediation. Stop here for the user’s independent recheck.
+<!-- phase4-current:end -->
+
+## Superseded December 8 completion claim
+
+The following record is retained as history; its C1?C3 retirement/privacy/boundedness conclusions were disproved by independent review and reproduction.
+
+# Phase 4 - COMPLETE
+
+**COMPLETE: all R01-R16, AC01-AC10 and X01-X03 requirements and final validation pass.** This was the December 8 claim, later disproved for C1?C3. Use the current remediation evidence above.
+
+Completion finalized December 8, 2026. Continuation branch: `phase/4-transactional-canonical-core`; clean starting checkpoint `e54b3ae`. No subagents or reviewer were spawned. No real user campaign was converted. No merge/tag, Phase 4C or Phase 5 work occurred.
+
+| Package | Current disposition |
+| --- | --- |
+| A / R01-R06 | PASS |
+| B / R07-R12 | PASS |
+| C / R13-R16 and lifecycle/deterministic closure | PASS |
+
+The [current acceptance matrix](phase-4/acceptance-matrix.json) dispositions every R/AC/X row. The [current authority evaluator](phase-4/authority.json) derives completion from actual native fixtures, mounted scenarios, passing test suites and checksummed current-source closure evidence. It was repeated byte-stably: SHA-256 `3d2dafcc190c16858fb84f99ffdd94a2f43da71c4c9e8a78d2c580c266971f90`. Its declared scope passes; `phase4Completion` is `COMPLETE`.
+
+Final application suite: **6458 passed, 3 skipped**. Full Phase 4 suite: **419 passed**. Engine: **476 passed**. Contract typecheck, build, purity, base-app, architecture, inference, migration, Phase 0 comparison/determinism, Phase 1L constrained determinism, Phase 2, Phase 3, i18n, changed-file lint comparison, writer projection determinism and diff checks pass. Exact commands/results/report hashes are in [validation-current.json](phase-4/validation-current.json); detailed logs remain ignored under `.eval-output/phase4/`. Prior baselines were not repinned.
+
+Narrow validation amendments record the named-evaluator migration-gate correction and the authored PC/place fixture plus failed-live diagnostic collection. Affected architecture tests, three arbitrary-script/gameplay SQL negatives, the expanded seven-turn native fixture, type checking and lint pass. The amendments prove unchanged production/runtime code and exact scope of the other test/tool changes. Original failures remain recorded; broad suites are not falsely claimed to have been recollected after these narrow changes.
+
+This continuation adds cited immutable state export, indexed recent message-layout access, populated portable/non-genesis copy evaluation, first-party field/store/native-turn coverage, continuation/copy process termination and evidence-derived completion. It fixes SQL-owned hydration/context repair, causal queued-head progression, canonical original-user-action projection and false object-key-order acceptance conflicts. [Producer/read evidence](phase-4/producer-read-certification.md) records the implementation/test links and visible invariant corrections. The [changed-file inventory](phase-4/changed-files.txt) identifies this continuation's files.
+
+Live smoke environment, seven actual accepted/reopened hashes, attempts/queue wait/TTFT/commit/end-to-end timings and human observations are in [live-smoke.json](phase-4/live-smoke.json), with a [readable live report](phase-4/live-smoke.md). Human review is **PASS WITH DOCUMENTED LIMITATIONS**: repetitive imagery/dialogue, overstated bridge certainty, limited direct correction pressure and a knowledge-scope claim that cannot be certified from the review text alone. These are recorded as nonblocking narrative-quality observations. Offload uses observed allocation bytes; the retained 31-layer reference is explicitly not claimed as independently reconfirmed.
+
+Operational samples are in [performance.json](phase-4/performance.json), [write-amplification.json](phase-4/write-amplification.json) and [export-operational-measurements.json](phase-4/export-operational-measurements.json). They include native WAL/page plus actual residual publication costs and explicit limits; no universal latency/speedup or hardware power-loss guarantee is claimed. The dependency graph rebuild was attempted; `scripts/patch-graph-imports.mjs` is absent.
+
+Phase 4C and all later roadmap work remain deferred. Implementation stops here for the user to initiate independent review.
+
+
+## Historical implementation record through December 5
 # Phase 4 — incomplete implementation
 
 **INCOMPLETE. Packages A–C have not been completed. This is not a Phase 4 completion certificate or a production cutover approval.** The application remains on legacy gameplay authority; no real user campaign was converted. The missing work is internal implementation as well as the unrun live smoke, not merely an unavailable external endpoint.

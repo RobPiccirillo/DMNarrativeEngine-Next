@@ -10,7 +10,7 @@ import { withCampaignLock } from '../../lib/writeLock.js';
 import { readShadowSource } from '../canonicalAdoption/shadowSource.js';
 import { collectLiveRecoveryMembers } from './recoveryMembers.js';
 import { backupLiveGeneration } from './backup.js';
-import { exportCanonicalStory } from './storyExport.js';
+import { exportCanonicalStory,exportCanonicalState } from './storyExport.js';
 import { verifyRecoveryEvidence } from '../canonicalAdoption/recoveryEvidence.js';
 import { createLiveBackupCatalog } from './backupCatalog.js';
 import { readRestoredGenerationAsset,generationAssetLocation } from './generationAssets.js';
@@ -127,6 +127,18 @@ export function createAuthorityRouter({ dataRoot,guardWrite=()=>{},remainderFami
         return exportCanonicalStory({ generationRoot:connection.generationRoot,source,remainders:snapshot.remainders,page:options=>connection.repository.exportPage(options),assertCurrent:()=>{ guardWrite(storageKey); snapshot.assertResidualCurrent(); if(canonical(stateToken(storageKey))!==canonical(token)) fail('export-source-moved'); } });
     }); }
     function assertQuiescent(storageKey) { const selected=resolve(storageKey); if(selected.legacyAdapter) return adoptedLegacy(storageKey,selected).assertQuiescent(); if(selected.selection!=='sqlite') fail('candidate-authority-unavailable'); connections.get(storageKey).repository.assertQuiescent(); }
+    function exportState(storageKey) { return serial(storageKey,()=>{
+        const selected=resolve(storageKey);
+        if(selected.selection!=='sqlite') fail('canonical-state-export-requires-sql-owner');
+        guardWrite(storageKey);
+        const connection=connections.get(storageKey),snapshot=writeSnapshot(storageKey,selected),token=stateToken(storageKey);
+        const source={ campaignId:token.campaignId,storage:token.storage,head:token.head,coreVersion:token.coreVersion,coreOwner:'sqlite.canonical',residualOwner:'legacy.remainders',residualVersion:token.stateVersion };
+        const projection=connection.repository.project(snapshot.remainders,{ messageOffset:0,messageLimit:Number.MAX_SAFE_INTEGER,includeIndex:true });
+        return exportCanonicalState({ generationRoot:connection.generationRoot,source,projection,assertCurrent:()=>{
+            guardWrite(storageKey); snapshot.assertResidualCurrent();
+            if(canonical(stateToken(storageKey))!==canonical(token)) fail('export-source-moved');
+        } });
+    }); }
     function recallRepository(storageKey) { const selected=resolve(storageKey); if(selected.selection!=='sqlite') fail('candidate-authority-unavailable'); return connections.get(storageKey).repository.derivedRecall; }
     function claimDerivedRecall(storageKey,key) { return recallRepository(storageKey).claim(key); }
     function derivedRecallCurrent(storageKey,key,source) { return recallRepository(storageKey).current(key,source); }
@@ -395,16 +407,11 @@ export function createAuthorityRouter({ dataRoot,guardWrite=()=>{},remainderFami
         return { ...result,saveToken:stateToken(storageKey) };
     }); }
     function readControl(storageKey,alias) { const selected=resolve(storageKey); if(selected.selection!=='sqlite') fail('candidate-authority-unavailable'); return { ...connections.get(storageKey).repository.readControl(alias),source:{ owner:'sqlite.identity',head:stateToken(storageKey).head,generation:selected.storage.generation } }; }
-    function removeArchive(storageKey,request,token) { return serial(storageKey,()=>{
-        const selected=resolve(storageKey),connection=connections.get(storageKey),historical=selected.adopted?connection.repository.replayArchiveRemoval(request):null;
-        if(historical) return historical;
-        if(selected.selection!=='sqlite') fail('candidate-authority-unavailable');
-        const expected=stateToken(storageKey); if(!token || canonical(token)!==canonical(expected)) fail('canonical-state-version-conflict');
-        connection.repository.assertOrdinaryWrite();
-        const snapshot=writeSnapshot(storageKey,selected),result=connection.repository.removeArchive(request,{ storage:{ campaignId:expected.campaignId,...expected.storage },expectedVersion:expected.coreVersion,assertResidualCurrent:snapshot.assertResidualCurrent,remainders:snapshot.remainders,makeLegacyStep:snapshot.makeLegacyStep });
-        reconcileEffects(storageKey,connection);
-        return { ...result,saveToken:stateToken(storageKey) };
-    }); }
+    function removeArchive(storageKey) {
+        const selected=resolve(storageKey);
+        if(selected.adopted) fail('canonical-history-deletion-retired');
+        fail('candidate-authority-unavailable');
+    }
     function renameArchive(storageKey,request,token) { return serial(storageKey,()=>{
         const selected=resolve(storageKey),connection=connections.get(storageKey),historical=selected.adopted?connection.repository.replayArchiveRename(request):null;
         if(historical) return historical;
@@ -533,5 +540,5 @@ export function createAuthorityRouter({ dataRoot,guardWrite=()=>{},remainderFami
     function closeCampaign(storageKey) { const connection=connections.get(storageKey); if(connection?.pins) fail('campaign-connection-in-use'); connection?.repository.close(); connections.delete(storageKey); }
     function shutdown() { for(const value of connections.values()) value.repository.close(); connections.clear(); }
     const isLegacyListingLocator=id=>{ const document=catalog.read(),entry=document?.entries.find(row=>row.storageKey===id); return entry?!entry.campaignId && entry.phase==='legacy-known':!document?.entries.some(row=>row.campaignId); };
-    return Object.freeze({ resolve,campaignMetadata,isLegacyListingLocator,legacySourceOwner,withCampaignConnection,connectionStatus:()=>({ limit:maxConnections,open:connections.size,pinned:[...connections.values()].reduce((sum,value)=>sum+value.pins,0) }),observeShadow,refreshShadow,verifyShadow,manageBackup,backupCurrent,backupGeneration,exportStory,assertQuiescent,readControl,setControl,removeArchive,renameArchive,claimDerivedRecall,derivedRecallCurrent,recordDerivedRecall,readAsset,readStory,storyStatus,archiveIndex,readScenes,editArchive,projection,hydrate,stateToken,saveState,readFamily,saveCollection,saveCollectionSync,assertCheckedLegacyWrite,openAcceptance,inspectDrafts,transitionDraft,replayDraft,dispatch,assertLegacyCoreAccess,closeCampaign,close,shutdown });
+    return Object.freeze({ resolve,campaignMetadata,isLegacyListingLocator,legacySourceOwner,withCampaignConnection,connectionStatus:()=>({ limit:maxConnections,open:connections.size,pinned:[...connections.values()].reduce((sum,value)=>sum+value.pins,0) }),observeShadow,refreshShadow,verifyShadow,manageBackup,backupCurrent,backupGeneration,exportStory,exportState,assertQuiescent,readControl,setControl,removeArchive,renameArchive,claimDerivedRecall,derivedRecallCurrent,recordDerivedRecall,readAsset,readStory,storyStatus,archiveIndex,readScenes,editArchive,projection,hydrate,stateToken,saveState,readFamily,saveCollection,saveCollectionSync,assertCheckedLegacyWrite,openAcceptance,inspectDrafts,transitionDraft,replayDraft,dispatch,assertLegacyCoreAccess,closeCampaign,close,shutdown });
 }

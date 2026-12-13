@@ -3,6 +3,29 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { canonical,digest,hash,fail } from '../../repositories/live/value.js';
 
+/** Explicit bulk export; callers must pin SQL and residual versions together. */
+export function exportCanonicalState({ generationRoot,source,projection,assertCurrent }) {
+    const directory=path.join(generationRoot,'exports');
+    if(fs.existsSync(directory) && fs.lstatSync(directory).isSymbolicLink()) fail('export-symlink-refused');
+    fs.mkdirSync(directory,{ recursive:true });
+    const destination=path.join(directory,'canonical-state-'+digest(source)+'.json'),temporary=destination+'.'+randomUUID()+'.partial';
+    const document={ format:'canonical-state-export-v1',readOnly:true,source,projection },bytes=Buffer.from(canonical(document));
+    let fd;
+    try {
+        assertCurrent(); fd=fs.openSync(temporary,'wx'); fs.writeFileSync(fd,bytes); fs.fsyncSync(fd); fs.closeSync(fd); fd=undefined;
+        assertCurrent();
+        if(fs.existsSync(destination)) {
+            if(fs.lstatSync(destination).isSymbolicLink() || !fs.readFileSync(destination).equals(bytes)) fail('immutable-export-conflict');
+            fs.unlinkSync(temporary);
+        } else fs.renameSync(temporary,destination);
+        fs.chmodSync(destination,0o444);
+        return { format:document.format,file:destination,source,hash:hash(bytes),bytes:bytes.length };
+    } finally {
+        if(fd!==undefined) fs.closeSync(fd);
+        if(fs.existsSync(temporary)) fs.unlinkSync(temporary);
+    }
+}
+
 /** Generated Markdown is cited output. It never becomes a read/write authority. */
 export function exportCanonicalStory({ generationRoot,source,remainders={},page,legacyBytes,assertCurrent }) {
     const directory=path.join(generationRoot,'exports');

@@ -13636,7 +13636,8 @@
       "writerId": "phase4.story-export",
       "source": "server/services/canonicalAuthority/storyExport.js",
       "symbols": [
-        "exportCanonicalStory"
+        "exportCanonicalStory",
+        "exportCanonicalState"
       ],
       "role": "sink",
       "domains": [
@@ -13644,7 +13645,7 @@
           "id": "derived-recall",
           "authority": "operational-metadata",
           "fields": [
-            "Cited generated Markdown",
+            "Cited generated Markdown and state JSON",
             "Current SQL head and storage generation; never read authority"
           ]
         }
@@ -13668,6 +13669,9 @@
         "notes": "Foundation only; existing gameplay writers remain authoritative until the unimplemented production router/lifecycle gates close."
       },
       "surfaceCounts": {
+        "exportCanonicalState::disk::fs.renameSync": 1,
+        "exportCanonicalState::disk::fs.unlinkSync": 2,
+        "exportCanonicalState::disk::fs.writeFileSync": 1,
         "exportCanonicalStory::disk::fs.renameSync": 1,
         "exportCanonicalStory::disk::fs.unlinkSync": 2,
         "exportCanonicalStory::disk::fs.writeFileSync": 3
@@ -15190,7 +15194,7 @@
       "repository": "server/repositories/live/CanonicalRepository.js",
       "retiredSink": "Adopted SQL generations reject raw legacy core file/table/state/archive/draft reads and writes via coreAuthorityBoundary and retired routes; never-adopted legacy path retained",
       "remainder": "Frozen archive and accepted message fields",
-      "status": "IN PROGRESS — mounted disposable SQL path covered; complete producer/startup/transfer/new-empty matrix not certified"
+      "status": "PASS - mounted field/producer/read/retired-sink and residual tests; final current-source gates remain required by phase4Completion"
     },
     {
       "fields": [
@@ -15237,7 +15241,7 @@
       "repository": "server/repositories/live/DraftRepository.js",
       "retiredSink": "Adopted SQL generations reject raw legacy core file/table/state/archive/draft reads and writes via coreAuthorityBoundary and retired routes; never-adopted legacy path retained",
       "remainder": "Noncanonical OOC/presentation messages",
-      "status": "IN PROGRESS — mounted disposable SQL path covered; complete producer/startup/transfer/new-empty matrix not certified"
+      "status": "PASS - mounted field/producer/read/retired-sink and residual tests; final current-source gates remain required by phase4Completion"
     },
     {
       "fields": [
@@ -15270,7 +15274,7 @@
       "repository": "server/repositories/live/IdentityRepository.js",
       "retiredSink": "Adopted SQL generations reject raw legacy core file/table/state/archive/draft reads and writes via coreAuthorityBoundary and retired routes; never-adopted legacy path retained",
       "remainder": "NPC goals/processes and place descriptions/topology",
-      "status": "IN PROGRESS — mounted disposable SQL path covered; complete producer/startup/transfer/new-empty matrix not certified"
+      "status": "PASS - mounted field/producer/read/retired-sink and residual tests; final current-source gates remain required by phase4Completion"
     },
     {
       "fields": [
@@ -15305,7 +15309,7 @@
       "repository": "server/repositories/live/PresenceRepository.js",
       "retiredSink": "Adopted SQL generations reject raw legacy core file/table/state/archive/draft reads and writes via coreAuthorityBoundary and retired routes; never-adopted legacy path retained",
       "remainder": "Travel/geometry/day/route state",
-      "status": "IN PROGRESS — mounted disposable SQL path covered; complete producer/startup/transfer/new-empty matrix not certified"
+      "status": "PASS - mounted field/producer/read/retired-sink and residual tests; final current-source gates remain required by phase4Completion"
     },
     {
       "fields": [
@@ -15329,7 +15333,7 @@
       "repository": "server/repositories/live/HealthRepository.js",
       "retiredSink": "Adopted SQL generations reject raw legacy core file/table/state/archive/draft reads and writes via coreAuthorityBoundary and retired routes; never-adopted legacy path retained",
       "remainder": "MP/stats/encounter/tactical fields",
-      "status": "IN PROGRESS — mounted disposable SQL path covered; complete producer/startup/transfer/new-empty matrix not certified"
+      "status": "PASS - mounted field/producer/read/retired-sink and residual tests; final current-source gates remain required by phase4Completion"
     },
     {
       "fields": [
@@ -15351,7 +15355,7 @@
       "repository": "server/repositories/live/InventoryRepository.js",
       "retiredSink": "Adopted SQL generations reject raw legacy core file/table/state/archive/draft reads and writes via coreAuthorityBoundary and retired routes; never-adopted legacy path retained",
       "remainder": "Item notes/importance/keywords",
-      "status": "IN PROGRESS — mounted disposable SQL path covered; complete producer/startup/transfer/new-empty matrix not certified"
+      "status": "PASS - mounted field/producer/read/retired-sink and residual tests; final current-source gates remain required by phase4Completion"
     }
   ]
 }

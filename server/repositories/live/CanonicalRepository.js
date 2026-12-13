@@ -26,6 +26,10 @@ export class CanonicalRepository {
         return { id:turn,token:`revision-v1:${revision}`,revisionId:revision,hash };
     }
     remove({ turn,expectedRevision,operationKey,sequence }) {
+        const authority=this.db.prepare("SELECT owner FROM domain_authority WHERE campaign=? AND domain='narrative-evidence'").get(this.campaign);
+        // Legacy shadow capture may mirror supported legacy deletion. SQL-owned
+        // fiction cannot be removed until continuity/rewind semantics exist.
+        if(authority?.owner==='sqlite.canonical') fail('canonical-history-deletion-retired');
         const row=this.db.prepare('SELECT current_revision FROM turns WHERE campaign=? AND id=? AND tombstone=0').get(this.campaign,turn);
         if(!this.db.inTransaction || !row || row.current_revision!==expectedRevision) fail('narrative-maintenance-conflict');
         this.db.prepare('UPDATE turns SET tombstone=1 WHERE campaign=? AND id=?').run(this.campaign,turn);

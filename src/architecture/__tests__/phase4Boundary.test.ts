@@ -1,5 +1,15 @@
 import { it,expect } from 'vitest';
 import { checkMigrationSource } from '../../../scripts/architecture/check-migration.mjs';
+import fs from 'node:fs';
+
+it('retires adopted destructive archive writes at service and repository boundaries',()=>{
+    const source=fs.readFileSync('server/repositories/live/HostArchiveRepository.js','utf8').replaceAll('\r\n','\n');
+    expect(source.match(/ {4}remove\([^]*?\n {4}}/)?.[0]).toBe("    remove() {\n        fail('canonical-history-deletion-retired');\n    }");
+    const router=fs.readFileSync('server/services/canonicalAuthority/router.js','utf8');
+    const remove=router.slice(router.indexOf('    function removeArchive('),router.indexOf('    function renameArchive('));
+    expect(remove).toContain("if(selected.adopted) fail('canonical-history-deletion-retired')");
+    expect(remove).not.toMatch(/writeSnapshot|replayArchiveRemoval|repository\.removeArchive|reconcileEffects/);
+});
 
 it('keeps staging and raw SQLite handles out of gameplay while allowing the dedicated live opener',()=>{
     expect(checkMigrationSource('src/services/game.ts',"import { openCampaignDb } from '../../server/db/campaignDb.js';")).toContain('src/services/game.ts: forbidden migration import');

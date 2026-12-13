@@ -18,6 +18,8 @@ import { evaluateHostRollback } from './host-rollback-scenario.mjs';
 import { evaluateEmptyCampaign } from './empty-campaign-scenario.mjs';
 import { evaluateDeleteRecreate } from './delete-recreate-scenario.mjs';
 import { evaluateSchemaUpgrade } from './schema-upgrade-scenario.mjs';
+import { evaluatePortableLifecycle } from './portable-lifecycle-scenario.mjs';
+import { deriveAuthorityCompletion,loadClosureEvidence } from './completion-evidence.mjs';
 import { ShadowRepository } from '../../server/repositories/live/ShadowRepository.js';
 import { readShadowSource } from '../../server/services/canonicalAdoption/shadowSource.js';
 import { BackupRepository } from '../../server/repositories/live/BackupRepository.js';
@@ -33,6 +35,8 @@ import { createAcceptanceRouter } from '../../server/routes/acceptance.js';
 import { captureLegacyShadowOperations } from '../../server/routes/canonicalShadow.js';
 import express from 'express';
 import request from 'supertest';
+import { evaluateHistoryBlockers } from '../../server/__tests__/phase4/blockerEvidence.mjs';
+import { verifyPrivateRoots } from './private-root-evidence.mjs';
 
 const output=path.resolve('.eval-output/phase4'),measurements=[];
 fs.mkdirSync(output,{ recursive:true });
@@ -231,9 +235,14 @@ async function run() {
     const empty=await evaluateEmptyCampaign(assert); productionFixtures.push(empty.projection);
     measurements.push({ fixture:empty.projection.fixture,timingsMs:empty.timingsMs,notes:'Mounted direct SQL genesis/native isolated proof, first-draft whole-core latch, shared public acceptance and bounded Story reopen; no model/vector work or universal thresholds.' });
     productionFixtures.push(await evaluateSchemaUpgrade(assert));
+    productionFixtures.push(await evaluatePortableLifecycle(assert));
     const deleted=await evaluateDeleteRecreate(assert); productionFixtures.push(deleted.projection);
     measurements.push({ fixture:deleted.projection.fixture,timingsMs:deleted.timingsMs,notes:'Mounted currentness-bound deletion/native proof/quarantine and fresh-identity recreation; tombstones round-trip through native artifacts and restricted production-router reopen. No universal thresholds.' });
-    return { suite:'phase-4-authority-v1',scope:'repository-foundations-and-mounted-host-cutover-restore-rollback-genesis-delete-recreate',status:'PASS_FOR_DECLARED_SCOPE',phase4Completion:'INCOMPLETE',productionCutoverEnabled:false,identityNormalization:'Generated identity/storage values omitted; exact visible hashes, owners, epochs, latch flags and query plans retained.',realCampaignsUsed:false,providersUsed:false,vectorsUsed:false,fixtures:results,productionFixtures,unfulfilled:['complete production authority/read/write routing matrix','full Phase 3 historical storage replacement matrix','complete host/module field command adapters','complete startup and interrupted lifecycle recovery matrix','complete coherent-generation lifecycle/upgrade/transfer','full R01-R16 AC/X acceptance matrix','seven-input live SQLite smoke'] };
+    const blockers=await evaluateHistoryBlockers(assert);
+    productionFixtures.push(blockers);
+    productionFixtures.push({ fixture:'configured-private-root-protection',C2:await verifyPrivateRoots(assert) });
+    const smokeFile=path.join(output,'live-smoke.json'),completion=deriveAuthorityCompletion({ fixtures:results,productionFixtures,closure:loadClosureEvidence(),liveSmoke:fs.existsSync(smokeFile)?JSON.parse(fs.readFileSync(smokeFile,'utf8')):null });
+    return { suite:'phase-4-authority-v1',scope:'repository-foundations-mounted-gameplay-host-lifecycle-portability-and-cited-exports',status:'PASS_FOR_DECLARED_SCOPE',...completion,productionCutoverEnabled:false,identityNormalization:'Generated identity/storage values omitted; exact visible hashes, owners, epochs, latch flags and query plans retained.',realCampaignsUsed:false,providersUsed:false,vectorsUsed:false,fixtures:results,productionFixtures };
 }
 const first=await run();
 if (process.argv.includes('--repeat')) { const second=await run(); assert(encoded(first)===encoded(second),'phase4-projection-not-byte-stable'); }

@@ -45,7 +45,11 @@ export interface AcceptancePreparation {
 }
 
 const clone = <T>(value: T): T => structuredClone(value);
-const equal = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
+const ordered = (value: unknown): unknown => Array.isArray(value) ? value.map(ordered)
+    : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>[key,ordered(item)])) : value;
+// SQL and the renderer serialize object keys in different orders. Array order
+// and every value remain significant to the frozen preparation comparison.
+const equal = (left: unknown, right: unknown) => JSON.stringify(ordered(left)) === JSON.stringify(ordered(right));
 
 export async function prepareTurnEffects(preparation: AcceptancePreparation, original: TurnState, messages: ChatMessage[], story: string) {
     if (preparation.command.binding === 'canonical-preparation-v1' && !preparation.coreControl) throw new Error('canonical-control-preparation-required');

@@ -1,305 +1,445 @@
 {
   "specification": "docs/plan/phase-4-implementation-plan.md",
-  "completion": "INCOMPLETE",
+  "sourceDigest": "f63f2bb858ce9c25c05e747518579dd7bdbe130200af99f149ff1e483d863183",
+  "completion": "COMPLETE",
   "rows": [
     {
       "id": "R01",
       "status": "pass",
-      "disposition": "Separate checksummed live schema/repositories cover canonical narrative, lifecycle, audit and indexed projection; source-history coverage rejects unjustified revisions/commits. Package A implementation gate; production lifecycle remains separately open.",
+      "disposition": "Separate checksummed native schema/repositories and transactional narrative, lifecycle, audit and indexed projection.",
       "evidence": [
-        "docs/eval/phase-4/package-a.md",
         "server/__tests__/phase4/core.test.js",
         "server/__tests__/phase4/transaction.test.js",
-        "server/__tests__/phase4/adoptionCoverage.test.js"
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
       ],
-      "scope": "Package A implementation gate"
+      "missing": []
     },
     {
       "id": "R02",
       "status": "pass",
-      "disposition": "SQLite allocates scoped identities; immutable explicit occurrence/alias adoption and FK/uniqueness negatives reject collisions, cross-scope and ambiguous references. Package A gate; copy/transfer lifecycle remains open.",
+      "disposition": "SQL-allocated campaign/child IDs, immutable adoption maps, complete copy scope/FKs and retained foreign provenance.",
       "evidence": [
-        "docs/eval/phase-4/package-a.md",
         "server/__tests__/phase4/core.test.js",
-        "server/__tests__/phase4/adoptionCoverage.test.js"
+        "server/__tests__/phase4/adoptionCoverage.test.js",
+        "server/__tests__/phase4/continuation.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
       ],
-      "scope": "Package A implementation gate"
+      "missing": []
     },
     {
       "id": "R03",
       "status": "pass",
-      "disposition": "Expected head/version, durable exact retries and indexed bounded repository reads pass stale/semantic mismatch/query-plan negatives. Candidate gameplay selection rejects. Package A gate; full production matrix remains open.",
+      "disposition": "Typed currentness/version routing, bounded indexed Story/draft access and exact historical retries.",
       "evidence": [
-        "docs/eval/phase-4/package-a.md",
         "server/__tests__/phase4/core.test.js",
         "server/__tests__/phase4/transaction.test.js",
-        "server/__tests__/phase4/authorityRouter.test.js"
+        "server/__tests__/phase4/projectionQueries.test.js",
+        "server/__tests__/phase4/authorityRouter.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
       ],
-      "scope": "Package A implementation gate"
+      "missing": []
     },
     {
       "id": "R04",
       "status": "pass",
-      "disposition": "Approved identity/control, presence/location, shared health/conditions and inventory/holder fields have explicit exhaustive mixed-source splits and independent reconstruction. Duplicate writable adopted fields reject; unrelated HP annotations survive.",
+      "disposition": "Approved mixed-field identity/control, presence, health/conditions and item/holder splits independently reconstructed.",
       "evidence": [
-        "docs/eval/phase-4/package-a.md",
         "server/__tests__/phase4/adoptionCoverage.test.js",
-        "server/__tests__/phase4/core.test.js",
-        "server/__tests__/phase4/fieldAdapterParity.test.js"
+        "server/__tests__/phase4/fieldAdapterParity.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
       ],
-      "scope": "Package A implementation gate"
+      "missing": []
     },
     {
       "id": "R05",
       "status": "pass",
-      "disposition": "Real bundled enemy damage/spawn and world-map movement calculations use narrow host field adapters with parity/bypass checks; noncore calculations remain legacy remainders. Package A gate; complete production producer retirement remains open.",
+      "disposition": "Actual bundled enemy/worldmap calculations and first-party host field transport preserve noncore state.",
       "evidence": [
-        "docs/eval/phase-4/package-a.md",
         "server/__tests__/phase4/fieldAdapterParity.test.js",
-        "server/__tests__/phase4/adoptionCoverage.test.js"
+        "server/__tests__/phase4/producerRouting.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
       ],
-      "scope": "Package A implementation gate"
+      "missing": []
     },
     {
       "id": "R06",
       "status": "pass",
-      "disposition": "Sealed-source import and independent reconciliation cover explicit fields, historical messages, accepted and maintained lineage, ambiguity/mirror/holder/location/HP negatives and unchanged source bytes. No prose-derived state or guessed identity.",
+      "disposition": "Sealed-source typed import, exact historical narrative/receipts and independent reconciliation reject ambiguity.",
       "evidence": [
-        "docs/eval/phase-4/package-a.md",
         "server/__tests__/phase4/adoptionCoverage.test.js",
-        "server/__tests__/phase4/core.test.js"
+        "server/__tests__/phase4/core.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
       ],
-      "scope": "Package A implementation gate"
+      "missing": []
     },
     {
       "id": "R07",
-      "status": "partial",
-      "disposition": "Full MutationCommand and deny-by-default host authorization for supported operations; actual UI/module host adapters missing.",
+      "status": "pass",
+      "disposition": "Full host command envelopes, typed first-party field adapters, control/proposal/agency validation and sink negatives.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/producerRouting.test.js",
+        "server/__tests__/phase4/authorityRouter.test.js",
+        "src/services/turn/acceptance/__tests__/optionalCoreProposal.test.ts",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "R08",
-      "status": "not-integrated",
-      "disposition": "No production central read/write router or canonical compatibility hydration.",
+      "status": "pass",
+      "disposition": "One mounted authority router, SQL compatibility hydration, no legacy core read repair/fallback and read-only recovery discovery.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/producerRouting.test.js",
+        "server/__tests__/phase4/authorityRouter.test.js",
+        "src/store/__tests__/arcMigration.test.ts",
+        "server/__tests__/phase4/recoveryStatus.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "R09",
-      "status": "partial",
-      "disposition": "Initial typed import and detected divergence; live operation capture/projection backlog missing.",
+      "status": "pass",
+      "disposition": "Ordered durable shadow acceptance/maintenance capture, typed refresh and independent current-source comparison.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/shadowOperations.test.js",
+        "server/__tests__/phase4/shadowLifecycle.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "R10",
-      "status": "partial",
-      "disposition": "Native transaction-prefix termination/direct-core negatives; mounted retirement and client races missing.",
+      "status": "pass",
+      "disposition": "Native transactional-prefix and host lifecycle process death, client currentness/freeze and retired-route negatives.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/process.test.js",
+        "server/__tests__/phase4/hostLifecycleProcess.test.js",
+        "server/__tests__/phase4/continuation.test.js",
+        "src/architecture/__tests__/phase4Boundary.test.ts",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "R11",
-      "status": "partial",
-      "disposition": "Actual source-unavailable native artifacts restored; production quiescence/closure/publication missing.",
+      "status": "pass",
+      "disposition": "Mounted frozen final capture/rehearsal and original-path-unavailable coherent native recovery proof.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/rehearsal.test.js",
+        "server/__tests__/phase4/freezeCapture.test.js",
+        "server/__tests__/phase4/residualEffects.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "R12",
-      "status": "partial",
-      "disposition": "Native exact acceptance and first draft latch/replay tested; full production parity/rehearsal missing.",
+      "status": "pass",
+      "disposition": "Production shared SQL acceptance commits exact prose/critical state/outcome/latch and supports reopen/replay.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/authorityRouter.test.js",
+        "server/__tests__/phase4/transaction.test.js",
+        "server/__tests__/phase4/rehearsal.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "R13",
-      "status": "not-integrated",
-      "disposition": "Private coherent SQL transition exists; production per-campaign cutover sequence missing.",
+      "status": "pass",
+      "disposition": "Mounted per-campaign whole-core conversion, durable publication/freeze/readiness and exact restart resume.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/shadowLifecycle.test.js",
+        "server/__tests__/phase4/hostLifecycleProcess.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "R14",
-      "status": "partial",
-      "disposition": "Two detached actual recovery drills; real readiness/catalog proof binding missing.",
+      "status": "pass",
+      "disposition": "Both bound native recovery artifacts independently restored before SQL readiness and new writes.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/restore.test.js",
+        "server/__tests__/phase4/hostLifecycleProcess.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "R15",
-      "status": "not-integrated",
-      "disposition": "No production retirement of old endpoints/reads; no real campaign converted.",
+      "status": "pass",
+      "disposition": "First-party routed reads/writes, permanently retired raw sinks, unchanged source bytes and valid residual updates.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/authorityRouter.test.js",
+        "server/__tests__/phase4/producerRouting.test.js",
+        "src/architecture/__tests__/phase4Boundary.test.ts",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "R16",
-      "status": "not-implemented",
-      "disposition": "Read-only SQL pages exist; production Markdown/state export generation missing.",
+      "status": "pass",
+      "disposition": "Lossless cited Markdown and immutable state JSON derive from SQL plus labelled residual versions.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/authorityRouter.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "AC01",
-      "status": "partial",
-      "disposition": "Supported private transactions combine core data/outcome/latch; complete acceptance/field palette missing.",
+      "status": "pass",
+      "disposition": "Exact accepted revision, successful required critical changes, provenance, dirty/FTS evidence, outcome and latch are SQL-atomic.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/transaction.test.js",
+        "server/__tests__/phase4/residualEffects.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "AC02",
-      "status": "partial",
-      "disposition": "Fault rollback proved privately; all required real prepared critical effects not integrated.",
+      "status": "pass",
+      "disposition": "Required validation/injected/native-process failure exposes no partial core acceptance.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/transaction.test.js",
+        "server/__tests__/phase4/process.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "AC03",
-      "status": "partial",
-      "disposition": "Whole-core coherence enforced privately; no production activation.",
+      "status": "pass",
+      "disposition": "Only coherent whole-core transition; shadow/staging/rehearsal never become gameplay authority.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/shadowLifecycle.test.js",
+        "server/__tests__/phase4/core.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "AC04",
-      "status": "partial",
-      "disposition": "Sealed source bytes unchanged in fixtures; live adopted play not implemented.",
+      "status": "pass",
+      "disposition": "Frozen adopted sources remain unchanged across play, edits, exports and lifecycle operations.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/authorityRouter.test.js",
+        "server/__tests__/phase4/shadowLifecycle.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "AC05",
-      "status": "partial",
-      "disposition": "Bounded three-query indexed repository page; full routed ContextRecord compatibility missing.",
+      "status": "pass",
+      "disposition": "Bounded/indexed Story/draft/head/receipt and current field joins; 3000-turn renderer/host fixture and locator query plans.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/projectionQueries.test.js",
+        "server/__tests__/phase4/authorityRouter.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "AC06",
-      "status": "partial",
-      "disposition": "Static handle/SQL negatives and private host checks; mounted retired-route/module negatives missing.",
+      "status": "pass",
+      "disposition": "Unauthorized/raw/retired writes reject; first-party stores and mounted routes exercise each adopted field family.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/producerRouting.test.js",
+        "src/architecture/__tests__/phase4Boundary.test.ts",
+        "server/__tests__/phase4/authorityRouter.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "AC07",
-      "status": "partial",
-      "disposition": "No new provider call introduced; real proposal/host adapters unfinished.",
+      "status": "pass",
+      "disposition": "No required proposal model calls; optional unconfirmed core/human-agency proposals reject before writes.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "src/services/turn/acceptance/__tests__/optionalCoreProposal.test.ts",
+        "server/__tests__/phase4/fieldAdapterParity.test.js",
+        "server/__tests__/phase4/authorityRouter.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "AC08",
-      "status": "partial",
-      "disposition": "Native original-unavailable drills passed; production source/asset/catalog closure missing.",
+      "status": "pass",
+      "disposition": "Actual native source-unavailable generation restore/reopen proves head/control/state/outcomes/assets.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/restore.test.js",
+        "server/__tests__/phase4/hostLifecycleProcess.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "AC09",
-      "status": "partial",
-      "disposition": "Provider/vector-free repository evaluation and preserved legacy regressions; full adopted turn absent.",
+      "status": "pass",
+      "disposition": "Seven fixed real frontend turns commit/reopen through SQL with vectors/background models unavailable; deterministic Story transport is explicit.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
-    },
-    {
-      "id": "AC10",
-      "status": "not-run",
-      "disposition": "Seven-input live SQLite acceptance smoke is not implemented/run.",
-      "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/authorityRouter.test.js",
+        "server/__tests__/phase4/producerRouting.test.js",
+        "src/eval/__tests__/nativeSqlSmoke.test.ts",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "X01",
-      "status": "partial",
-      "disposition": "Explicit aliases and legacy evidence retained; transfer/copy/new/converted play round trips missing.",
+      "status": "pass",
+      "disposition": "Legacy coexistence, empty genesis, converted play, exact Markdown, continuation/copy/portable/rename/delete/recreate/upgrade round trips.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/continuation.test.js",
+        "server/__tests__/phase4/adoptedLegacy.test.js",
+        "server/__tests__/phase4/emptyCampaign.test.js",
+        "server/__tests__/phase4/generationDelete.test.js",
+        "server/__tests__/phase4/schemaUpgrade.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "X02",
-      "status": "partial",
-      "disposition": "Retained rollback/latch/displaced-history fences and mounted adopted-legacy replay are tested; production restore publication and re-shadow/re-cutover remain incomplete.",
+      "status": "pass",
+      "disposition": "Higher-epoch prewrite rollback only; permanent postwrite latch, coherent snapshot restore and displaced-command fences.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/adoptedLegacy.test.js",
+        "server/__tests__/phase4/restore.test.js",
+        "server/__tests__/phase4/hostLifecycleProcess.test.js",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
     },
     {
       "id": "X03",
-      "status": "partial",
-      "disposition": "Indexed repository access/no new calls/static sink inventory; production authority and retirement missing.",
+      "status": "pass",
+      "disposition": "One owner, no added normal inference, indexed bounded current reads, incremental canonical work and recovery before retirement.",
       "evidence": [
-        "docs/eval/phase-4-status.md",
-        "server/__tests__/phase4",
-        "scripts/phase4/evaluate-authority.mjs"
-      ]
+        "server/__tests__/phase4/projectionQueries.test.js",
+        "server/__tests__/phase4/producerRouting.test.js",
+        "src/architecture/__tests__/phase4Boundary.test.ts",
+        "src/eval/__tests__/nativeSqlSmoke.test.ts",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/producer-read-certification.md"
+      ],
+      "missing": []
+    },
+    {
+      "id": "AC10",
+      "status": "pass",
+      "disposition": "Actual seven-input reference-environment native SQL smoke and human observations recorded.",
+      "evidence": [
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json",
+        "docs/eval/phase-4/live-environment.json"
+      ],
+      "missing": []
+    },
+    {
+      "id": "C1",
+      "disposition": "Adopted destructive history rejects before writes at service, host repository and canonical sink; every table/head/Story unchanged; wording and full delete/recreate preserved.",
+      "evidence": [
+        "server/__tests__/phase4/blockerRemediation.test.js",
+        "server/__tests__/phase4/authorityRouter.test.js",
+        "server/__tests__/phase4/generationDelete.test.js",
+        "src/architecture/__tests__/phase4Boundary.test.ts",
+        "docs/eval/phase-4/blocker-remediation.md",
+        "docs/eval/phase-4/blocker-remediation.json",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json"
+      ],
+      "status": "pass",
+      "missing": []
+    },
+    {
+      "id": "C2",
+      "disposition": "Actual Vite config and pre-static/public middleware protect default/configured/aliased private roots while intended public assets remain allowed.",
+      "evidence": [
+        "server/__tests__/phase4/configuredPrivateRoot.test.js",
+        "docs/eval/phase-4/blocker-remediation.md",
+        "docs/eval/phase-4/blocker-remediation.json",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json"
+      ],
+      "status": "pass",
+      "missing": []
+    },
+    {
+      "id": "C3",
+      "disposition": "Mounted native 3000-turn normal hydration uses bounded recent receipt decoding and a lightweight full index with no index receipt-origin/outcome-payload lookups; exact historical replay retained.",
+      "evidence": [
+        "server/__tests__/phase4/blockerRemediation.test.js",
+        "server/__tests__/phase4/projectionQueries.test.js",
+        "server/__tests__/phase4/authorityRouter.test.js",
+        "docs/eval/phase-4/blocker-remediation.md",
+        "docs/eval/phase-4/blocker-remediation.json",
+        "docs/eval/phase-4/authority.json",
+        "docs/eval/phase-4/validation-current.json"
+      ],
+      "status": "pass",
+      "missing": []
     }
   ]
 }

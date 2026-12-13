@@ -472,7 +472,8 @@ const locationSliceDescriptor = {
     hooks: { onRemove: ((campaignId: string, id: string, state: CampaignDeps) => {
         preOpBackup(campaignId, 'pre-delete-location');
         if (state.context.currentPlaceId !== id) return undefined;
-        const context = migrateLegacyContext({ ...state.context, currentPlaceId: null, currentFeature: null });
+        const next = { ...state.context, currentPlaceId: null, currentFeature: null };
+        const context = captureStateSaveToken(campaignId)?.format==='canonical-state-save-token-v1' ? next : migrateLegacyContext(next);
         debouncedSaveCampaignState();
         return { context };
     }) as never },
@@ -786,10 +787,11 @@ export const createCampaignSlice: StateCreator<CampaignDeps, [], [], CampaignSli
     context: migrateLegacyContext({}),
     updateContext: (patch) =>
         set((s) => {
-            const newContext = canonicalPlayerView(s.activeCampaignId, s.context, canonicalInventoryView(s.activeCampaignId, s.context, migrateLegacyContext({ ...s.context, ...patch }), patch), patch);
-            debouncedSaveCampaignState();
             const canonical = s.activeCampaignId && captureStateSaveToken(s.activeCampaignId)?.format === 'canonical-state-save-token-v1';
-            return { context: newContext, ...(canonical ? { playerCharacter: newContext.playerCharacter ?? null, characterProfileData: newContext.characterProfileData ?? s.characterProfileData } : {}) };
+            const merged = { ...s.context, ...patch };
+            const newContext = canonicalPlayerView(s.activeCampaignId, s.context, canonicalInventoryView(s.activeCampaignId, s.context, canonical ? merged : migrateLegacyContext(merged), patch), patch);
+            debouncedSaveCampaignState();
+            return { context: newContext, ...(canonical ? { inventoryItems:newContext.inventoryItems,playerCharacter: newContext.playerCharacter ?? null, characterProfileData: newContext.characterProfileData ?? s.characterProfileData } : {}) };
         }),
 
     addGalleryUpload: (entry) =>
