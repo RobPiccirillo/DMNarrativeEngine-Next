@@ -107,7 +107,7 @@ export function createContinuationImport({ dataRoot,lifetimeLease,authority,enab
                 current(); advance('generation-backup');
             }
             if(record.stage==='bind-generation') {
-                mergeStagedRestore({ file,displacedFile:path.join(record.backup,'campaign.sqlite'),binding:record.binding,nextBinding:record.nextBinding,parentBackupDigest:record.artifactDigest,assertCurrent:current });
+                mergeStagedRestore({ file,displacedFile:path.join(record.backup,'campaign.sqlite'),binding:record.binding,nextBinding:record.nextBinding,parentBackupDigest:record.artifactDigest,assertCurrent:current,narratorImported:true });
                 const origin=path.join(generationRoot,'evidence','asset-source-'+record.artifactDigest); fs.mkdirSync(origin,{ recursive:true });
                 for(const name of ['manifest.json','assets-manifest.json']) {
                     const target=path.join(origin,name),bytes=fs.readFileSync(path.join(record.backup,name));

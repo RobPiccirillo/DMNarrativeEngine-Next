@@ -10,6 +10,7 @@ import { AuthorityRepository } from './AuthorityRepository.js';
 import { createMutationService } from './MutationRepository.js';
 import { strip } from '../../services/canonicalAdoption/fields.js';
 import { canonical,hash,storyHash,fail } from './value.js';
+import { NarratorRepository } from './NarratorRepository.js';
 import { assertSafeCanonicalInput } from '../../services/canonicalAdoption/source.js';
 
 const rules={ addAttempt:addCanonicalAttempt,finishAttempt:finishCanonicalAttempt,sealRevision:sealCanonicalRevision,selectRevision:selectCanonicalRevision,interruptAttempts:interruptCanonicalAttempts };
@@ -20,7 +21,8 @@ export class HostDraftRepository {
         const sets=active?[this.drafts.load(active.id).set]:[];
         const pending=this.db.prepare("SELECT operation_key,status FROM acceptance_preparations WHERE campaign=? AND disposition='current' AND status='prepared' ORDER BY operation_key LIMIT 1").get(this.campaign);
         const unacknowledged=this.db.prepare("SELECT p.operation_key,o.result FROM acceptance_preparations p JOIN command_outcomes o ON o.campaign=p.campaign AND o.command_id=p.command_id WHERE p.campaign=? AND p.disposition='current' AND p.status='committed' ORDER BY p.operation_key").all(this.campaign).map(row=>({ logicalKey:row.operation_key,outcome:JSON.parse(row.result) }));
-        return { managed:true,binding:'canonical-lifecycle-v1',head:new CanonicalRepository(this.db,this.campaign,this.allocator).head().token,version:`lifecycle-v1:${this.campaign}:${version}`,storage:{ campaignId:storage.campaignId,incarnation:storage.incarnation,generation:storage.generation,nonce:storage.nonce },document:{ schemaVersion:1,campaignId:this.campaign,activeSetId:active?.id ?? null,sets,conflicts:[] },pendingAcceptance:pending?{ logicalKey:pending.operation_key,status:pending.status }:null,unacknowledged };
+        const narratorScope=new NarratorRepository(this.db,this.campaign).scope();
+        return { narratorVersion:{ contentVersion:narratorScope?.content_revision ?? 0,scopeVersion:narratorScope?.version ?? 0 },narratorBinding:active?new NarratorRepository(this.db,this.campaign).binding(active.id):null,managed:true,binding:'canonical-lifecycle-v1',head:new CanonicalRepository(this.db,this.campaign,this.allocator).head().token,version:`lifecycle-v1:${this.campaign}:${version}`,storage:{ campaignId:storage.campaignId,incarnation:storage.incarnation,generation:storage.generation,nonce:storage.nonce },document:{ schemaVersion:1,campaignId:this.campaign,activeSetId:active?.id ?? null,sets,conflicts:[] },pendingAcceptance:pending?{ logicalKey:pending.operation_key,status:pending.status }:null,unacknowledged };
     }
     historical(request) {
         const imported=this.db.prepare('SELECT semantic,result FROM draft_transitions WHERE campaign=? AND operation_key=?').get(this.campaign,request.transitionId);
@@ -33,10 +35,10 @@ export class HostDraftRepository {
         if(row && hash(row.semantic)!==row.semantic_digest) fail('outcome-integrity-conflict');
         if(canonical(JSON.parse((row ?? fence).semantic).command.payload.hostRequest)!==canonical(request)) fail('idempotency-key-reused');
         if(fence) fail('historical-command-displaced');
-        return JSON.parse(row.result).hostResult ?? {};
+        const value=JSON.parse(row.result); return { ...(value.hostResult ?? {}),...(value.narratorBinding?{ narratorBinding:value.narratorBinding }:{}) };
     }
     async transition(request,{ saved,storage,remainders,makeLegacyStep,assertResidualCurrent=()=>{} }) {
-        const fields=['action','transitionId','expectedVersion','kind','profileId','sourceMessageId','assistantMessageId','archivedUserText','generationPosition','setId','attemptId','status','text','metadata','select','revisionId','displayedText','parentRevisionId'];
+        const fields=['action','transitionId','expectedVersion','kind','profileId','sourceMessageId','assistantMessageId','archivedUserText','generationPosition','setId','attemptId','status','text','metadata','select','revisionId','displayedText','parentRevisionId','narratorExpected'];
         if(!request || typeof request!=='object' || Object.keys(request).some(key=>!fields.includes(key)) || typeof request.transitionId!=='string' || !/^[a-f0-9-]{36}$/.test(request.transitionId)) fail('invalid-lifecycle-request');
         assertSafeCanonicalInput(request);
         if(request.metadata && Object.keys(request.metadata).some(key=>!['sceneStakes','tagPresent'].includes(key))) fail('unsupported-lifecycle-metadata');
@@ -49,6 +51,9 @@ export class HostDraftRepository {
         if(request.action!=='begin' && request.expectedVersion===undefined) fail('draft-version-required');
         if(view.pendingAcceptance || view.unacknowledged.length) fail('acceptance-recovery-required');
         if(request.action==='begin' && this.db.prepare("SELECT 1 FROM draft_sets WHERE campaign=? AND source_message=? AND state IN('accepted','acknowledged') LIMIT 1").get(this.campaign,request.sourceMessageId)) fail('accepted-turn-cannot-become-a-draft');
+        const narrator=new NarratorRepository(this.db,this.campaign),narratorExpected=!view.document.activeSetId?narrator.prepareBinding():null;
+        if(request.narratorExpected!==undefined && (!narratorExpected || request.narratorExpected===null || typeof request.narratorExpected!=='object' || Object.keys(request.narratorExpected).length!==2 || Object.keys(request.narratorExpected).some(key=>!['contentVersion','scopeVersion'].includes(key)) || request.narratorExpected.contentVersion!==narratorExpected.contentVersion || request.narratorExpected.scopeVersion!==narratorExpected.scopeVersion)) fail('narrator-version-conflict');
+        if(view.document.activeSetId && request.action==='begin' && !narrator.binding(view.document.activeSetId,true).usable) fail('narrator-binding-generation-review-required');
         const preparedHash=request.text===undefined?null:storyHash(request.text);
         return liveTransaction(this.db,()=>{
         if(this.inspect().version!==view.version) fail('draft-version-conflict');
@@ -67,7 +72,7 @@ export class HostDraftRepository {
         const before=fresh?null:this.drafts.load(set.id),kind=fresh?'draft.begin':request.action==='begin'?'draft.begin-attempt':request.action==='restore'?'draft.interrupt':`draft.${request.action}`;
         const visible=request.action==='finish' && request.text===undefined?saved.messages.find(message=>message.id===set.assistantMessageId)?.content:undefined;
         const legacySteps=fresh?[makeLegacyStep(after)]:[];
-        const command={ campaignId:this.campaign,commandId:reference('command'),domainId:'draft-messages',kind,provenance:{ origin:'current-user-action',writerId:'host.lifecycle' },expectedOwner:authority.owner,expectedFormatEpoch:authority.formatEpoch,expectedVersion:before?{ mode:'exact',version:before.version }:{ mode:'create-if-absent' },idempotency:{ mode:'caller-key',key:'lifecycle:'+request.transitionId },payload:{ set,hostRequest:request,hostResult:result,...(before?{ expectedLifecycleVersion:before.version }:{}),messageBindings,legacySteps,...(visible!==undefined?{ visibleAttempt:{ id:request.attemptId,text:visible } }:{}) } };
+        const command={ campaignId:this.campaign,commandId:reference('command'),domainId:'draft-messages',kind,provenance:{ origin:'current-user-action',writerId:'host.lifecycle' },expectedOwner:authority.owner,expectedFormatEpoch:authority.formatEpoch,expectedVersion:before?{ mode:'exact',version:before.version }:{ mode:'create-if-absent' },idempotency:{ mode:'caller-key',key:'lifecycle:'+request.transitionId },payload:{ set,...(narratorExpected?{ narratorExpected }:{}),hostRequest:request,hostResult:result,...(before?{ expectedLifecycleVersion:before.version }:{}),messageBindings,legacySteps,...(visible!==undefined?{ visibleAttempt:{ id:request.attemptId,text:visible } }:{}) } };
         const trusted=new WeakSet([command]),service=createMutationService({ db:this.db,authorize:actual=>trusted.has(actual),guardWrite:()=>{ this.guardWrite(); assertResidualCurrent(); } });
         service.apply(command,storage);
         return { ...this.inspect(),...result };

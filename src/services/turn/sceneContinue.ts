@@ -1,3 +1,5 @@
+import type { NarratorBinding } from '@narrative/engine/contracts/narratorDirection';
+import { boundNarratorGuidance } from '../narrator/binding';
 import type { LLMProvider, SceneStakes, EndpointConfig, ProviderConfig, SamplingConfig } from '../../types';
 import type { OpenAIMessage } from '../llm/llmService';
 import { sendMessage } from '../chatEngine';
@@ -15,6 +17,7 @@ export const SCENE_CONTINUE_DIVIDER = '\n\n---\n\n';
 // ── Types ──────────────────────────────────────────────────────────────
 
 export interface SceneContinueOptions {
+    narratorBinding?:NarratorBinding;
     campaignId?: string | null;
     inferenceProfileId?: 'current' | 'constrained-local-v1';
     provider: LLMProvider | EndpointConfig | ProviderConfig;
@@ -170,7 +173,8 @@ function generateContinuation(opts: SceneContinueOptions,onChunk: (partialText: 
         allowDiceTool,
         modelName,
     });
-    if (constrained && assistantText !== null) {
+    if(opts.narratorBinding) boundNarratorGuidance(opts.narratorBinding);
+    if ((constrained || opts.narratorBinding) && assistantText !== null) {
         let previous = -1;
         for (let i = requestPayload.length - 1; i >= 0; i--) {
             if (requestPayload[i].role === 'assistant') { previous = i; break; }

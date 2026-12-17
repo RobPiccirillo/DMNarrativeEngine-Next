@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { createNarratorSlice,type NarratorSlice } from './slices/narratorSlice';
 
 import { createSettingsSlice, type SettingsSlice } from './slices/settingsSlice';
 import { createCampaignSlice, type CampaignSlice } from './slices/campaignSlice';
@@ -21,11 +22,12 @@ export {
 
 // ── Combined store type ────────────────────────────────────────────────
 
-type AppState = SettingsSlice & CampaignSlice & ChatSlice & UISlice & MapSlice & WorldLoreSlice;
+type AppState = SettingsSlice & CampaignSlice & ChatSlice & UISlice & MapSlice & WorldLoreSlice & NarratorSlice;
 
 // ── Store ──────────────────────────────────────────────────────────────
 
 export const useAppStore = create<AppState>()((...a) => ({
+    ...createNarratorSlice(...a),
     ...createSettingsSlice(...a),
     ...createCampaignSlice(...a),
     ...createChatSlice(...a),

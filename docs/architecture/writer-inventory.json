@@ -185,10 +185,10 @@
       "feedsInto": [],
       "migration": {
         "phase": "4B2",
-        "notes": "Source remains immutable. Continuations retain identity and consumed outcomes; copies allocate a new scope and rebind internal references. Runtime tests cover stale writes, exact retry and interruption."
+        "notes": "Source remains immutable. Continuations retain identity and consumed outcomes; copies allocate a new scope and rebind internal references. Runtime tests cover stale writes, exact retry and interruption. Phase 4C rebinds snapshot digests in binding provenance and parent outcomes while preserving prose."
       },
       "surfaceCounts": {
-        "createCanonicalCampaignCopy::sql::target.prepare(...).run": 6,
+        "createCanonicalCampaignCopy::sql::target.prepare(...).run": 7,
         "openCopyReadiness::sql::db.prepare(...).run": 1
       }
     },
@@ -12351,6 +12351,14 @@
             "transactional provenance/change sets",
             "outcome/latch"
           ]
+        },
+        {
+          "id": "narrator-direction",
+          "authority": "working-data",
+          "fields": [
+            "shared narrator command outcome and change set",
+            "separate narrator latch dispatch"
+          ]
         }
       ],
       "operations": [
@@ -12373,7 +12381,7 @@
       },
       "surfaceCounts": {
         "apply::sql::db.prepare(...).get": 1,
-        "apply::sql::db.prepare(...).run": 16
+        "apply::sql::db.prepare(...).run": 20
       }
     },
     {
@@ -14521,8 +14529,8 @@
       },
       "surfaceCounts": {
         "route:POST:'/api/campaigns/:id/backups/:ts/restore'::route::router.post": 1,
-        "route:POST:'/api/campaigns/:id/authority/restore/resume'::route::router.post": 1
-        ,"route:POST:'/api/campaigns/:id/authority/rename'::route::router.post": 1
+        "route:POST:'/api/campaigns/:id/authority/restore/resume'::route::router.post": 1,
+        "route:POST:'/api/campaigns/:id/authority/rename'::route::router.post": 1
       }
     },
     {
@@ -14891,6 +14899,186 @@
       "surfaceCounts": {
         "route:POST:'/api/campaigns/:id/authority/delete'+suffix::route::router.post": 1
       }
+    },
+    {
+      "writerId": "phase4c.narrator-records",
+      "source": "server/repositories/live/NarratorRepository.js",
+      "symbols": [
+        "activate",
+        "add",
+        "change",
+        "latch",
+        "bind"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "narrator-direction",
+          "authority": "working-data",
+          "fields": [
+            "profile",
+            "scoped directions",
+            "pending continuity",
+            "narrator control and immutable binding inputs"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit reviewed narrator UI operation or private typed lifecycle transformation",
+      "lifecycleStage": "Phase 4C implementation; P1 gate pending",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4C",
+        "notes": "Separate non-fictional owner; existing central outcome ledger and six unchanged core owners."
+      },
+      "surfaceCounts": {
+        "activate::sql::this.db.prepare(...).run": 3,
+        "add::sql::this.db.prepare(...).run": 2,
+        "change::sql::this.db.prepare(...).run": 6,
+        "latch::sql::this.db.prepare(...).run": 1,
+        "bind::sql::this.db.prepare(...).run": 4
+      }
+    },
+    {
+      "writerId": "phase4c.narrator-recovery",
+      "source": "server/repositories/live/NarratorRecoveryRepository.js",
+      "symbols": [
+        "restoreNarratorMetadata",
+        "insert"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "narrator-direction",
+          "authority": "working-data",
+          "fields": [
+            "profile",
+            "scoped directions",
+            "pending continuity",
+            "narrator control and immutable binding inputs"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit reviewed narrator UI operation or private typed lifecycle transformation",
+      "lifecycleStage": "Phase 4C implementation; P1 gate pending",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4C",
+        "notes": "Separate non-fictional owner; existing central outcome ledger and six unchanged core owners."
+      },
+      "surfaceCounts": {
+        "insert::sql::restored.prepare(...).run": 1,
+        "restoreNarratorMetadata::sql::restored.prepare(...).run": 6
+      }
+    },
+    {
+      "writerId": "phase4c.narrator-routes",
+      "source": "server/routes/narratorDirection.js",
+      "symbols": [
+        "route:POST:'/api/campaigns/:id/narrator/commands'"
+      ],
+      "role": "producer",
+      "domains": [
+        {
+          "id": "narrator-direction",
+          "authority": "working-data",
+          "fields": [
+            "profile",
+            "scoped directions",
+            "pending continuity",
+            "narrator control and immutable binding inputs"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Explicit reviewed narrator UI operation or private typed lifecycle transformation",
+      "lifecycleStage": "Phase 4C implementation; P1 gate pending",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Explicit private live-campaign generation or detached test root"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4C",
+        "notes": "Separate non-fictional owner; existing central outcome ledger and six unchanged core owners."
+      },
+      "surfaceCounts": {
+        "route:POST:'/api/campaigns/:id/narrator/commands'::route::router.post": 1
+      }
+    },
+    {
+      "writerId": "phase4c.narrator-client-projection",
+      "source": "src/store/slices/narratorSlice.ts",
+      "symbols": [
+        "setNarratorProjection",
+        "setNarratorPreview",
+        "setNarratorPendingRequest",
+        "appendNarratorRecords"
+      ],
+      "role": "sink",
+      "domains": [
+        {
+          "id": "narrator-direction",
+          "authority": "presentation-cache",
+          "fields": [
+            "host-versioned narrator view",
+            "inactive exact-text preview",
+            "client-only outstanding original request",
+            "paged audit projection"
+          ]
+        }
+      ],
+      "operations": [
+        "private-native-repository-operation"
+      ],
+      "trigger": "Host response or explicit user review; never whole-campaign saves",
+      "lifecycleStage": "Phase 4C client view",
+      "mutationOrigin": "host command/import/recovery",
+      "modelInvolvement": "none",
+      "storageTargets": [
+        "Ephemeral Zustand projection only; SQL remains authoritative"
+      ],
+      "legacyStatus": "target",
+      "targetAuthoritativeOwner": false,
+      "competitionGroups": [],
+      "feedsInto": [],
+      "migration": {
+        "phase": "4C",
+        "notes": "Separate non-fictional owner; existing central outcome ledger and six unchanged core owners."
+      },
+      "surfaceCounts": {
+        "setNarratorProjection::store::set": 1,
+        "setNarratorPreview::store::set": 1,
+        "setNarratorPendingRequest::store::set": 1,
+        "appendNarratorRecords::store::set": 1
+      }
     }
   ],
   "competitionGroups": [
@@ -14999,8 +15187,13 @@
     {
       "source": "server.js",
       "rationale": "Dispatch native portable import before per-campaign retired-source middleware; retain explicit legacy import dispatch.",
-      "coveredBy": ["phase4.portable-routes","recovery.campaign-import"],
-      "surfaceCounts": {"route:POST:'/api/campaigns/import'::route::app.post": 1}
+      "coveredBy": [
+        "phase4.portable-routes",
+        "recovery.campaign-import"
+      ],
+      "surfaceCounts": {
+        "route:POST:'/api/campaigns/import'::route::app.post": 1
+      }
     },
     {
       "source": "server/routes/archive.js",
@@ -15106,6 +15299,33 @@
         "update::http-write::'PATCH'": 2,
         "updateSceneAssistant::http-write::'PATCH'": 1,
         "upsertEmbedding::http-write::'POST'": 1
+      }
+    },
+    {
+      "source": "server/repositories/live/HostNarratorRepository.js",
+      "rationale": "Named narrator capability only; host constructs validated commands and withholds native handles.",
+      "coveredBy": [
+        "phase4.live-mutation"
+      ],
+      "surfaceCounts": {}
+    },
+    {
+      "source": "server/repositories/live/AuthorityRouterRepository.js",
+      "rationale": "Named narrator capability only; host constructs validated commands and withholds native handles.",
+      "coveredBy": [
+        "phase4c.narrator-records",
+        "phase4.live-mutation"
+      ],
+      "surfaceCounts": {}
+    },
+    {
+      "source": "src/services/turn/turnStages.ts",
+      "rationale": "Prepare one assistant placeholder through the existing draft lifecycle before payload construction; no second canonical writer.",
+      "coveredBy": [
+        "phase4.live-mutation"
+      ],
+      "surfaceCounts": {
+        "prepareTurnDraft::mutation-call::callbacks.addMessage": 1
       }
     }
   ],

@@ -26,7 +26,7 @@ export function setExtensionModules(
     modules: readonly ContributionModule<FinalUserModuleInput>[],
 ): void {
     // Defensive copy: the caller must not be able to mutate what the next turn will assemble.
-    extraModules = [...modules];
+    extraModules = modules.filter(module=>module.id!=='narrator.direction');
 }
 
 /** The currently registered non-built-in modules. For the extensions screen. */

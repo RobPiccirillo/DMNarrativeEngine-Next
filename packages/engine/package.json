@@ -2,7 +2,7 @@
   "name": "@narrative/engine",
   "version": "0.1.0",
   "private": true,
-  "description": "Shared Narrative Engine core — pure TypeScript game logic consumed by the desktop (mainApp) and mobile (mobileApp) shells.",
+  "description": "Shared Narrative Engine core \u2014 pure TypeScript game logic consumed by the desktop (mainApp) and mobile (mobileApp) shells.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -70,6 +70,10 @@
     "./contracts/contextRecord": {
       "types": "./dist/contracts/contextRecord.d.ts",
       "import": "./dist/contracts/contextRecord.js"
+    },
+    "./contracts/narratorDirection": {
+      "types": "./dist/contracts/narratorDirection.d.ts",
+      "import": "./dist/contracts/narratorDirection.js"
     }
   },
   "files": [

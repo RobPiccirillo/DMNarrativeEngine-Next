@@ -28,7 +28,8 @@
     "eval": "node scripts/run-eval.mjs compare",
     "eval:record": "node scripts/run-eval.mjs record",
     "eval:determinism": "node scripts/run-eval.mjs verify-determinism",
-    "eval:live": "node scripts/run-eval.mjs live"
+    "eval:live": "node scripts/run-eval.mjs live",
+    "test:phase4c": "vitest run server/__tests__/phase4c src/services/narrator/__tests__ src/architecture/__tests__/phase4cBoundary.test.ts src/architecture/__tests__/phase4cCompletion.test.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.0.1",

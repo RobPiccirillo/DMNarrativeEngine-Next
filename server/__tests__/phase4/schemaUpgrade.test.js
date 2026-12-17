@@ -32,17 +32,19 @@ function fixture(version=20) {
     // An exact historical schema fixture: remove only the later, empty additions.
     // All approved versions 1..version retain their original SQL/checksums.
     const historical=new Database(file);
-    historical.exec('DROP INDEX legacy_outcome_candidate; DROP TABLE legacy_replay_envelopes;');
+    historical.exec('DROP INDEX narrator_activation; DROP TRIGGER IF EXISTS narrator_activation_retained_update; DROP TRIGGER IF EXISTS narrator_activation_retained_delete; DROP TABLE narrator_turn_bindings; DROP TABLE narrator_directions; DROP TABLE narrator_profiles; DROP TABLE narrator_scope_state; DROP TABLE narrator_authority; ');
+    historical.prepare('DELETE FROM provenance WHERE writer IN (?,?)').run('host.narrator-activation','host.narrator-binding');
+    if(version<22) historical.exec('DROP INDEX legacy_outcome_candidate; DROP TABLE legacy_replay_envelopes;');
     if(version===20) historical.exec('DROP TABLE legacy_owner_anchors;');
     historical.prepare('DELETE FROM live_schema_migrations WHERE version>?').run(version); historical.pragma(`user_version = ${version}`); historical.close();
     return { root,file,binding,command,accepted,recoveryFile:path.join(root,'recovery.sqlite'),destination:path.join(root,'upgraded.sqlite') };
 }
-for(const version of [20,21]) it(`upgrades schema ${version} on a native copy with exact Story, IDs, outcomes and all-core latch retained`,async()=>{
+for(const version of [20,21,22]) it(`upgrades schema ${version} on a native copy with exact Story, IDs, outcomes and all-core latch retained`,async()=>{
     const f=fixture(version),bytes=fs.readFileSync(f.file),before=inspectSchemaUpgradeSource({ file:f.file,binding:f.binding });
     expect(()=>openLiveCampaignDb({ file:f.file,mode:'open-live',binding:f.binding })).toThrow('live-schema-history-mismatch');
     expect(()=>openLiveCampaignDb({ file:f.file,mode:'upgrade-copy',binding:f.binding })).toThrow('native-upgrade-copy-required');
     const result=await createSchemaUpgradeCopy({ sourceFile:f.file,...f,assertFrozen:()=>{} });
-    expect(result.source).toEqual(before); expect(result.upgraded.version).toBe(22);
+    expect(result.source).toEqual(before); expect(result.upgraded.version).toBe(23);
     expect(inspectSchemaUpgradeSource({ file:f.recoveryFile,binding:f.binding })).toEqual(before);
     expect(fs.readFileSync(f.file)).toEqual(bytes);
     const reopened=openLiveCampaignDb({ file:f.destination,binding:f.binding,mode:'open-live' });
@@ -54,14 +56,14 @@ for(const version of [20,21]) it(`upgrades schema ${version} on a native copy wi
         expect(reopened.prepare('SELECT count(*) n FROM legacy_replay_envelopes').get().n).toBe(0);
     } finally { reopened.close(); }
 });
-for(const point of ['schema-upgrade-recovery-snapshot','schema-upgrade-copy-created','schema-upgrade-migration-21','schema-upgrade-migration-22','schema-upgrade-before-commit','schema-upgrade-committed']) it(`preserves authoritative bytes and recovery snapshot after interruption at ${point}`,async()=>{
+for(const point of ['schema-upgrade-recovery-snapshot','schema-upgrade-copy-created','schema-upgrade-migration-21','schema-upgrade-migration-22','schema-upgrade-migration-23','schema-upgrade-before-commit','schema-upgrade-committed']) it(`preserves authoritative bytes and recovery snapshot after interruption at ${point}`,async()=>{
     const f=fixture(),sourceHash=hash(fs.readFileSync(f.file)),before=inspectSchemaUpgradeSource({ file:f.file,binding:f.binding });
     await expect(createSchemaUpgradeCopy({ sourceFile:f.file,...f,assertFrozen:()=>{},boundary:stage=>{ if(stage===point) throw new Error('upgrade-interrupted'); } })).rejects.toThrow('upgrade-interrupted');
     expect(hash(fs.readFileSync(f.file))).toBe(sourceHash); expect(inspectSchemaUpgradeSource({ file:f.file,binding:f.binding })).toEqual(before);
     expect(inspectSchemaUpgradeSource({ file:f.recoveryFile,binding:f.binding })).toEqual(before);
     if(fs.existsSync(f.destination)) {
         const copy=inspectSchemaUpgradeSource({ file:f.destination,binding:f.binding });
-        expect(copy.version).toBe(point==='schema-upgrade-committed'?22:20);
+        expect(copy.version).toBe(point==='schema-upgrade-committed'?23:20);
         expect(copy.control).toEqual(before.control);
     }
 });

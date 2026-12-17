@@ -24,10 +24,12 @@ import { migration as displacedAcceptanceMigration } from './live-migrations/019
 import { migration as emptyGenesisMigration } from './live-migrations/020-empty-genesis.js';
 import { migration as legacyOwnerAnchorsMigration } from './live-migrations/021-legacy-owner-anchors.js';
 import { migration as legacyReplayEnvelopesMigration } from './live-migrations/022-legacy-replay-envelopes.js';
+import { migration as narratorDirectionMigration } from './live-migrations/023-narrator-direction.js';
 import { canonical, digest, fail, storyHash } from '../repositories/live/value.js';
+import { isNarratorRestoreCommand } from '../repositories/live/NarratorRecoveryRepository.js';
 
 export const LIVE_APPLICATION_ID = 0x444d4e34;
-export const LIVE_MIGRATIONS = Object.freeze([migration,adoptionCoverageMigration,runtimeLifecycleMigration,hostAliasesMigration,shadowObservationsMigration,stageMembershipMigration,adoptedLegacyJournalMigration,shadowOperationsMigration,stageMembershipFenceMigration,shadowLifecycleWitnessMigration,shadowRemainderProofMigration,shadowCollectionHolderMigration,shadowRefreshMigration,shadowSourceSealMigration,candidateInitialPayloadMigration,generationReadinessMigration,restoredReadinessMigration,rollbackReadinessMigration,displacedAcceptanceMigration,emptyGenesisMigration,legacyOwnerAnchorsMigration,legacyReplayEnvelopesMigration]);
+export const LIVE_MIGRATIONS = Object.freeze([migration,adoptionCoverageMigration,runtimeLifecycleMigration,hostAliasesMigration,shadowObservationsMigration,stageMembershipMigration,adoptedLegacyJournalMigration,shadowOperationsMigration,stageMembershipFenceMigration,shadowLifecycleWitnessMigration,shadowRemainderProofMigration,shadowCollectionHolderMigration,shadowRefreshMigration,shadowSourceSealMigration,candidateInitialPayloadMigration,generationReadinessMigration,restoredReadinessMigration,rollbackReadinessMigration,displacedAcceptanceMigration,emptyGenesisMigration,legacyOwnerAnchorsMigration,legacyReplayEnvelopesMigration,narratorDirectionMigration]);
 const commandContexts=new WeakMap();
 const transactionFrames=new WeakMap();
 // Only the native-copy routine below can request writable migration access.
@@ -41,6 +43,13 @@ function initializeCommandContext(db,context) {
     context.initialized=true;
 }
 function assertCommandDecision(db,context) {
+    if(context?.narratorWrites) {
+        const command=context.command;
+        const owner=db.prepare('SELECT first_write,first_command,stage FROM narrator_authority WHERE campaign=?').get(command.campaignId);
+        const outcome=db.prepare('SELECT 1 FROM command_outcomes WHERE campaign=? AND domain=? AND mode=? AND logical_key=?').get(command.campaignId,command.domainId,command.idempotency.mode,command.idempotency.mode==='caller-key'?command.idempotency.key:command.commandId);
+        if(!owner?.first_write || owner.stage!=='retired' || !outcome || !context.narratorLatchWrites) fail('atomic-narrator-decision-required');
+        if(!db.prepare('SELECT 1 FROM command_outcomes WHERE campaign=? AND command_id=?').get(command.campaignId,owner.first_command)) fail('narrator-first-write-outcome-required');
+    }
     if(!context?.writes) return;
     const command=context.command,rows=db.prepare('SELECT first_write FROM domain_authority WHERE campaign=?').all(command.campaignId);
     const outcome=db.prepare('SELECT 1 FROM command_outcomes WHERE campaign=? AND domain=? AND mode=? AND logical_key=?').get(command.campaignId,command.domainId,command.idempotency.mode,command.idempotency.mode==='caller-key'?command.idempotency.key:command.commandId);
@@ -49,16 +58,16 @@ function assertCommandDecision(db,context) {
 export function runLiveCommand(db,command,action) {
     if (commandContexts.has(db)) fail('nested-core-command');
     if(db.inTransaction && !transactionFrames.get(db)?.length) fail('core-command-transaction-required');
-    const context={ command,writes:0,initialized:false,consumed:false }; commandContexts.set(db,context);
+    const context={ command,writes:0,narratorWrites:0,narratorLatchWrites:0,initialized:false,consumed:false }; commandContexts.set(db,context);
     for(const frame of transactionFrames.get(db) ?? []) frame.contexts.add(context);
     try {
         if(db.inTransaction) initializeCommandContext(db,context);
         const result=action();
         if(context.failure) throw context.failure;
-        if(context.writes && db.inTransaction) { assertCoreCoherence(db); assertCommandDecision(db,context); }
+        if((context.writes || context.narratorWrites) && db.inTransaction) { assertCoreCoherence(db); assertCommandDecision(db,context); }
         return result;
     } catch(error) {
-        if(context.writes) context.failure ??= error;
+        if(context.writes || context.narratorWrites) context.failure ??= error;
         throw error;
     } finally { commandContexts.delete(db); }
 }
@@ -79,7 +88,7 @@ export function liveTransaction(db, callback) {
             }
             return result;
         } catch(error) {
-            if(context?.writes) context.failure ??= error;
+            if(context?.writes || context?.narratorWrites) context.failure ??= error;
             throw error;
         } finally { frames.pop(); if(!frames.length) transactionFrames.delete(db); }
     }).immediate();
@@ -94,6 +103,12 @@ export function assertCoreCoherence(db) {
 export function liveIntegrity(db, full = true) {
     if (db.pragma(full ? 'integrity_check' : 'quick_check', { simple: true }) !== 'ok' || db.pragma('foreign_key_check').length) fail('live-integrity-failed');
     assertCoreCoherence(db);
+    if(db.pragma('user_version',{ simple:true })>=23) {
+        const control=db.prepare('SELECT * FROM narrator_authority').get();
+        const activation=db.prepare("SELECT id FROM provenance WHERE writer='host.narrator-activation' LIMIT 1").get();
+        const scope=db.prepare('SELECT * FROM narrator_scope_state').get();
+        if(Boolean(control)!==Boolean(activation) || Boolean(scope)!==Boolean(control) || control && (control.first_write!==1 || control.stage!=='retired' || !db.prepare('SELECT 1 FROM provenance WHERE campaign=? AND id=?').get(control.campaign,control.verification))) fail('narrator-control-recovery-required');
+    }
 }
 function verifyHistory(db, allowUpgradeSource=false) {
     if (db.pragma('application_id', { simple: true }) !== LIVE_APPLICATION_ID || db.prepare('SELECT role FROM live_role WHERE singleton=1').get()?.role !== 'live-campaign-v1') fail('wrong-live-role');
@@ -120,6 +135,16 @@ export function openLiveCampaignDb(options) {
         if(context.consumed) fail('consumed-command-write-rejected');
         context.writes++; return 1;
     });
+    db.function('live_narrator_write', (campaign,table)=>{
+        const context=commandContexts.get(db);
+        if(!db.inTransaction || !context?.initialized || context.command.campaignId!==campaign) fail('narrator-command-transaction-required');
+        if(context.consumed) fail('consumed-command-write-rejected');
+        if(context.command.domainId!=='narrator-direction' && context.command.kind!=='draft.begin') fail('narrator-command-not-authorized');
+        context.narratorWrites++;
+        if(table==='narrator_authority') context.narratorLatchWrites++;
+        return 1;
+    });
+    db.function('live_narrator_restore',campaign=>Number(commandContexts.get(db)?.command.campaignId===campaign && isNarratorRestoreCommand(commandContexts.get(db).command)));
     try {
         if (!create) verifyHistory(db,mode==='inspect-upgrade-source' || mode==='upgrade-copy');
         db.pragma('foreign_keys = ON');
@@ -206,7 +231,7 @@ export async function upgradeLiveCampaignCopy({ sourceFile,binding,recoveryFile,
         // These approved migrations add tables/indexes only. A later migration
         // needs its own typed preservation policy before this path supports it.
         if(before.version>=LIVE_MIGRATIONS.length) fail('schema-upgrade-not-required');
-        if(LIVE_MIGRATIONS.length!==22 || ![20,21].includes(before.version)) fail('unsupported-live-schema-upgrade');
+        if(LIVE_MIGRATIONS.length!==23 || ![20,21,22].includes(before.version)) fail('unsupported-live-schema-upgrade');
         await source.backup(process.platform==='win32'?path.toNamespacedPath(recoveryFile):recoveryFile);
         guard(); if(canonical(upgradeInventory(source))!==canonical(before)) fail('schema-upgrade-source-moved');
         const recovery=openLiveCampaignDb({ file:recoveryFile,binding,mode:'inspect-upgrade-source' });

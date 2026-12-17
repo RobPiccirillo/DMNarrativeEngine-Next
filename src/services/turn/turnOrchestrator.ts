@@ -1,3 +1,4 @@
+import { captureStateSaveToken } from '../../store/campaignStateTransport';
 import { useAppStore } from '../../store/useAppStore';
 import type { AppSettings, GameContext, ChatMessage, NPCEntry, LoreChunk, CondenserState, ArchiveIndexEntry, TimelineEvent, EndpointConfig, ProviderConfig, ArchiveChapter, SamplingConfig, PipelinePhase, DivergenceRegister, InventoryProposal, PayloadTrace, SemanticFact, ArmedGalleryRecall } from '../../types';
 import type { OneShotEventId } from '../oneshot/oneShotEvents';
@@ -13,6 +14,7 @@ import {
     runPromptInterception,
     runFactPublication,
     buildTurnPayload,
+    prepareTurnDraft,
     runGenerationStage,
 } from './turnStages';
 import { hasPromptInterceptors } from '../mods/interceptors';
@@ -174,6 +176,8 @@ export async function runTurn(
 ): Promise<void> {
     if (isInferenceActivationPending()) throw new Error('Inference profile activation is waiting for active work');
     if (resolveInferencePolicy(state.settings).constrained && getActiveCalls().length) throw new Error('Waiting for active model work to settle');
+    const canonical=state.activeCampaignId && captureStateSaveToken(state.activeCampaignId)?.format==='canonical-state-save-token-v1';
+    if(canonical && (state.absoluteCommand || state.nextTurnOocBrief)) throw new Error('narrator-review-required');
     const endGeneration = campaignSessionsEnabled() ? await beginCampaignGeneration(state.activeCampaignId) : undefined;
     state = { ...state, settings: { ...state.settings } };
     const settled = beginInferenceOperation();
@@ -247,7 +251,10 @@ export async function runTurn(
             runFactPublication(ctx);
         }
 
-        const genDeps = buildTurnPayload(ctx, state, callbacks);
+        await prepareTurnDraft(ctx,state,callbacks);
+        let genDeps:ReturnType<typeof buildTurnPayload>;
+        try { genDeps=buildTurnPayload(ctx,state,callbacks); }
+        catch(error) { await callbacks.drafts?.finish(ctx.initialDraft?.handle ?? null,'failed'); throw error; }
         await runGenerationStage(ctx, state, callbacks, abortController, genDeps);
     } finally { settled(); if (endGeneration) await endGeneration(); }
 }

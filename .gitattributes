@@ -4,3 +4,7 @@ eval/baselines/v0/*.json -text
 
 # Phase 1L constrained baseline artifacts are also byte-hashed.
 eval/baselines/phase-1l-constrained-v1/*.json -text
+
+# Phase 4C evidence is byte-hashed; retain exact reviewed Story output.
+docs/eval/phase-4c/** -text whitespace=cr-at-eol
+docs/eval/phase-4c/live-outputs.md whitespace=cr-at-eol,-blank-at-eol

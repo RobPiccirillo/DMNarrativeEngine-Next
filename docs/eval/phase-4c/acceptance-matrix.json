@@ -1,0 +1,318 @@
+{
+  "format": "phase4c-acceptance-v1",
+  "sourceDigest": "b3ec6a10867ba3dc1f9afa56084efe3c1210622b8d99e5699dcb33083f8c61f2",
+  "evaluatorSha256": "6cabaf3caf4f35c76af8a1505c34832953086435e6caa6ecadf9d4b03556afb3",
+  "finalValidation": "PASS",
+  "phase4Completion": "COMPLETE",
+  "mandatoryRemediation": {
+    "status": "PASS",
+    "missing": []
+  },
+  "status": "COMPLETE",
+  "liveEvidence": {
+    "binding": "retained-pre-remediation",
+    "sourceDigest": "e778c26d4482c6149fffd893d2e7392e8683df833ae29b0070973660d534f10d",
+    "sha256": "6d7cb744c7f08e73e9f9ce142303c2e82bf24fd954139da80e58b6322983a2a3",
+    "humanQuality": "MIXED",
+    "reason": "User-directed retention for targeted C1/C2 remediation; no new model run and no relabelled human observations."
+  },
+  "rows": [
+    {
+      "id": "R01",
+      "status": "PASS",
+      "tests": [
+        "T1",
+        "T2"
+      ],
+      "behavior": "Campaign-owned versioned profile/directions with empty additive default",
+      "compatibility": "Canonical ready only; old fields remain labelled legacy",
+      "limit": "No guessed global persona migration",
+      "evidence": [
+        "packages/engine/src/contracts/__tests__/narratorDirection.test.ts",
+        "server/__tests__/phase4c/narrator.test.js",
+        "server/__tests__/phase4/schemaUpgrade.test.js",
+        "server/__tests__/phase4c/scale.test.js",
+        "server/__tests__/phase4c/routes.test.js"
+      ]
+    },
+    {
+      "id": "R02",
+      "status": "PASS",
+      "tests": [
+        "T3"
+      ],
+      "behavior": "Atomic initial binding consumes next-turn once; immutable reuse",
+      "compatibility": "Failed prompt spends note; historical generation requires new draft",
+      "limit": "No acceptance-time consumption",
+      "evidence": [
+        "server/__tests__/phase4c/binding.test.js",
+        "src/services/narrator/__tests__/mountedFlow.test.tsx",
+        "server/__tests__/phase4c/lifecycle.test.js"
+      ]
+    },
+    {
+      "id": "R03",
+      "status": "PASS",
+      "tests": [
+        "T3",
+        "T4"
+      ],
+      "behavior": "Explicit scene/session scope boundaries expire matching active rows",
+      "compatibility": "Restart, location and clock do not advance scope",
+      "limit": "No world scene inference",
+      "evidence": [
+        "server/__tests__/phase4c/binding.test.js",
+        "src/services/narrator/__tests__/mountedFlow.test.tsx",
+        "server/__tests__/phase4c/lifecycle.test.js",
+        "server/__tests__/phase4c/narrator.test.js",
+        "server/__tests__/phase4c/routes.test.js",
+        "server/__tests__/phase4/schemaUpgrade.test.js",
+        "src/services/narrator/__tests__/projection.test.ts"
+      ]
+    },
+    {
+      "id": "R04",
+      "status": "PASS",
+      "tests": [
+        "T2",
+        "T3",
+        "T6"
+      ],
+      "behavior": "Terminal removal and exact original replay through shared ledger",
+      "compatibility": "Restore/copy do not rearm terminal notes",
+      "limit": "No physical delete/replay namespace",
+      "evidence": [
+        "server/__tests__/phase4c/narrator.test.js",
+        "server/__tests__/phase4c/routes.test.js",
+        "server/__tests__/phase4c/binding.test.js",
+        "src/services/narrator/__tests__/mountedFlow.test.tsx",
+        "server/__tests__/phase4c/lifecycle.test.js",
+        "src/architecture/__tests__/phase4cCompletion.test.ts"
+      ]
+    },
+    {
+      "id": "R05",
+      "status": "PASS",
+      "tests": [
+        "T5",
+        "T7"
+      ],
+      "behavior": "Only host-vouched snapshot renders before final current action",
+      "compatibility": "Both profiles escape historical/imported instructions",
+      "limit": "Phase 9 packer deferred",
+      "evidence": [
+        "src/services/narrator/__tests__/payload.test.ts",
+        "src/services/narrator/__tests__/mountedFlow.test.tsx",
+        "src/eval/__tests__/phase4cNativeSmoke.test.ts",
+        "src/architecture/__tests__/phase4cBoundary.test.ts",
+        "server/__tests__/phase4c/narrator.test.js",
+        "server/__tests__/phase4c/routes.test.js",
+        "server/__tests__/phase4c/lifecycle.test.js"
+      ]
+    },
+    {
+      "id": "R06",
+      "status": "PASS",
+      "tests": [
+        "T8"
+      ],
+      "behavior": "Factual or unconfirmed requests remain pending through confirm/dismiss",
+      "compatibility": "Ask-GM and Absolute Command enter exact-text review",
+      "limit": "Phase 7 factual correction deferred",
+      "evidence": [
+        "src/services/narrator/__tests__/mountedFlow.test.tsx",
+        "server/__tests__/phase4c/narrator.test.js",
+        "src/services/narrator/__tests__/projection.test.ts"
+      ]
+    },
+    {
+      "id": "R07",
+      "status": "PASS",
+      "tests": [
+        "T1",
+        "T9"
+      ],
+      "behavior": "Bounded indexed scope queries and paged audit at 3000 turns/1000 terminal notes",
+      "compatibility": "No archive receipt scan added",
+      "limit": "No retrieval redesign",
+      "evidence": [
+        "packages/engine/src/contracts/__tests__/narratorDirection.test.ts",
+        "server/__tests__/phase4c/narrator.test.js",
+        "server/__tests__/phase4/schemaUpgrade.test.js",
+        "server/__tests__/phase4c/scale.test.js",
+        "src/eval/__tests__/phase4cNativeSmoke.test.ts"
+      ]
+    },
+    {
+      "id": "R08",
+      "status": "PASS",
+      "tests": [
+        "T5",
+        "T7",
+        "T8"
+      ],
+      "behavior": "Separate working-data/trusted-meta trace and UI; original Story/action unchanged",
+      "compatibility": "Exact native acceptance/reopen hashes retained",
+      "limit": "No chat/archive instruction record",
+      "evidence": [
+        "src/services/narrator/__tests__/payload.test.ts",
+        "src/services/narrator/__tests__/mountedFlow.test.tsx",
+        "src/eval/__tests__/phase4cNativeSmoke.test.ts",
+        "src/architecture/__tests__/phase4cBoundary.test.ts",
+        "server/__tests__/phase4c/narrator.test.js",
+        "server/__tests__/phase4c/routes.test.js",
+        "server/__tests__/phase4c/lifecycle.test.js",
+        "src/services/narrator/__tests__/projection.test.ts"
+      ]
+    },
+    {
+      "id": "R09",
+      "status": "PASS",
+      "tests": [
+        "T2",
+        "T3",
+        "T6"
+      ],
+      "behavior": "Data, consumption, outcome and latch decide together under process death",
+      "compatibility": "Backups/copies retain provenance without reactivation",
+      "limit": "No second transaction coordinator",
+      "evidence": [
+        "server/__tests__/phase4c/narrator.test.js",
+        "server/__tests__/phase4c/routes.test.js",
+        "server/__tests__/phase4c/binding.test.js",
+        "src/services/narrator/__tests__/mountedFlow.test.tsx",
+        "server/__tests__/phase4c/lifecycle.test.js",
+        "src/architecture/__tests__/phase4cCompletion.test.ts"
+      ]
+    },
+    {
+      "id": "R10",
+      "status": "PASS",
+      "tests": [
+        "T7",
+        "T8"
+      ],
+      "behavior": "Closed pending operation cannot dispatch canon mutations",
+      "compatibility": "Confirmation explicitly applies no factual change",
+      "limit": "Phase 7 required",
+      "evidence": [
+        "src/architecture/__tests__/phase4cBoundary.test.ts",
+        "src/services/narrator/__tests__/payload.test.ts",
+        "server/__tests__/phase4c/narrator.test.js",
+        "server/__tests__/phase4c/routes.test.js",
+        "server/__tests__/phase4c/lifecycle.test.js",
+        "src/services/narrator/__tests__/mountedFlow.test.tsx",
+        "src/services/narrator/__tests__/projection.test.ts"
+      ]
+    },
+    {
+      "id": "R11",
+      "status": "PASS",
+      "tests": [
+        "T1",
+        "T2",
+        "T7",
+        "T9"
+      ],
+      "behavior": "Named router methods, central mutation service and native guards",
+      "compatibility": "Six core controls plus independent narrator control/latch",
+      "limit": "Static scans are syntactic, not arbitrary-code containment",
+      "evidence": [
+        "packages/engine/src/contracts/__tests__/narratorDirection.test.ts",
+        "server/__tests__/phase4c/narrator.test.js",
+        "server/__tests__/phase4/schemaUpgrade.test.js",
+        "server/__tests__/phase4c/scale.test.js",
+        "server/__tests__/phase4c/routes.test.js",
+        "src/architecture/__tests__/phase4cBoundary.test.ts",
+        "src/services/narrator/__tests__/payload.test.ts",
+        "server/__tests__/phase4c/lifecycle.test.js",
+        "src/eval/__tests__/phase4cNativeSmoke.test.ts"
+      ]
+    },
+    {
+      "id": "R12",
+      "status": "PASS",
+      "tests": [
+        "T5"
+      ],
+      "behavior": "No added automatic calls in current or constrained; one constrained Story attempt",
+      "compatibility": "Manual Ask-GM remains optional",
+      "limit": "Live performance comparison also recorded under R16",
+      "evidence": [
+        "src/services/narrator/__tests__/payload.test.ts",
+        "src/services/narrator/__tests__/mountedFlow.test.tsx",
+        "src/eval/__tests__/phase4cNativeSmoke.test.ts"
+      ]
+    },
+    {
+      "id": "R13",
+      "status": "PASS",
+      "tests": [
+        "T4",
+        "T7"
+      ],
+      "behavior": "Empty unambiguous import mapping with source-hashed exclusion report",
+      "compatibility": "Copied profile is inactive review preview; prose preserved",
+      "limit": "Mixed rules/canon/persona fields excluded",
+      "evidence": [
+        "server/__tests__/phase4c/narrator.test.js",
+        "server/__tests__/phase4c/routes.test.js",
+        "server/__tests__/phase4/schemaUpgrade.test.js",
+        "server/__tests__/phase4c/lifecycle.test.js",
+        "src/services/narrator/__tests__/projection.test.ts",
+        "src/architecture/__tests__/phase4cBoundary.test.ts",
+        "src/services/narrator/__tests__/payload.test.ts"
+      ]
+    },
+    {
+      "id": "R14",
+      "status": "PASS",
+      "tests": [
+        "T4",
+        "T5"
+      ],
+      "behavior": "Empty additive profile and source-version-labelled legacy inspector",
+      "compatibility": "Legacy controls disabled with adoption/resumption reason",
+      "limit": "No inferred defaults from historical OOC",
+      "evidence": [
+        "server/__tests__/phase4c/narrator.test.js",
+        "server/__tests__/phase4c/routes.test.js",
+        "server/__tests__/phase4/schemaUpgrade.test.js",
+        "server/__tests__/phase4c/lifecycle.test.js",
+        "src/services/narrator/__tests__/projection.test.ts",
+        "src/services/narrator/__tests__/payload.test.ts",
+        "src/services/narrator/__tests__/mountedFlow.test.tsx",
+        "src/eval/__tests__/phase4cNativeSmoke.test.ts"
+      ]
+    },
+    {
+      "id": "R15",
+      "status": "PASS",
+      "tests": [
+        "T6"
+      ],
+      "behavior": "Independent permanent narrator latch and original outcomes survive restore",
+      "compatibility": "Core rollback before first core write still legal; narrator suspended",
+      "limit": "Fix forward after narrator write; no latch reset",
+      "evidence": [
+        "server/__tests__/phase4c/narrator.test.js",
+        "server/__tests__/phase4c/binding.test.js",
+        "server/__tests__/phase4c/routes.test.js",
+        "server/__tests__/phase4c/lifecycle.test.js",
+        "src/architecture/__tests__/phase4cCompletion.test.ts"
+      ]
+    },
+    {
+      "id": "R16",
+      "status": "PASS",
+      "tests": [
+        "T10"
+      ],
+      "behavior": "Fresh seven-turn native control/overlay plus actual human observations",
+      "evidence": [
+        "docs/eval/phase-4c/live-smoke.json"
+      ],
+      "missing": []
+    }
+  ]
+}

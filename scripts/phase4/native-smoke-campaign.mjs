@@ -12,6 +12,7 @@ import { createShadowLifecycle } from '../../server/services/canonicalAuthority/
 import { createCanonicalAuthorityRoutes,rejectRetiredLegacyRoutes } from '../../server/routes/canonicalAuthority.js';
 import { createAcceptanceRouter } from '../../server/routes/acceptance.js';
 import { createAcceptanceCoordinator } from '../../server/services/acceptanceCoordinator.js';
+import { createNarratorDirectionRoutes } from '../../server/routes/narratorDirection.js';
 import { storyHash } from '../../server/repositories/live/value.js';
 
 /** Disposable conversion and native HTTP/storage seam for the existing turn runner.
@@ -47,7 +48,7 @@ export async function createNativeSmokeCampaign({ id,state,npcs,locations,index,
         const frozen=freeze.prepare(id); await lifecycle.prepare(id,{ requestId,freezeToken:frozen.token }); await lifecycle.convert(id,{ requestId,freezeToken:frozen.token });
         const operation=JSON.parse(fs.readFileSync(path.join(root,'authority/campaign-operations',id,requestId,'operation.json'),'utf8')); proofs.push(operation.cutover.preProofWorkspace,operation.cutover.cutoverProofWorkspace);
         const coordinator=createAcceptanceCoordinator({ directory,authorityRouter:authority }),app=express(); app.use(express.json({ limit:'16mb' }));
-        app.use(createCanonicalAuthorityRoutes(authority)); app.use(createAcceptanceRouter(coordinator,authority)); app.use('/api/campaigns/:id',rejectRetiredLegacyRoutes(authority));
+        app.use(createCanonicalAuthorityRoutes(authority)); app.use(createNarratorDirectionRoutes(authority)); app.use(createAcceptanceRouter(coordinator,authority)); app.use('/api/campaigns/:id',rejectRetiredLegacyRoutes(authority));
         const families=new Map([['lore','lore'],['timeline','timeline'],['chapters','archive.chapters'],['entities','entities'],['facts','facts'],['divergence','divergence']]);
         app.get('/api/campaigns/:id/:family',(req,res)=>{
             try { const family=families.get(req.params.family); if(!family) return res.status(404).json({ code:'undeclared-native-smoke-route' }); res.json(authority.readFamily(req.params.id,family) ?? []); }

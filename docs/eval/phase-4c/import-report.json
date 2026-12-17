@@ -1,0 +1,39 @@
+{
+  "format": "phase4c-narrator-import-v1",
+  "sourceDigest": "b3ec6a10867ba3dc1f9afa56084efe3c1210622b8d99e5699dcb33083f8c61f2",
+  "approvedMappings": [],
+  "reason": "No existing field in this source tree is unambiguously a pure campaign narrator profile.",
+  "activation": "Exact-text user review and host command required; historical OOC is never promoted.",
+  "excluded": [
+    {
+      "file": "src/types/gamecontext.ts",
+      "sha256": "78c45fc3aa3c18792fcb69cc1b6b83e61d2fe4e1de8f5e7ec7ab4a7450e435f1",
+      "fields": [
+        "rulesRaw",
+        "canonState",
+        "starter",
+        "continuePrompt",
+        "sceneNote",
+        "worldVibe"
+      ],
+      "reason": "Mixed fictional state, application rules, character/reference or extension content; not eligible for automatic narrator promotion."
+    },
+    {
+      "file": "src/services/payload/world.ts",
+      "sha256": "a90390f4df39841ac0772821191dcac178536e78106f5fe9777a855e58e5436d",
+      "fields": [
+        "NPC characterization",
+        "retrieved/imported lore"
+      ],
+      "reason": "Mixed fictional state, application rules, character/reference or extension content; not eligible for automatic narrator promotion."
+    },
+    {
+      "file": "src/services/payload/contributions/extensions.ts",
+      "sha256": "f482386850dc9d4a85abc7c8ad2d9d955cd82740d914141db982b4118bbf4f06",
+      "fields": [
+        "mod prompts"
+      ],
+      "reason": "Mixed fictional state, application rules, character/reference or extension content; not eligible for automatic narrator promotion."
+    }
+  ]
+}

@@ -51,6 +51,7 @@ let turnCounter = 0;
  * and the generation/streaming stage.
  */
 export type TurnContext = {
+    initialDraft?: { messageId:string; handle:import('./drafts/runtime').DraftAttemptHandle | null };
     inferencePolicy?: import('../inference/inferencePolicy').ConstrainedLocalPreset;
     // ── Identity ──────────────────────────────────────────────────────────
     /**

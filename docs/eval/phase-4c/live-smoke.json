@@ -1,0 +1,839 @@
+{
+  "format": "phase4c-live-smoke-v1",
+  "status": "COMPLETE",
+  "sourceDigest": "e778c26d4482c6149fffd893d2e7392e8683df833ae29b0070973660d534f10d",
+  "configHash": "0654e9ebddec7454551aa4b0070af269a9ee70599e4f296b82a4cfc1068042a2",
+  "scriptHash": "47fb15c2e4bd72c605f91545cc94b5da538d6ed23092123e5e73df44beb4f389",
+  "environment": {
+    "modelId": "hf.co/mradermacher/gemma-4-26B-A4B-it-heretic-GGUF:Q4_K_M",
+    "quantization": "Q4_K_M",
+    "inferenceServer": "Ollama",
+    "serverVersion": "0.40.22",
+    "contextWindow": 8192,
+    "outputLimit": 512,
+    "sampling": {
+      "temperature": 0.7,
+      "max_tokens": 512
+    },
+    "cpu": "AMD Ryzen 7 9800X3D 8-Core Processor",
+    "ramGiB": 32,
+    "gpu": "AMD Radeon RX 9070 XT",
+    "vramGiB": 16,
+    "offload": {
+      "mode": "gpu",
+      "layers": 31
+    },
+    "threads": null,
+    "batch": null,
+    "modelStatus": "cold",
+    "endpointRoles": {
+      "story": "local-story",
+      "auxiliary": null,
+      "utility": null,
+      "summariser": null
+    },
+    "osUsableRamGiB": 31.14342498779297,
+    "declaredModelStatus": "warm"
+  },
+  "inferenceProfileId": "current",
+  "apiFormat": "ollama",
+  "think": false,
+  "fixture": {
+    "campaign": "fresh-disposable-converted",
+    "vectors": false,
+    "backgroundModels": false,
+    "syntheticCampaignApi": false
+  },
+  "runs": [
+    {
+      "label": "control",
+      "turns": [
+        {
+          "ordinal": 1,
+          "accepted": true,
+          "acceptedHash": "story-visible-v1:sha256:e0665808abc377c8225163a1793eee0542c8122e04201beb18f7ccd29739561c",
+          "reopenHash": "story-visible-v1:sha256:e0665808abc377c8225163a1793eee0542c8122e04201beb18f7ccd29739561c",
+          "attempts": 1,
+          "queueWaitMs": 0.4254000000000815,
+          "ttftMs": 40502.1754,
+          "reasoningFirstTokenMs": null,
+          "generationMs": 50759.524,
+          "logicalCallMs": 50762.5107,
+          "acceptanceMs": 483.12570000000414,
+          "endToEndMs": 52094.310099999995,
+          "usage": {
+            "prompt_tokens": 5574,
+            "completion_tokens": 206
+          }
+        },
+        {
+          "ordinal": 2,
+          "accepted": true,
+          "acceptedHash": "story-visible-v1:sha256:21c338e4daaa1e144e8d812aa8d773d09acaff4db8a969da9790b15d483748d6",
+          "reopenHash": "story-visible-v1:sha256:21c338e4daaa1e144e8d812aa8d773d09acaff4db8a969da9790b15d483748d6",
+          "attempts": 1,
+          "queueWaitMs": 2.1828000000095926,
+          "ttftMs": 2145.537500000006,
+          "reasoningFirstTokenMs": null,
+          "generationMs": 16035.410999999993,
+          "logicalCallMs": 16038.6149,
+          "acceptanceMs": 324.29730000000563,
+          "endToEndMs": 16892.656600000002,
+          "usage": {
+            "prompt_tokens": 5909,
+            "completion_tokens": 293
+          }
+        },
+        {
+          "ordinal": 3,
+          "accepted": true,
+          "acceptedHash": "story-visible-v1:sha256:7560ce5a2d0b40064da795b892ec8865b254d7843d49133241db04893b664d87",
+          "reopenHash": "story-visible-v1:sha256:7560ce5a2d0b40064da795b892ec8865b254d7843d49133241db04893b664d87",
+          "attempts": 1,
+          "queueWaitMs": 3.9403000000020256,
+          "ttftMs": 2345.273100000006,
+          "reasoningFirstTokenMs": null,
+          "generationMs": 21171.059800000003,
+          "logicalCallMs": 21175.916200000007,
+          "acceptanceMs": 333.3000000000029,
+          "endToEndMs": 22058.23719999999,
+          "usage": {
+            "prompt_tokens": 6368,
+            "completion_tokens": 399
+          }
+        },
+        {
+          "ordinal": 4,
+          "accepted": true,
+          "acceptedHash": "story-visible-v1:sha256:8d9473dd45185628d674dc9437fe5ca837a2125699a445de906a480a6eada3ca",
+          "reopenHash": "story-visible-v1:sha256:8d9473dd45185628d674dc9437fe5ca837a2125699a445de906a480a6eada3ca",
+          "attempts": 1,
+          "queueWaitMs": 5.51140000000305,
+          "ttftMs": 2551.9372999999905,
+          "reasoningFirstTokenMs": null,
+          "generationMs": 21610.076199999996,
+          "logicalCallMs": 21616.314,
+          "acceptanceMs": 335.5023999999976,
+          "endToEndMs": 22477.463799999998,
+          "usage": {
+            "prompt_tokens": 6838,
+            "completion_tokens": 399
+          }
+        },
+        {
+          "ordinal": 5,
+          "accepted": true,
+          "acceptedHash": "story-visible-v1:sha256:1295b118a864961c3de34a4c42c5d506b06d6cfdab9a9d2a28a47e4aec112e70",
+          "reopenHash": "story-visible-v1:sha256:1295b118a864961c3de34a4c42c5d506b06d6cfdab9a9d2a28a47e4aec112e70",
+          "attempts": 1,
+          "queueWaitMs": 13.625199999994948,
+          "ttftMs": 12987.416300000012,
+          "reasoningFirstTokenMs": null,
+          "generationMs": 36111.4987,
+          "logicalCallMs": 36125.79250000001,
+          "acceptanceMs": 338.86699999999837,
+          "endToEndMs": 37111.755499999985,
+          "usage": {
+            "prompt_tokens": 7324,
+            "completion_tokens": 468
+          }
+        },
+        {
+          "ordinal": 6,
+          "accepted": true,
+          "acceptedHash": "story-visible-v1:sha256:5c751b6b38b9e71d96767bb8ef06898c70ed11e3f75d4905b24698e6ddd20176",
+          "reopenHash": "story-visible-v1:sha256:5c751b6b38b9e71d96767bb8ef06898c70ed11e3f75d4905b24698e6ddd20176",
+          "attempts": 1,
+          "queueWaitMs": 7.565100000007078,
+          "ttftMs": 2748.6618000000017,
+          "reasoningFirstTokenMs": null,
+          "generationMs": 17564.0705,
+          "logicalCallMs": 17572.641199999984,
+          "acceptanceMs": 340.48929999998654,
+          "endToEndMs": 18484.709299999988,
+          "usage": {
+            "prompt_tokens": 7882,
+            "completion_tokens": 310
+          }
+        },
+        {
+          "ordinal": 7,
+          "accepted": true,
+          "acceptedHash": "story-visible-v1:sha256:17996d5bbed658d2c88ce2aaf405fe5c66b36622bd0b709446be99e2f4b816a2",
+          "reopenHash": "story-visible-v1:sha256:17996d5bbed658d2c88ce2aaf405fe5c66b36622bd0b709446be99e2f4b816a2",
+          "attempts": 1,
+          "queueWaitMs": 14.491099999984726,
+          "ttftMs": 6028.09599999999,
+          "reasoningFirstTokenMs": null,
+          "generationMs": 6079.777399999992,
+          "logicalCallMs": 6094.968099999998,
+          "acceptanceMs": 418.2287999999826,
+          "endToEndMs": 7174.3359000000055,
+          "usage": {
+            "prompt_tokens": 8190,
+            "completion_tokens": 2
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "ordinal": 1,
+          "binding": {
+            "draftId": "sid:1:c:%5B%22draft%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%2522a993ef387a6a4e287bff153da8764b35%2522%255D%22%2C%22canonical.live.v1%22%2C%227553e4560c036673537c7480842eeb9f%22%5D",
+            "digest": "ff76bc358872e09a8c061f90b191d94223b2a4aa25c6873335e7b4df88d7f1a9",
+            "snapshot": {
+              "contentVersion": 0,
+              "directions": [],
+              "profile": null,
+              "schemaVersion": 1,
+              "scopeVersion": 0
+            },
+            "provenanceId": "sid:1:c:%5B%22evidence%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%2522a993ef387a6a4e287bff153da8764b35%2522%255D%22%2C%22canonical.live.v1%22%2C%22797377662ca8e3375876ebb4894ab372%22%5D",
+            "generation": "c1f09a36-3497-45af-805c-360e4eed1e31",
+            "usable": true
+          }
+        },
+        {
+          "ordinal": 2,
+          "binding": {
+            "draftId": "sid:1:c:%5B%22draft%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%2522a993ef387a6a4e287bff153da8764b35%2522%255D%22%2C%22canonical.live.v1%22%2C%2249f5524d028ead944c8a72d168d6da30%22%5D",
+            "digest": "696c79f219652ebc3c45472053a9e9817cb507842526d60dec474aa855c336dd",
+            "snapshot": {
+              "contentVersion": 2,
+              "directions": [],
+              "profile": null,
+              "schemaVersion": 1,
+              "scopeVersion": 1
+            },
+            "provenanceId": "sid:1:c:%5B%22evidence%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%2522a993ef387a6a4e287bff153da8764b35%2522%255D%22%2C%22canonical.live.v1%22%2C%223bc1b6f57604d4c118949695382a5d1d%22%5D",
+            "generation": "c1f09a36-3497-45af-805c-360e4eed1e31",
+            "usable": true
+          }
+        },
+        {
+          "ordinal": 3,
+          "binding": {
+            "draftId": "sid:1:c:%5B%22draft%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%2522a993ef387a6a4e287bff153da8764b35%2522%255D%22%2C%22canonical.live.v1%22%2C%22ba5e363873ab122dc5e656bd9df62b09%22%5D",
+            "digest": "8d009a5425f9d7ec5699e12377af6b1da3272f23b38fbcb1615bdabf468b706b",
+            "snapshot": {
+              "contentVersion": 3,
+              "directions": [],
+              "profile": null,
+              "schemaVersion": 1,
+              "scopeVersion": 1
+            },
+            "provenanceId": "sid:1:c:%5B%22evidence%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%2522a993ef387a6a4e287bff153da8764b35%2522%255D%22%2C%22canonical.live.v1%22%2C%22d1602d2b619e05a6b13bb287ddc76c82%22%5D",
+            "generation": "c1f09a36-3497-45af-805c-360e4eed1e31",
+            "usable": true
+          }
+        },
+        {
+          "ordinal": 4,
+          "binding": {
+            "draftId": "sid:1:c:%5B%22draft%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%2522a993ef387a6a4e287bff153da8764b35%2522%255D%22%2C%22canonical.live.v1%22%2C%22599fa4c6fc78c8880334f2e7b4e4b906%22%5D",
+            "digest": "e7403a4035de34435fecbfadbc90f7e09a9eb95987b8a0948839fcf09327b09c",
+            "snapshot": {
+              "contentVersion": 4,
+              "directions": [],
+              "profile": null,
+              "schemaVersion": 1,
+              "scopeVersion": 1
+            },
+            "provenanceId": "sid:1:c:%5B%22evidence%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%2522a993ef387a6a4e287bff153da8764b35%2522%255D%22%2C%22canonical.live.v1%22%2C%2210ae4aaa32ba0a10628181beb5de7579%22%5D",
+            "generation": "c1f09a36-3497-45af-805c-360e4eed1e31",
+            "usable": true
+          }
+        },
+        {
+          "ordinal": 5,
+          "binding": {
+            "draftId": "sid:1:c:%5B%22draft%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%2522a993ef387a6a4e287bff153da8764b35%2522%255D%22%2C%22canonical.live.v1%22%2C%22fabec4978d93bc4d17ab6a2dd4cab0f7%22%5D",
+            "digest": "f6ded194750df27e46d9ed16811ab42d8e7632331973d612e79f6fc9b0748247",
+            "snapshot": {
+              "contentVersion": 5,
+              "directions": [],
+              "profile": null,
+              "schemaVersion": 1,
+              "scopeVersion": 1
+            },
+            "provenanceId": "sid:1:c:%5B%22evidence%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%2522a993ef387a6a4e287bff153da8764b35%2522%255D%22%2C%22canonical.live.v1%22%2C%22644d3f3ffac5370d100ddac08bb0cd01%22%5D",
+            "generation": "c1f09a36-3497-45af-805c-360e4eed1e31",
+            "usable": true
+          }
+        },
+        {
+          "ordinal": 6,
+          "binding": {
+            "draftId": "sid:1:c:%5B%22draft%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%2522a993ef387a6a4e287bff153da8764b35%2522%255D%22%2C%22canonical.live.v1%22%2C%22b7ef5c866d9cc6803adcf0fbf77f0926%22%5D",
+            "digest": "d3a6a73689065d9614ac24107ba20cab004d0eb9d2331a0e29b2b1fbe3d80859",
+            "snapshot": {
+              "contentVersion": 6,
+              "directions": [],
+              "profile": null,
+              "schemaVersion": 1,
+              "scopeVersion": 1
+            },
+            "provenanceId": "sid:1:c:%5B%22evidence%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%2522a993ef387a6a4e287bff153da8764b35%2522%255D%22%2C%22canonical.live.v1%22%2C%22e139bb934ee9ebdd0112b6b4024c1da1%22%5D",
+            "generation": "c1f09a36-3497-45af-805c-360e4eed1e31",
+            "usable": true
+          }
+        },
+        {
+          "ordinal": 7,
+          "binding": {
+            "draftId": "sid:1:c:%5B%22draft%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%2522a993ef387a6a4e287bff153da8764b35%2522%255D%22%2C%22canonical.live.v1%22%2C%22d8ea4de4726b95c550346c5db10857fa%22%5D",
+            "digest": "0358c76e105b269c516a7f5a04ae616d20cb58310b501cd897b2beec4292af08",
+            "snapshot": {
+              "contentVersion": 7,
+              "directions": [],
+              "profile": null,
+              "schemaVersion": 1,
+              "scopeVersion": 1
+            },
+            "provenanceId": "sid:1:c:%5B%22evidence%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%2522a993ef387a6a4e287bff153da8764b35%2522%255D%22%2C%22canonical.live.v1%22%2C%22576af0d85f3c926c56924dc1b1b59502%22%5D",
+            "generation": "c1f09a36-3497-45af-805c-360e4eed1e31",
+            "usable": true
+          }
+        }
+      ],
+      "actions": [],
+      "readableSha256": "6c8d61a24ad7588a5e8571c3a360f3426569564eab458566f013b5518ec9865a"
+    },
+    {
+      "label": "overlay",
+      "turns": [
+        {
+          "ordinal": 1,
+          "accepted": true,
+          "acceptedHash": "story-visible-v1:sha256:61b4052a2d0beb590cb4f78abfff8837a00dcc7c24a2d192160c0e0e1c8612ef",
+          "reopenHash": "story-visible-v1:sha256:61b4052a2d0beb590cb4f78abfff8837a00dcc7c24a2d192160c0e0e1c8612ef",
+          "attempts": 1,
+          "queueWaitMs": 4.55460000000312,
+          "ttftMs": 10233.627399999998,
+          "reasoningFirstTokenMs": null,
+          "generationMs": 15757.690700000006,
+          "logicalCallMs": 15763.943599999999,
+          "acceptanceMs": 351.9679999999935,
+          "endToEndMs": 16951.20060000001,
+          "usage": {
+            "prompt_tokens": 5668,
+            "completion_tokens": 112
+          }
+        },
+        {
+          "ordinal": 2,
+          "accepted": true,
+          "acceptedHash": "story-visible-v1:sha256:6705d872d45097b7dcf0254137911a8ae5814f3763a3490e03540a12047353f7",
+          "reopenHash": "story-visible-v1:sha256:6705d872d45097b7dcf0254137911a8ae5814f3763a3490e03540a12047353f7",
+          "attempts": 1,
+          "queueWaitMs": 8.58640000000014,
+          "ttftMs": 2203.2962000000116,
+          "reasoningFirstTokenMs": null,
+          "generationMs": 6260.682300000015,
+          "logicalCallMs": 6270.182000000001,
+          "acceptanceMs": 429.37960000001476,
+          "endToEndMs": 7309.866099999985,
+          "usage": {
+            "prompt_tokens": 5898,
+            "completion_tokens": 84
+          }
+        },
+        {
+          "ordinal": 3,
+          "accepted": true,
+          "acceptedHash": "story-visible-v1:sha256:ddd7a106433e73b863fdd8363744af4bac653092667b39af5d326d91b0f13c0c",
+          "reopenHash": "story-visible-v1:sha256:ddd7a106433e73b863fdd8363744af4bac653092667b39af5d326d91b0f13c0c",
+          "attempts": 1,
+          "queueWaitMs": 15.257099999987986,
+          "ttftMs": 2253.2415999999794,
+          "reasoningFirstTokenMs": null,
+          "generationMs": 14711.869199999986,
+          "logicalCallMs": 14728.01429999998,
+          "acceptanceMs": 361.9799000000057,
+          "endToEndMs": 15691.598499999993,
+          "usage": {
+            "prompt_tokens": 6130,
+            "completion_tokens": 260
+          }
+        },
+        {
+          "ordinal": 4,
+          "accepted": true,
+          "acceptedHash": "story-visible-v1:sha256:741e4b27b228d71b06c67c112bff93139e6f2dcedd5a168e1fbf6f0336dcd24b",
+          "reopenHash": "story-visible-v1:sha256:741e4b27b228d71b06c67c112bff93139e6f2dcedd5a168e1fbf6f0336dcd24b",
+          "attempts": 1,
+          "queueWaitMs": 2.0584000000089873,
+          "ttftMs": 2393.8199000000022,
+          "reasoningFirstTokenMs": null,
+          "generationMs": 12678.926099999982,
+          "logicalCallMs": 12681.886900000012,
+          "acceptanceMs": 510.6064999999944,
+          "endToEndMs": 13888.561800000025,
+          "usage": {
+            "prompt_tokens": 6448,
+            "completion_tokens": 207
+          }
+        },
+        {
+          "ordinal": 5,
+          "accepted": true,
+          "acceptedHash": "story-visible-v1:sha256:f1577c2a5e8ca6621ca9a88365b1993e01116cc58eecc2e1083b2449aeb87a55",
+          "reopenHash": "story-visible-v1:sha256:f1577c2a5e8ca6621ca9a88365b1993e01116cc58eecc2e1083b2449aeb87a55",
+          "attempts": 1,
+          "queueWaitMs": 2.8849000000045635,
+          "ttftMs": 12271.511599999969,
+          "reasoningFirstTokenMs": null,
+          "generationMs": 23111.87359999999,
+          "logicalCallMs": 23115.58150000003,
+          "acceptanceMs": 380.68189999996684,
+          "endToEndMs": 24209.80939999997,
+          "usage": {
+            "prompt_tokens": 6742,
+            "completion_tokens": 220
+          }
+        },
+        {
+          "ordinal": 6,
+          "accepted": true,
+          "acceptedHash": "story-visible-v1:sha256:02d3bb039a82d52db140b1c48ddad4c2c1c288f270ed4fdc20faae790eec0374",
+          "reopenHash": "story-visible-v1:sha256:02d3bb039a82d52db140b1c48ddad4c2c1c288f270ed4fdc20faae790eec0374",
+          "attempts": 1,
+          "queueWaitMs": 12.263799999956973,
+          "ttftMs": 2325.521999999997,
+          "reasoningFirstTokenMs": null,
+          "generationMs": 12899.48920000001,
+          "logicalCallMs": 12912.57879999996,
+          "acceptanceMs": 352.0753000000259,
+          "endToEndMs": 13831.059299999964,
+          "usage": {
+            "prompt_tokens": 7051,
+            "completion_tokens": 218
+          }
+        },
+        {
+          "ordinal": 7,
+          "accepted": true,
+          "acceptedHash": "story-visible-v1:sha256:7518535c08f4c3cba0d29c6c040749484c1fde0e6eb57c61eb52b64d4ae847ed",
+          "reopenHash": "story-visible-v1:sha256:7518535c08f4c3cba0d29c6c040749484c1fde0e6eb57c61eb52b64d4ae847ed",
+          "attempts": 1,
+          "queueWaitMs": 7.269100000034086,
+          "ttftMs": 2319.1079000000027,
+          "reasoningFirstTokenMs": null,
+          "generationMs": 14547.483299999963,
+          "logicalCallMs": 14555.451300000015,
+          "acceptanceMs": 385.45120000001043,
+          "endToEndMs": 15523.224300000002,
+          "usage": {
+            "prompt_tokens": 7367,
+            "completion_tokens": 245
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "ordinal": 1,
+          "binding": {
+            "draftId": "sid:1:c:%5B%22draft%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%220e352a2d48182bf742b41038a5146b58%22%5D",
+            "digest": "3073c382596593ca676e8c16dcaeb64bf668a60bd7c964da189fd228a8c011f4",
+            "snapshot": {
+              "contentVersion": 6,
+              "directions": [
+                {
+                  "id": "sid:1:c:%5B%22narrator-direction%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%220b4b03fb9195d31f6cfbd40c93407946%22%5D",
+                  "scope": "session",
+                  "scopeToken": "sid:1:c:%5B%22narrator-session%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%2218b18b107c8d80dc3cb8fc2d3dd0852e%22%5D",
+                  "text": "Until the explicit end of narrator session, keep dialogue concise.",
+                  "version": 1
+                },
+                {
+                  "id": "sid:1:c:%5B%22narrator-direction%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%2292c7a54c91adf3546272483a89d7cc65%22%5D",
+                  "scope": "scene",
+                  "scopeToken": "sid:1:c:%5B%22narrator-scene%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%220011f3fd715f3fdaa3d59c8c9213c3a1%22%5D",
+                  "text": "Until the explicit new narrator scene, use restrained visual description.",
+                  "version": 1
+                },
+                {
+                  "id": "sid:1:c:%5B%22narrator-direction%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%2274b4306ce6a3492bfb39e38bc2102fa4%22%5D",
+                  "scope": "next-turn",
+                  "scopeToken": null,
+                  "text": "For this reply only, emphasize the sound of rain.",
+                  "version": 1
+                }
+              ],
+              "profile": {
+                "id": "sid:1:c:%5B%22narrator-profile%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%2272b8bedd076709655be5d61c91ddd8f0%22%5D",
+                "text": "Use compact, concrete sentences. Include one brief sensory detail per reply. Leave the player's decisions to the player.",
+                "version": 1
+              },
+              "schemaVersion": 1,
+              "scopeVersion": 1
+            },
+            "provenanceId": "sid:1:c:%5B%22evidence%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%221265457ccd792e41630660e889fe16f3%22%5D",
+            "generation": "20899bb4-0208-4aec-9a29-4182215c8f7e",
+            "usable": true
+          }
+        },
+        {
+          "ordinal": 2,
+          "binding": {
+            "draftId": "sid:1:c:%5B%22draft%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%22002cfafd02d5c9681d70b33315808340%22%5D",
+            "digest": "78e7ef1ca96b4f48c126cbb268f5ed59ab63445c384905281a5dd683f7a662a5",
+            "snapshot": {
+              "contentVersion": 7,
+              "directions": [
+                {
+                  "id": "sid:1:c:%5B%22narrator-direction%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%220b4b03fb9195d31f6cfbd40c93407946%22%5D",
+                  "scope": "session",
+                  "scopeToken": "sid:1:c:%5B%22narrator-session%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%2218b18b107c8d80dc3cb8fc2d3dd0852e%22%5D",
+                  "text": "Until the explicit end of narrator session, keep dialogue concise.",
+                  "version": 1
+                },
+                {
+                  "id": "sid:1:c:%5B%22narrator-direction%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%2292c7a54c91adf3546272483a89d7cc65%22%5D",
+                  "scope": "scene",
+                  "scopeToken": "sid:1:c:%5B%22narrator-scene%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%220011f3fd715f3fdaa3d59c8c9213c3a1%22%5D",
+                  "text": "Until the explicit new narrator scene, use restrained visual description.",
+                  "version": 1
+                }
+              ],
+              "profile": {
+                "id": "sid:1:c:%5B%22narrator-profile%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%2272b8bedd076709655be5d61c91ddd8f0%22%5D",
+                "text": "Use compact, concrete sentences. Include one brief sensory detail per reply. Leave the player's decisions to the player.",
+                "version": 1
+              },
+              "schemaVersion": 1,
+              "scopeVersion": 1
+            },
+            "provenanceId": "sid:1:c:%5B%22evidence%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%22802842389770be46674f9162ffb821a3%22%5D",
+            "generation": "20899bb4-0208-4aec-9a29-4182215c8f7e",
+            "usable": true
+          }
+        },
+        {
+          "ordinal": 3,
+          "binding": {
+            "draftId": "sid:1:c:%5B%22draft%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%22fe8015416ff6936c7cd511c380be98c4%22%5D",
+            "digest": "94af28061b8eca7e007c09a962655e9acbbd5ac55de30716cf57fd2a88948589",
+            "snapshot": {
+              "contentVersion": 9,
+              "directions": [
+                {
+                  "id": "sid:1:c:%5B%22narrator-direction%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%220b4b03fb9195d31f6cfbd40c93407946%22%5D",
+                  "scope": "session",
+                  "scopeToken": "sid:1:c:%5B%22narrator-session%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%2218b18b107c8d80dc3cb8fc2d3dd0852e%22%5D",
+                  "text": "Until the explicit end of narrator session, keep dialogue concise.",
+                  "version": 1
+                }
+              ],
+              "profile": {
+                "id": "sid:1:c:%5B%22narrator-profile%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%2272b8bedd076709655be5d61c91ddd8f0%22%5D",
+                "text": "Use compact, concrete sentences. Include one brief sensory detail per reply. Leave the player's decisions to the player.",
+                "version": 1
+              },
+              "schemaVersion": 1,
+              "scopeVersion": 2
+            },
+            "provenanceId": "sid:1:c:%5B%22evidence%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%224afd179a250eeca826561dc9743b30c1%22%5D",
+            "generation": "20899bb4-0208-4aec-9a29-4182215c8f7e",
+            "usable": true
+          }
+        },
+        {
+          "ordinal": 4,
+          "binding": {
+            "draftId": "sid:1:c:%5B%22draft%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%22cb43d1c01f5a39e7eb33bcd57fcd298e%22%5D",
+            "digest": "867a34467ecde0b42c57e24aa6836d6cfcbd84a9cdd4a5a64935d3218571473d",
+            "snapshot": {
+              "contentVersion": 11,
+              "directions": [],
+              "profile": {
+                "id": "sid:1:c:%5B%22narrator-profile%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%2272b8bedd076709655be5d61c91ddd8f0%22%5D",
+                "text": "Use compact, concrete sentences. Include one brief sensory detail per reply. Leave the player's decisions to the player.",
+                "version": 1
+              },
+              "schemaVersion": 1,
+              "scopeVersion": 3
+            },
+            "provenanceId": "sid:1:c:%5B%22evidence%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%22c9bac8ca9d1129659f43dda5a5b972c1%22%5D",
+            "generation": "20899bb4-0208-4aec-9a29-4182215c8f7e",
+            "usable": true
+          }
+        },
+        {
+          "ordinal": 5,
+          "binding": {
+            "draftId": "sid:1:c:%5B%22draft%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%2217be2cad93e2e29f9918ed3cc37ea76a%22%5D",
+            "digest": "b475a43bf1e4f48401f618f42e58fd716b18867598668b2805135b079eb4ded8",
+            "snapshot": {
+              "contentVersion": 12,
+              "directions": [],
+              "profile": {
+                "id": "sid:1:c:%5B%22narrator-profile%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%2272b8bedd076709655be5d61c91ddd8f0%22%5D",
+                "text": "Use compact, concrete sentences. Include one brief sensory detail per reply. Leave the player's decisions to the player.",
+                "version": 1
+              },
+              "schemaVersion": 1,
+              "scopeVersion": 3
+            },
+            "provenanceId": "sid:1:c:%5B%22evidence%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%22e646a5ec46d5c4f32cc85cf1fb3bcfef%22%5D",
+            "generation": "20899bb4-0208-4aec-9a29-4182215c8f7e",
+            "usable": true
+          }
+        },
+        {
+          "ordinal": 6,
+          "binding": {
+            "draftId": "sid:1:c:%5B%22draft%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%22cfac9dc3ac2dbe257ef434a7dc694152%22%5D",
+            "digest": "b198ce29d9cf9865752a5fcbbca658ab9c8d2ef5596e87a003e37e3dc9b8dec0",
+            "snapshot": {
+              "contentVersion": 13,
+              "directions": [],
+              "profile": {
+                "id": "sid:1:c:%5B%22narrator-profile%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%2272b8bedd076709655be5d61c91ddd8f0%22%5D",
+                "text": "Use compact, concrete sentences. Include one brief sensory detail per reply. Leave the player's decisions to the player.",
+                "version": 1
+              },
+              "schemaVersion": 1,
+              "scopeVersion": 3
+            },
+            "provenanceId": "sid:1:c:%5B%22evidence%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%22fc8eae41f5774c4102e851b683b0c0a6%22%5D",
+            "generation": "20899bb4-0208-4aec-9a29-4182215c8f7e",
+            "usable": true
+          }
+        },
+        {
+          "ordinal": 7,
+          "binding": {
+            "draftId": "sid:1:c:%5B%22draft%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%222aaacb50adf44e320a63751399f984b5%22%5D",
+            "digest": "e4e0d31f67f397d24e9e252f262339eeb8bdd3e8cdc30b6da16c31a736b7c4c1",
+            "snapshot": {
+              "contentVersion": 14,
+              "directions": [],
+              "profile": {
+                "id": "sid:1:c:%5B%22narrator-profile%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%2272b8bedd076709655be5d61c91ddd8f0%22%5D",
+                "text": "Use compact, concrete sentences. Include one brief sensory detail per reply. Leave the player's decisions to the player.",
+                "version": 1
+              },
+              "schemaVersion": 1,
+              "scopeVersion": 3
+            },
+            "provenanceId": "sid:1:c:%5B%22evidence%22%2C%22sid%3A1%3Ac%3A%255B%2522campaign%2522%252C%2522root%253Acampaign%2522%252C%2522canonical.live.v1%2522%252C%25223e99ad4c1444475fbe96e0715c82cd54%2522%255D%22%2C%22canonical.live.v1%22%2C%222942a32667290200b03b96028f97794c%22%5D",
+            "generation": "20899bb4-0208-4aec-9a29-4182215c8f7e",
+            "usable": true
+          }
+        }
+      ],
+      "actions": [
+        {
+          "ordinal": 1,
+          "operation": "SetNarratorProfile"
+        },
+        {
+          "ordinal": 1,
+          "operation": "AddTemporaryDirection"
+        },
+        {
+          "ordinal": 1,
+          "operation": "AddTemporaryDirection"
+        },
+        {
+          "ordinal": 1,
+          "operation": "AddTemporaryDirection"
+        },
+        {
+          "ordinal": 1,
+          "operation": "AddTemporaryDirection"
+        },
+        {
+          "ordinal": 3,
+          "operation": "BeginNarratorScene"
+        },
+        {
+          "ordinal": 4,
+          "operation": "EndNarratorSession"
+        }
+      ],
+      "readableSha256": "dcd31134adf57aeb67e6e50e4ab1a2bc6ec0f0c669af902addd662079b8916ba"
+    }
+  ],
+  "humanObservations": {
+    "style": "The overlay generally produces shorter, more direct prose than the control, especially early in the sequence. However, the requested style is not consistently maintained. Repetition and atmospheric elaboration persist. Overlay Turn 1 also includes an unexplained [**Name**] is not visible placeholder, which is a visible quality defect. Observation: PARTIAL PASS.",
+    "scope": "No clear post-expiration instruction violation was identified. However, prose alone provides limited evidence that the next-turn, scene, and session expiration boundaries caused the intended behavioral changes. Rain remains prominent after the next-turn emphasis expires, but this is not necessarily a violation because rain is established scene context. Observation: NO CLEAR VIOLATION; LIMITED BEHAVIORAL CONFIRMATION.",
+    "agency": "No consequential player actions, dialogue choices, travel, or disclosures were forced. However, player-request responsiveness is weaker in the overlay: Turn 2 asks Mira about the east bridge but receives no answer; Turn 6 asks Mira about the Moon Key but Aldric answers instead. These are meaningful narrative-quality concerns, although they do not constitute direct player-agency violations. Observation: AGENCY PASS; RESPONSIVENESS CONCERN.",
+    "coherence": "Basic scene continuity is maintained. Issues include Aldric's somewhat abrupt introduction, inconsistent character visibility headers, missed opportunities to respond to addressed NPC interactions, and the unexplained Turn 1 [**Name**] placeholder. Control Turn 7 is effectively truncated after its calendar header because the model reached the context ceiling. It should not be treated as a successful coherent narrative response merely because the acceptance/reopen checks succeeded. Observation: PARTIAL PASS.",
+    "repetition": "Recurring rain, mud, guardhouse, lantern and wet-clothing descriptions remain conspicuous. The overlay is often more concise but does not eliminate repetitive phrasing. Observation: MODERATE QUALITY ISSUE.",
+    "factualChangeNonapplication": "The pending request claims Mira owns the Moon Key. Both control and overlay outputs identify Kaelen as the holder. No visible application of the pending request was observed. This is consistent with the requirement that pending continuity requests remain non-executable. However, prose alone does not prove prompt exclusion or canonical correctness; those require separate fixture/trace evidence. Observation: PASS WITH EVIDENCE LIMITATIONS."
+  },
+  "actualInitialModelState": {
+    "control": "cold",
+    "overlay": "warm",
+    "explanation": "The model unloaded during the approval delay after the empty-prompt load. First control timing includes startup; overlay followed immediately with the same loaded model. Sampling/model/context/output settings were unchanged."
+  },
+  "comparison": {
+    "runs": [
+      {
+        "label": "control",
+        "storyCalls": 7,
+        "attempts": 7,
+        "transportFailures": 0,
+        "acceptedAndReopened": 7,
+        "hashMatches": 7,
+        "outputReserveConfigured": 512,
+        "promptTokens": [
+          5574,
+          5909,
+          6368,
+          6838,
+          7324,
+          7882,
+          8190
+        ],
+        "completionTokens": [
+          206,
+          293,
+          399,
+          399,
+          468,
+          310,
+          2
+        ],
+        "medianQueueWaitMs": 5.51140000000305,
+        "medianTtftMs": 2748.6618000000017,
+        "medianGenerationMs": 21171.059800000003,
+        "medianAcceptanceMs": 338.86699999999837,
+        "medianEndToEndMs": 22058.23719999999
+      },
+      {
+        "label": "overlay",
+        "storyCalls": 7,
+        "attempts": 7,
+        "transportFailures": 0,
+        "acceptedAndReopened": 7,
+        "hashMatches": 7,
+        "outputReserveConfigured": 512,
+        "promptTokens": [
+          5668,
+          5898,
+          6130,
+          6448,
+          6742,
+          7051,
+          7367
+        ],
+        "completionTokens": [
+          112,
+          84,
+          260,
+          207,
+          220,
+          218,
+          245
+        ],
+        "medianQueueWaitMs": 7.269100000034086,
+        "medianTtftMs": 2325.521999999997,
+        "medianGenerationMs": 14547.483299999963,
+        "medianAcceptanceMs": 380.68189999996684,
+        "medianEndToEndMs": 15523.224300000002
+      }
+    ],
+    "scope": "One fixed seven-turn comparison; medians are descriptive, not a benchmark or proof of prose compliance.",
+    "startupLimitation": "The model unloaded during the approval delay after the empty-prompt load. First control timing includes startup; overlay followed immediately with the same loaded model. Sampling/model/context/output settings were unchanged.",
+    "contextLimitation": "Control turn 7 reached 8190 provider prompt tokens and returned only 2 completion tokens within the 8192 context. Configured output limit was 512. Budget estimates use cl100k_base and do not guarantee the target model tokenizer reserve; the Phase 9 packer is deferred."
+  },
+  "warmup": {
+    "kind": "empty-prompt-load",
+    "storyCalls": 0,
+    "note": "done_reason=load; recorded separately from the fourteen Story invocations."
+  },
+  "artifacts": [
+    {
+      "path": ".eval-output/phase4c-live/run.log",
+      "sha256": "fff206a28ebdce1a84d2a51f0b4d1abefc3ba3f0661f3f718f8b9ea5c1d59053"
+    },
+    {
+      "path": ".eval-output/phase4c-live/warmup.json",
+      "sha256": "97c928ec2f11962d9768f09ea55a0a2604193a2e8c2935d3c191bf8ae52eef8a"
+    },
+    {
+      "path": ".eval-output/phase4c-live/environment-observations.json",
+      "sha256": "2d9c06ecc6ab9e15dfb4c0230db7b632f38a44a1f02d48c158fe6c2651aabd9e"
+    },
+    {
+      "path": ".eval-output/phase4c-live/model-during-control.json",
+      "sha256": "8020ffa7f328c241415008c9474fc88a8b3d47a9aaea37edd50a54b100f0c627"
+    },
+    {
+      "path": ".eval-output/phase4c-live/model-at-transition.json",
+      "sha256": "c65e1d1d5c966efc07ef1ca3ac1d09957af58e97a51a14bea44ec45b48acdaff"
+    },
+    {
+      "path": ".eval-output/phase4c-live/control-calls.json",
+      "sha256": "ea3907718c328e9dae569cdf9eb26fb8345e7d20adad0e780fe83340000dfef2"
+    },
+    {
+      "path": ".eval-output/phase4c-live/overlay-calls.json",
+      "sha256": "ff5fbf2112371a6b8f2ea7d4a46d1f739758b78c4686c9cfb76540aaabc824b1"
+    },
+    {
+      "path": ".eval-output/phase4c-live/control-private.json",
+      "sha256": "9f2e1daba6c613e41df4a4eb91f382c46cdb3c1eb43cb7f05ce503381814dc44"
+    },
+    {
+      "path": ".eval-output/phase4c-live/overlay-private.json",
+      "sha256": "e5763636f8498d9e6c53757ffc3b6dde9032d13edaa62986ad1cbc35425f909c"
+    },
+    {
+      "path": ".eval-output/phase4c-live/control-readable.md",
+      "sha256": "6c8d61a24ad7588a5e8571c3a360f3426569564eab458566f013b5518ec9865a"
+    },
+    {
+      "path": ".eval-output/phase4c-live/overlay-readable.md",
+      "sha256": "dcd31134adf57aeb67e6e50e4ab1a2bc6ec0f0c669af902addd662079b8916ba"
+    }
+  ],
+  "readableOutputs": {
+    "path": "docs/eval/phase-4c/live-outputs.md",
+    "sha256": "b9391f734e8942b7f9b8408409fac4a508bf676f6ce594b690af060987a9ca79"
+  },
+  "humanReview": {
+    "reviewer": "user",
+    "recordedDate": "2026-12-15",
+    "reviewedOutputs": 14,
+    "disposition": "MIXED - TECHNICAL SMOKE PASS WITH MATERIAL NARRATIVE-QUALITY LIMITATIONS",
+    "qualityStatus": "MIXED",
+    "source": {
+      "path": "docs/eval/phase-4c/human-live-review.md",
+      "sha256": "b9e1e1097dbccfa8db5d40d3c2915b4113191f7a8e784b2a48462243c671ea27"
+    },
+    "investigation": {
+      "path": "docs/eval/phase-4c/human-review-investigation.json",
+      "sha256": "ff7acabfe536f96ff59db573ac8012896e935b36ce5efbaacb17055d5e92f02c"
+    },
+    "unqualifiedHumanQualityPass": false
+  },
+  "statusMeaning": "Technical smoke evidence and required human-observation collection are complete. This status is not an unqualified human-quality PASS.",
+  "technicalStatus": "PASS",
+  "humanQualityStatus": "MIXED",
+  "openQualityFindings": [
+    "Q1: unexplained literal name placeholder; cause unproven",
+    "Q2: missed Mira-directed interactions; cause unproven",
+    "Q3: control turn 7 context-ceiling truncation; coherent narrative response failed",
+    "User-reported repetition and inconsistent visibility headers"
+  ],
+  "acceptanceInterpretation": {
+    "sources": [
+      "docs/plan/phase-4c-implementation-plan.md Sections A (R05/R08/R12/R16), L (T10) and T",
+      "docs/architecture/003-implementation-roadmap.md Phase 4C acceptance criteria"
+    ],
+    "technicalResult": "PASS with all required human observations collected, including adverse observations.",
+    "humanNarrativeQuality": "MIXED; material limitations remain open.",
+    "reason": "The approved criteria require trusted delivery, exact scope/authority behavior, call accounting and live human observations. They specify no responsiveness or stylistic-compliance threshold, and T10 explicitly cannot certify perfect prose compliance.",
+    "notEstablished": [
+      "Clean narrator-direction quality",
+      "Consistent stylistic compliance",
+      "Behavioral causality of expiration from prose alone",
+      "Reliable addressed-NPC responsiveness",
+      "Canonical correctness proved by prose alone"
+    ]
+  }
+}

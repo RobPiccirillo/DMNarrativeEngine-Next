@@ -20,6 +20,8 @@ import { AdoptedLegacyRuntimeRepository } from './AdoptedLegacyRuntimeRepository
 import { AdoptedLegacyJournalRepository } from './AdoptedLegacyJournalRepository.js';
 import { AuthorityEvidenceRepository } from './AuthorityEvidenceRepository.js';
 import { createLegacyAcceptanceJournal } from '../../services/legacyAcceptanceJournal.js';
+import { NarratorRepository } from './NarratorRepository.js';
+import { HostNarratorRepository } from './HostNarratorRepository.js';
 
 function describeAuthority(db,binding) {
             const campaigns=new CampaignRepository(db),authority=new AuthorityRepository(db,binding.campaignId);
@@ -79,6 +81,7 @@ export function openAuthorityRepository({ file,binding,guardWrite=()=>{} }) {
         const shadow=new ShadowRepository(db,binding.campaignId);
         const backup=new BackupRepository(db);
         const control=new HostControlRepository(db,binding.campaignId,{ guardWrite });
+        const narrator=new NarratorRepository(db,binding.campaignId),hostNarrator=new HostNarratorRepository(db,binding.campaignId,{ guardWrite });
         const derivedRecall=new DerivedRecallRepository(db,binding.campaignId,{ guardWrite });
         const acceptance=new AcceptanceStorageRepository(db,binding.campaignId,{ guardWrite });
         const acceptanceStorage=Object.freeze({
@@ -105,6 +108,11 @@ export function openAuthorityRepository({ file,binding,guardWrite=()=>{} }) {
         }
         return Object.freeze({
             status,project,tokenInfo,assertOrdinaryWrite,assertQuiescent,acceptanceStorage,
+            readNarrator:()=>{ requireSql(); return narrator.projection(); },
+            suspendedNarrator:()=>({ available:false,reason:'canonical-resumption-required',defaultPolicy:'empty-additive',source:{ owner:narrator.control()?.owner ?? 'sqlite.narrator',version:narrator.version(),storage:campaigns.binding() } }),
+            narratorRecords:options=>{ requireSql(); const { scopeVersion,...page }=options; if(scopeVersion!==(narrator.scope()?.version ?? 0)) fail('narrator-scope-cursor-conflict'); return narrator.page(page); },
+            replayNarrator:request=>hostNarrator.historical(request),
+            commandNarrator:(request,storage)=>hostNarrator.execute(request,storage),
             adoptionEvidence:()=>new AuthorityEvidenceRepository(db,binding.campaignId).adoption(),
             readinessEvidence:()=>new AuthorityEvidenceRepository(db,binding.campaignId).readiness(),
             displacedLegacyAcceptance:({ targetRegistry,lookup={} })=>{

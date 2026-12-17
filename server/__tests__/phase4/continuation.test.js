@@ -80,6 +80,12 @@ for(const point of [null,'continuation-intent','continuation-sql-committed','con
         const accepted=await work('save',()=>coordinator.commit('subject',{ ticketId:ticket.ticketId,command:ticket.command,bundle:{ groups:['stakes','prologue','pressure','location','agency','repression','bookkeeping','travel','compute'] } }));
         await work('save',()=>coordinator.acknowledge('subject',accepted.logicalKey,accepted.outcome.head));
     }
+    if(!point) {
+        for(const operation of [{ type:'SetNarratorProfile',text:'Exact imported narrator voice.',classification:'narrator-guidance',confirmedNonFictional:true },{ type:'AddTemporaryDirection',text:'Temporary source guidance.',scope:'session',classification:'narrator-guidance',confirmedNonFictional:true }]) {
+            const view=source.authority.readNarrator('subject');
+            await work('save',()=>source.authority.commandNarrator('subject',{ requestId:randomUUID(),expectedContentVersion:view.snapshot.contentVersion,expectedScopeVersion:view.snapshot.scopeVersion,operation },view.source.storage));
+        }
+    }
     const backup=await work('backup',()=>source.authority.backupCurrent('subject',{ label:'Portable continuation' }));
     const sourceEntry=createStorageCatalog(source.root).inspect('subject'),sourceState=inspectRecoveryState(sourceEntry.dbFile);
     const backupPath=createLiveBackupCatalog({ dataRoot:source.root }).restoreSource(sourceEntry.binding,backup.timestamp).directory;
@@ -107,6 +113,11 @@ for(const point of [null,'continuation-intent','continuation-sql-committed','con
     expect(selected.storage.campaignId).toBe(sourceState.campaign); expect(selected.firstWrite).toBe(true);
     expect(selected.storage.nonce).not.toBe(sourceEntry.binding.nonce); expect(selected.storage.generation).not.toBe(sourceEntry.binding.generation);
     expect(target.authority.readFamily('subject','npcs')).toEqual(source.authority.readFamily('subject','npcs'));
+    if(!point) {
+        const narrator=target.authority.readNarrator('subject');
+        expect(narrator.snapshot).toMatchObject({ profile:null,directions:[] });
+        expect(narrator.importPreview.text).toBe('Exact imported narrator voice.');
+    }
     expect(hash(fs.readFileSync(sourceEntry.dbFile))).toBe(sourceHash);
     expect((await request(target.app).post('/api/campaigns/subject/authority/continuation').send(body)).body).toEqual(response.body);
     target.freeze.register('subject','renderer');
@@ -123,6 +134,7 @@ for(const point of [null,'continuation-intent','continuation-sql-committed','con
         expect(copyStorage.campaignId).not.toBe(sourceState.campaign);
         expect(target.authority.readStory('duplicate',{ limit:25 }).rows[0].text).toBe('  Exact copied Story.\n');
         expect(target.authority.readFamily('duplicate','npcs')[0].name).toBe('Exact NPC');
+        expect(target.authority.readNarrator('duplicate').snapshot).toMatchObject({ profile:null,directions:[] });
         expect(target.authority.readAsset('duplicate','/assets/campaigns/subject/scene-images/preserved.png',{ generation:copyStorage.generation,nonce:copyStorage.nonce }).bytes.toString()).toBe('synthetic-image-bytes');
         const before=target.authority.resolve('subject'),rootKey=createStorageCatalog(target.root).inspect('subject').binding.rootKey;
         await user(()=>target.authority.saveCollection('subject',{ requestId:randomUUID(),family:'metadata',value:{ ...target.authority.readFamily('subject','metadata'),name:'Display renamed' } },target.authority.stateToken('subject')));

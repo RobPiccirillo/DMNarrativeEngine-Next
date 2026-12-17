@@ -411,6 +411,9 @@ it('rolls back a mounted prewrite campaign using frozen legacy core, current non
     f.freeze.register('source','renderer'); const user=action=>f.freeze.withRequest({ campaign:'source',session:'renderer',epoch:f.freeze.read('source').epoch,category:'save' },action);
     const oldToken=f.authority.stateToken('source'),before=f.authority.hydrate('source').state,noncore={ requestId:randomUUID(),state:{ ...before,context:{ ...before.context,worldDay:7,characterProfileData:{ ...before.context.characterProfileData,mp:9 } } } };
     await user(()=>f.authority.saveState('source',noncore,oldToken)); expect(f.authority.resolve('source').firstWrite).toBe(false);
+    const narratorView=f.authority.readNarrator('source'),narratorRequest={ requestId:randomUUID(),expectedContentVersion:0,expectedScopeVersion:0,operation:{ type:'SetNarratorProfile',text:'Retained narrator voice.',classification:'narrator-guidance',confirmedNonFictional:true } };
+    const narratorOutcome=await user(()=>f.authority.commandNarrator('source',narratorRequest,narratorView.source.storage));
+    expect(f.authority.resolve('source').firstWrite).toBe(false);
     const frozen=f.freeze.prepare('source'); f.freeze.acknowledge('source',{ session:'renderer',token:frozen.token,drained:true }); await f.freeze.seal('source',{ token:frozen.token,verifyResolved:()=>f.authority.assertQuiescent('source') });
     const rollback=createGenerationRollback({ dataRoot:f.root,lifetimeLease:f.lease,authority:f.authority,freeze:f.freeze }),app=express(); app.use(express.json()); app.use(createCanonicalRollbackRoutes(rollback));
     const rollbackId=randomUUID(),response=await request(app).post('/api/campaigns/source/authority/rollback').send({ requestId:rollbackId,freezeToken:frozen.token });
@@ -419,6 +422,8 @@ it('rolls back a mounted prewrite campaign using frozen legacy core, current non
     expect(recovery.preProof.productionRuntime).toMatchObject({ status:'verified-playable-reads',stage:'sqlite',gate:'ready',selection:'sqlite',storyLimit:25,mutationAuthority:false });
     expect(recovery.legacyProof.productionRuntime).toMatchObject({ status:'verified-closed-gameplay',stage:'legacy',gate:'recovery',selection:'legacy',mutationAuthority:false });
     expect(f.authority.resolve('source')).toMatchObject({ selection:'legacy',stage:'legacy',legacyAdapter:true,gate:'ready',epoch:3,firstWrite:false });
+    expect(f.authority.readNarrator('source')).toMatchObject({ available:false,reason:'canonical-resumption-required',source:{ owner:'sqlite.narrator' } });
+    expect((await user(()=>f.authority.commandNarrator('source',narratorRequest,{ nonce:'old' }))).value).toEqual(narratorOutcome.value);
     expect(f.authority.hydrate('source').state.context).toMatchObject({ worldDay:7,characterProfileData:{ hp:{ current:8,max:10 },mp:9 },playerCharacter:{ id:'pc',name:'Player' } });
     expect((await user(()=>f.authority.saveState('source',noncore,oldToken))).status).toBe('duplicate');
     const current=f.authority.hydrate('source').state;
@@ -464,6 +469,7 @@ it('rolls back a mounted prewrite campaign using frozen legacy core, current non
     await nextLifecycle.prepare('source',{ requestId:reshadowId,freezeToken:finalDrain.token });
     const recutover=await nextLifecycle.convert('source',{ requestId:reshadowId,freezeToken:finalDrain.token });
     expect(recutover).toMatchObject({ phase:'ready',authority:{ selection:'sqlite',epoch:4,firstWrite:false,stage:'sqlite',storage:{ campaignId:owner.binding.campaignId,adoptionDigest:owner.binding.adoptionDigest } } });
+    expect(f.authority.readNarrator('source').snapshot.profile.text).toBe('Retained narrator voice.');
     expect(f.authority.readStory('source').rows.at(-1)).toMatchObject({ text:revision.text,hash:revision.hash });
     const replay=createAcceptanceCoordinator({ directory:path.join(f.root,'campaigns'),authorityRouter:f.authority });
     expect((await replay.preflight('source',candidate,'stale-before-recutover')).outcome).toEqual(accepted.outcome);

@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 1,
+  "scope": "Phase 4C P1 focused implementation gate; not Phase 4C completion",
+  "baseCommit": "e9a660ce5a34b0977a30e0fc2d2aae2b439e523f",
+  "sourceSha256": {
+    "docs/architecture/writer-inventory.json": "231ae0700bc9cfff5b34b361389584f31786ffd490a73cc58c48ab0989c25cf6",
+    "package.json": "28a7fc761df04d9622c76053693a1c09c84016c4a8ac928166412aca7135b8ec",
+    "packages/engine/package.json": "bc02901215719e20169152d0899bc085e133fd3c285589ef786f71fd7eff261b",
+    "packages/engine/src/contracts/__tests__/narratorDirection.test.ts": "3e60863a07e5a5314d8e9e0686b031b0f08cdd9e0b79121e5e1f45343486f58f",
+    "packages/engine/src/contracts/narratorDirection.ts": "164ed948c1c194c15e7447413097f59c37f265d8362162cd834be2fec21476c8",
+    "packages/engine/tsconfig.contracts.json": "81608d913c3cb81a9e092c47561205a5670a4c79412f0d0819398f7bd789710b",
+    "packages/engine/typechecks/narratorDirection.ts": "0c8faa7023a471c519b5f2b21c528cf2cd577bab41192c9fc45462d229c6d978",
+    "scripts/architecture/check-migration.mjs": "775c3d3d725f1cfd3dbf39496feff7c003876b99ac2419307ad31a36ac4f2b7f",
+    "scripts/phase4/schema-upgrade-scenario.mjs": "571e43487ccfe459e26bda1fa59de762acdedf9955766e7a63b8faafba62b637",
+    "server.js": "1bb15a0df627fc2723ae8655188a617a7cd5441d7172c5060ac59054a7a39e6d",
+    "server/__tests__/phase4/continuation.test.js": "3c0bb5894c34579eaf908982175a3ea248ae65081f1249635fe27fb932ff1100",
+    "server/__tests__/phase4/hostLifecycleCrashChild.mjs": "2f54dd3aefb1d668736d39fa475b86c8d6cabf9aead396c5afb5fecad23cc311",
+    "server/__tests__/phase4/recoveryStatus.test.js": "0c1f5d3cf4544f13551625a00779048024269591ecf152af20c96bff67e4a6f5",
+    "server/__tests__/phase4/schemaUpgrade.test.js": "9e027e4fe912e6a23350eb15327d453e9d1a82610914ac002fa85b9babb5658d",
+    "server/__tests__/phase4/shadowLifecycle.test.js": "ccd48796534273a7e4ae4b98ae97257f96d87fc5dd8efd885cef9f272e60ace7",
+    "server/__tests__/phase4c/narrator.test.js": "f34b56681c5c7988ff6445e034b3c17f8c8f292efe61278045fbb9e67570a4c6",
+    "server/__tests__/phase4c/narratorCrashChild.mjs": "d2692b9e2f1f1b67f6cdf3ba0b6c72b1f1cb62d3a0fcd24c3c1799326ebc0d97",
+    "server/__tests__/phase4c/routes.test.js": "155016d88264e0c92be232d3f43aeda897ff82d3cd13eb75efaf86ca0e22b726",
+    "server/db/live-migrations/023-narrator-direction.js": "546381ae973d1d027b2f0e968260e13139779eed4ead1131ef7e3d4443e3a6a9",
+    "server/db/liveCampaignDb.js": "91fdb9d15ecdcd59ec55c6a9a7fd2dddf553ec6c37442408153bc00a6a704c04",
+    "server/repositories/live/AuthorityRouterRepository.js": "4b25d1bf7d107b24c06a67ac9b8250348773a16d28cfef3a05b423081ac95f76",
+    "server/repositories/live/BackupRepository.js": "2c1e337254a8ac61ae8f854f3f365468ef345f35a2682065b84cd8d0fb0c508c",
+    "server/repositories/live/CampaignCopyRepository.js": "f155d634bedc2f7ee24fc85c18f9d32569471e6442430aa0f13d5f083c197043",
+    "server/repositories/live/HostNarratorRepository.js": "3e68bf8d5672e89c35e3a9c2766680ceca0b6cc6f2b59be9fb26609f03222a37",
+    "server/repositories/live/MutationRepository.js": "d3654d0af6b73e369e038e114e8fc4f9394dc00674d1f2f1a249b8ac8ac305de",
+    "server/repositories/live/NarratorHistoryAudit.js": "46e4e40d5766c25e502b071a79f69c21ecd6223e9c73c572cb07b6f1998f855a",
+    "server/repositories/live/NarratorRecoveryRepository.js": "d0e3857b4bfd46166fa987b7b39f26fc230c7f80556f05588b37811f86f56d55",
+    "server/repositories/live/NarratorRepository.js": "6822b727973dc41d909d9a108094a63d0aeae736f65c2454988f86bc87194cde",
+    "server/repositories/live/RestoreRepository.js": "d4635614c568c6b9064760d805bff95ee7097e59e9530ec7e4f0751a8428d838",
+    "server/repositories/live/SchemaUpgradeRepository.js": "d329e5b66c3f41344238fdb85d1e199122ca0d9585ce7d8a3260dc195ca573dc",
+    "server/repositories/live/ShadowOperationalHistoryAudit.js": "52192431b9f687143b0e9e8bd9f48e8b2dc812e59d71867b57aba246ea394106",
+    "server/repositories/live/ShadowRepository.js": "d07fc35f49df1409801aa694adf8065ebe4acdab2b54841ea43c12e7c7953aec",
+    "server/routes/narratorDirection.js": "bb951bcf322b1c7475bcb8fb0dfa725354f6456a174d51a5f363c03cd39ed4b1",
+    "server/services/canonicalAuthority/continuationImport.js": "960dc1913cfd286dbef80c3897b6de4d164640e93d3a01463bca46c4bedb8de8",
+    "server/services/canonicalAuthority/isolatedRuntimeProof.js": "593f07f5ec1dff0abc7791a144875678bd23a7efe5339d6880a0e517f62c6005",
+    "server/services/canonicalAuthority/recoveryStatus.js": "8e03b02833d080d505cc261493a22c617ebdf109650c0d5d83390d34265bbea5",
+    "server/services/canonicalAuthority/router.js": "35919f69c012d87f5188c8f2b233811e5ac839a48975cdf74d25a3136d91490f",
+    "server/services/canonicalAuthority/schemaUpgrade.js": "d911e066aae56aec71748f48ed2c0535b220e8c61afb6baadc7abb5842478e29",
+    "src/architecture/__tests__/phase4cBoundary.test.ts": "fe7616136a11ac40a156dabd7bec68fb50549efc86d77d1aee379cb258f06a97"
+  },
+  "focused": {
+    "command": "npx.cmd vitest run server/__tests__/phase4c src/architecture/__tests__/phase4cBoundary.test.ts --reporter=json --outputFile=.eval-output/phase4c/p1-focused.json",
+    "passed": 26,
+    "failed": 0,
+    "tests": [
+      {
+        "name": "Phase 4C narrator persistence reads documented defaults without allocating and writes separately from six unchanged core owners",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence returns the exact original outcome before currentness checks and rejects changed semantics",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence rolls back all narrator data, activation, outcome and latch at narrator-data",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence rolls back all narrator data, activation, outcome and latch at outcome",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence rolls back all narrator data, activation, outcome and latch at latch",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence rolls back all narrator data, activation, outcome and latch at before-commit",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence enforces row versions, terminal removal and explicit scope boundaries",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence keeps continuity requests pending through confirmation and outside active guidance",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence rejects unreviewed authority fields, internal consumption and foreign identifiers",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence bounds active records and token admission without truncation",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence requires native command context, a new outcome and the independent narrator latch",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence retains narrator metadata through legal profile-only core rollback",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence restores selected profile and expires notes while retaining displaced outcomes/latch (predates activation=false)",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence restores selected profile and expires notes while retaining displaced outcomes/latch (predates activation=true)",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence copies prose verbatim, rebinds structure and requires profile review with no active notes",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence reopens an all-or-none native decision after process termination at narrator-data",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence reopens an all-or-none native decision after process termination at outcome",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence reopens an all-or-none native decision after process termination at latch",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence reopens an all-or-none native decision after process termination at before-commit",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C narrator persistence reopens an all-or-none native decision after process termination at committed",
+        "status": "passed"
+      },
+      {
+        "name": "routes only typed narrator commands through production authority, retains replay, fences stale writes and exposes pending audit",
+        "status": "passed"
+      },
+      {
+        "name": "discloses disabled persistent controls for a never-adopted campaign without allocating SQL",
+        "status": "passed"
+      },
+      {
+        "name": "proves a real backup with activated narrator metadata in a restricted source-unavailable process",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C authority boundary retains exactly six core domains in the original SQL table and keeps narrator separate",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C authority boundary recognizes every narrator table as private live SQL without granting arbitrary scripts or UI access",
+        "status": "passed"
+      },
+      {
+        "name": "Phase 4C authority boundary exposes closed narrator routes with no HTTP consume or correction capability",
+        "status": "passed"
+      }
+    ]
+  },
+  "regressions": [
+    {
+      "command": "npx.cmd vitest run server/__tests__/phase4c/narrator.test.js server/__tests__/phase4/transaction.test.js server/__tests__/phase4/restore.test.js server/__tests__/phase4/continuation.test.js server/__tests__/phase4/shadowLifecycle.test.js server/__tests__/phase4/schemaUpgrade.test.js",
+      "passed": 157,
+      "failed": 1,
+      "disposition": "Only failure was malformed new forged-outcome test fixture (missing owner). Corrected fixture passes in the fresh focused run; no full batch repeat."
+    },
+    {
+      "command": "npx.cmd vitest run server/__tests__/phase4/continuation.test.js -t \"lost acknowledgement\"",
+      "passed": 1,
+      "failed": 0,
+      "coverage": "Activated narrator profile and session note, actual continuation/copy publication, imported profile review, temporary inactivity, exact Story."
+    },
+    {
+      "command": "npx.cmd vitest run server/__tests__/phase4/shadowLifecycle.test.js -t \"rolls back a mounted prewrite\"",
+      "passed": 1,
+      "failed": 0,
+      "coverage": "Narrator profile-only write followed by actual rollback/reshadow/recutover; retained metadata/owner/exact replay."
+    },
+    {
+      "command": "npx.cmd vitest run server/__tests__/phase4/recoveryStatus.test.js",
+      "passed": 23,
+      "failed": 0
+    },
+    {
+      "command": "npx.cmd vitest run server/__tests__/phase4/recoveryStatus.test.js -t \"normal completion\"",
+      "passed": 1,
+      "failed": 0,
+      "coverage": "Affected rerun after target schema status changed to 23."
+    }
+  ],
+  "checks": {
+    "engineBuild": "pass",
+    "contractTypecheck": "pass",
+    "engineNarratorContractTests": "3 passed",
+    "writerGate": "pass; 573 frozen sites / 144 frozen files unchanged",
+    "migrationGate": "pass",
+    "changedFileEslint": "pass",
+    "diffCheck": "pass",
+    "dependencyGraph": "unavailable: scripts/patch-graph-imports.mjs is absent; attempted as required"
+  },
+  "limits": [
+    "P2 draft binding, prompt trust, UI and no-added-call integration are not implemented yet.",
+    "P3 evaluator, scale measurements, final application suite/baselines and controlled live smoke are pending.",
+    "No independent review. No phase completion claim."
+  ],
+  "packageDisposition": {
+    "P1": "implemented; focused internal continuation gate passed",
+    "P2": "not started",
+    "P3": "not started"
+  }
+}

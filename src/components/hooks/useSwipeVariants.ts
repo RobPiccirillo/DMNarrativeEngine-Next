@@ -1,3 +1,4 @@
+import { rebuildDraftGenerationPayload } from '../../services/turn/drafts/regenerationPayload';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 import {
@@ -158,7 +159,8 @@ export function useSwipeVariants(messageId: string | null) {
             return;
         }
 
-        const cachedPayload = getCachedSwipePayload();
+        if(guidance?.trim() && store.draftLifecycle?.binding==='canonical-lifecycle-v1' && store.activeCampaignId) { store.setNarratorPreview({ campaignId:store.activeCampaignId,text:guidance,source:'variant-guidance' }); return; }
+        const cachedPayload = getCachedSwipePayload() ?? (store.draftLifecycle?.binding==='canonical-lifecycle-v1'?await rebuildDraftGenerationPayload(messageId):null);
         if (!cachedPayload) {
             toast.error('Swipe context lost — send a new message to regenerate.');
             return;
@@ -218,6 +220,7 @@ export function useSwipeVariants(messageId: string | null) {
                     temperature,
                     abortSignal,
                     guidance,
+                    narratorBinding:draftAttempt?.narratorBinding ?? undefined,
                 },
                 (chunk) => {
                     // Guard 1: is this swipe set still active? If commit already

@@ -40,7 +40,7 @@ export function rebindSchemaUpgradeCopy({ file,binding,nextBinding,sourceInvento
         }
         if(state.storage.gate!=='ready' || state.control.some(row=>!['sqlite','retired'].includes(row.stage)) || preProof.sourceGeneration!==binding.generation || preProof.semanticDigest!==state.semanticDigest || preProof.controlGeneration!==state.control[0].control_generation || preProof.head!==state.head.sequence || !preProof.schemaUpgradeSources?.some(row=>row.inventoryDigest===sourceInventory.digest && row.generation===binding.generation)) fail('schema-upgrade-source-proof-conflict');
         new BackupRepository(db).assertReconciled();
-        const evidence={ format:'schema-upgrade-decision-v1',sourceInventoryDigest:sourceInventory.digest,fromVersion:sourceInventory.version,toVersion:22,previousGeneration:binding.generation,generation:nextBinding.generation,preProofDigest:preProof.digest,previousSemanticDigest:state.semanticDigest };
+        const evidence={ format:'schema-upgrade-decision-v1',sourceInventoryDigest:sourceInventory.digest,fromVersion:sourceInventory.version,toVersion:23,previousGeneration:binding.generation,generation:nextBinding.generation,preProofDigest:preProof.digest,previousSemanticDigest:state.semanticDigest };
         const evidenceId=new CampaignRepository(db).allocate('evidence',binding.campaignId);
         db.prepare('INSERT INTO provenance VALUES (?,?,?,?,?,?)').run(binding.campaignId,evidenceId,null,'recovery-repair','host.schema-upgrade',canonical(evidence));
         db.prepare("UPDATE campaign_storage SET generation=?,nonce=?,gate='recovery',state_version=state_version+1,lifecycle_version=lifecycle_version+1 WHERE campaign=?").run(nextBinding.generation,nextBinding.nonce,binding.campaignId);

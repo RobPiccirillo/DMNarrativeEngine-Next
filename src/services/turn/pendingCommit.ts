@@ -18,11 +18,13 @@ import { buildPayload } from '../payload/payloadBuilder';
 import { beginInferenceOperation } from '../inference/operationActivity';
 import { activeDraft } from './drafts/runtime';
 import { acceptManagedTurn, recoverManagedAcceptance } from './acceptance/runtime';
+import { captureStateSaveToken } from '../../store/campaignStateTransport';
 
 // ── In-memory snapshot ─────────────────────────────────────────────────
 // Lost on crash — that's OK. Relaunch reconciliation rebuilds from the live
 // store (no "next turn's messages" exist after a crash, so live == snapshot).
 interface PendingTurnSnapshot {
+    cachedStorageScope?:string;
     turnState: TurnState;               // ORIGINAL reference — do NOT rebuild from live
     messages: ChatMessage[];              // messages at swipe-1 completion time (frozen)
     cachedPayload: OpenAIMessage[];      // for swipes 2–5 (sanitizePayloadForApi(false))
@@ -71,6 +73,7 @@ export function capturePendingTurnSnapshot(
         messages: [...state.getMessages()],
         cachedPayload: [...cachedPayload],
         cachedProfileId: state.settings?.inferenceProfileId ?? 'current',
+        cachedStorageScope:state.activeCampaignId?narratorCacheScope(state.activeCampaignId):undefined,
         displayInput,
         activeCampaignId: state.activeCampaignId ?? '',
         npcLedger: state.npcLedger,
@@ -93,6 +96,7 @@ export function getPendingTurnSnapshot(): PendingTurnSnapshot | null {
 
 export function getCachedSwipePayload(): OpenAIMessage[] | null {
     const snapshot = pendingSnapshot;
+    if(snapshot && !snapshotMatchesCurrentness(snapshot)) return null;
     const profile = useAppStore.getState().settings?.inferenceProfileId ?? 'current';
     if (snapshot && (snapshot.cachedProfileId ?? 'current') !== profile) {
         const state = snapshot.turnState;
@@ -102,6 +106,7 @@ export function getCachedSwipePayload(): OpenAIMessage[] | null {
         if (!ctx) return null;
         const g = ctx.gathered;
         snapshot.cachedPayload = buildPayload({
+            narratorBinding:ctx.initialDraft?.handle?.narratorBinding ?? undefined,
             settings: { ...state.settings, inferenceProfileId: profile }, context: state.context,
             history: state.messages, userMessage: ctx.finalInput,
             condensedUpToIndex: state.condenser.condensedUpToIndex,
@@ -121,6 +126,14 @@ export function getCachedSwipePayload(): OpenAIMessage[] | null {
     }
     return pendingSnapshot?.cachedPayload ?? null;
 }
+function narratorCacheScope(id:string):string|undefined {
+    const token=captureStateSaveToken(id);
+    return token?.format==='canonical-state-save-token-v1'?JSON.stringify([token.campaignId,token.storage.incarnation,token.storage.generation,token.storage.nonce]):undefined;
+}
+function snapshotMatchesCurrentness(snapshot:PendingTurnSnapshot):boolean {
+    const id=useAppStore.getState().activeCampaignId;
+    return (!id || !snapshot.activeCampaignId || snapshot.activeCampaignId===id) && (!snapshot.cachedStorageScope || snapshot.cachedStorageScope===narratorCacheScope(snapshot.activeCampaignId));
+}
 
 /**
  * Phase 8.3 — the turn's cached prompt interception result, for scene-
@@ -137,7 +150,7 @@ export function getCachedSwipePayload(): OpenAIMessage[] | null {
  * browse) and the continue rebuilds the payload from the live store.
  */
 export function getCachedSwipeInterception(): PromptInterceptionResult | undefined {
-    return pendingSnapshot?.interception;
+    return pendingSnapshot && snapshotMatchesCurrentness(pendingSnapshot)?pendingSnapshot.interception:undefined;
 }
 
 // ── Durable-commit v1 ──────────────────────────────────────────────────

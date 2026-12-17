@@ -72,7 +72,8 @@ try {
         const storage=authority.resolve(id).storage,file=createStorageCatalog(root).inspect(id).dbFile;
         authority.close();
         const db=new Database(file);
-        db.exec('DROP INDEX legacy_outcome_candidate; DROP TABLE legacy_replay_envelopes; DROP TABLE legacy_owner_anchors;');
+        db.exec('DROP INDEX narrator_activation; DROP TRIGGER IF EXISTS narrator_activation_retained_update; DROP TRIGGER IF EXISTS narrator_activation_retained_delete; DROP TABLE narrator_turn_bindings; DROP TABLE narrator_directions; DROP TABLE narrator_profiles; DROP TABLE narrator_scope_state; DROP TABLE narrator_authority; DROP INDEX legacy_outcome_candidate; DROP TABLE legacy_replay_envelopes; DROP TABLE legacy_owner_anchors;');
+    db.prepare('DELETE FROM provenance WHERE writer IN (?,?)').run('host.narrator-activation','host.narrator-binding');
         db.prepare('DELETE FROM live_schema_migrations WHERE version>20').run(); db.pragma('user_version = 20'); db.close();
         for(const session of sessions) freeze.register(id,session);
         const prepared=upgrade.prepare(id,{ storage }); acknowledge(prepared.token);

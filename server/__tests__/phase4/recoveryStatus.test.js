@@ -73,7 +73,8 @@ for(const interruption of [null,'schema-upgrade-intent','host-schema-upgrade-upg
     const f=await fixture(),catalog=createStorageCatalog(f.root),entry=catalog.inspect('new'),storage=f.authority.resolve('new').storage;
     f.authority.close();
     const historical=new Database(entry.dbFile);
-    historical.exec('DROP INDEX legacy_outcome_candidate; DROP TABLE legacy_replay_envelopes; DROP TABLE legacy_owner_anchors;');
+    historical.exec('DROP INDEX narrator_activation; DROP TRIGGER IF EXISTS narrator_activation_retained_update; DROP TRIGGER IF EXISTS narrator_activation_retained_delete; DROP TABLE narrator_turn_bindings; DROP TABLE narrator_directions; DROP TABLE narrator_profiles; DROP TABLE narrator_scope_state; DROP TABLE narrator_authority; DROP INDEX legacy_outcome_candidate; DROP TABLE legacy_replay_envelopes; DROP TABLE legacy_owner_anchors;');
+    historical.prepare('DELETE FROM provenance WHERE writer IN (?,?)').run('host.narrator-activation','host.narrator-binding');
     historical.prepare('DELETE FROM live_schema_migrations WHERE version>20').run(); historical.pragma('user_version = 20'); historical.close();
     const original=hash(fs.readFileSync(entry.dbFile));
     expect(f.recovery.inspect('new').state).toBe('schema-upgrade-required');
@@ -103,7 +104,7 @@ for(const interruption of [null,'schema-upgrade-intent','host-schema-upgrade-upg
         upgraded=await request(app).post('/api/campaigns/new/authority/upgrade/resume').send(body);
     }
     expect(upgraded.status,JSON.stringify(upgraded.body)).toBe(200);
-    expect(upgraded.body).toMatchObject({ stage:'ready',fromVersion:20,toVersion:22 });
+    expect(upgraded.body).toMatchObject({ stage:'ready',fromVersion:20,toVersion:23 });
     const current=f.authority.resolve('new');
     expect(current.storage.campaignId).toBe(storage.campaignId);
     expect(current.storage.generation).not.toBe(storage.generation); expect(current.storage.nonce).not.toBe(storage.nonce);

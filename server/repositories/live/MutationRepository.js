@@ -13,6 +13,7 @@ import { DraftRepository } from './DraftRepository.js';
 import { AcceptanceRepository } from './AcceptanceRepository.js';
 import { canonical,CORE_OWNERS,fail,storyHash } from './value.js';
 import { createCoreChangeWriter,coreOperationDomain,resolvePreparedCoreOperations } from './CoreChangeRepository.js';
+import { NarratorRepository } from './NarratorRepository.js';
 
 const domainFor=coreOperationDomain;
 const object=value=>value!==null && typeof value==='object' && !Array.isArray(value);
@@ -49,12 +50,36 @@ export function createMutationService({ db,authorize=()=>false,guardWrite=()=>{}
     }
     function apply(command,storage) {
         if (!object(command) || !isMutationCommand(command,command.kind,payload=>object(payload)) || command.campaignId!==campaign) fail('malformed-command');
+        let preparedBinding=command.payload.narratorExpected;
+        if(command.kind==='draft.begin' && !preparedBinding) {
+            const historical=outcomes.find(command); if(historical) return historical;
+            preparedBinding=new NarratorRepository(db,campaign).prepareBinding();
+        }
         return runLiveCommand(db,command,()=>liveTransaction(db,()=>{
             boundary('begin');
             const historical=outcomes.find(command); if (historical) return historical;
             guardWrite();
             const actualBinding=campaignRepository.binding();
             if (!storage || ['incarnation','generation','nonce'].some(key=>storage[key]!==actualBinding[key])) fail('stale-storage-currentness');
+            if(command.domainId==='narrator-direction') {
+                if(storage.campaignId!==campaign) fail('stale-storage-currentness');
+                const narrator=new NarratorRepository(db,campaign),view=narrator.view();
+                const rejected=validateAuthorityExpectation(command,view); if(rejected) fail(rejected.reason ?? rejected.status);
+                if(command.kind!=='narrator.command' || command.provenance.origin!=='current-user-action' || command.provenance.writerId!=='host.narrator-editor' || authorize(command)!==true) fail('host-command-not-authorized');
+                if(command.expectedVersion.mode!=='exact' || !matchesVersion(command.expectedVersion,narrator.version())) fail('version-conflict');
+                if(db.prepare("SELECT 1 FROM legacy_effect_batches WHERE campaign=? AND status<>'completed' LIMIT 1").get(campaign)) fail('required-legacy-effects-unresolved');
+                if(db.prepare("SELECT 1 FROM acceptance_preparations WHERE campaign=? AND disposition='current' AND status<>'acknowledged' LIMIT 1").get(campaign)) fail('acceptance-write-owned');
+                const provenance=campaignRepository.allocate('evidence',campaign),changeSet=campaignRepository.allocate('change-set',campaign);
+                db.prepare('INSERT INTO provenance VALUES (?,?,?,?,?,?)').run(campaign,provenance,null,command.provenance.origin,command.provenance.writerId,canonical(command.provenance));
+                const changed=narrator.change(command,provenance); boundary('narrator-data');
+                const version=narrator.version(),head=narrative.head().token,value={ ...changed,head,changeSet };
+                db.prepare('INSERT INTO change_sets VALUES (?,?,?,?,?)').run(campaign,changeSet,null,command.commandId,provenance);
+                db.prepare('INSERT INTO change_set_records VALUES (?,?,?,?,?,?)').run(campaign,changeSet,'narrator-direction',changed.id ?? campaign,version,changed.id ?? campaign);
+                db.prepare("INSERT INTO dirty_artifacts(campaign,kind,artifact_key,source_version) VALUES (?,'narrator-view','campaign',?) ON CONFLICT(campaign,kind,artifact_key) DO UPDATE SET source_version=excluded.source_version").run(campaign,version);
+                outcomes.record(command,value,version); boundary('outcome');
+                narrator.latch(command); boundary('latch'); boundary('before-commit');
+                return { status:'accepted',value,version };
+            }
             const rejected=validateAuthorityExpectation(command,authority.view(command.domainId)); if (rejected) fail(rejected.reason ?? rejected.status);
             if (domainFor(command.kind)!==command.domainId || !CORE_OWNERS[command.domainId]) fail('unsupported-domain-command');
             if (authorize(command)!==true) fail('host-command-not-authorized');
@@ -64,11 +89,17 @@ export function createMutationService({ db,authorize=()=>false,guardWrite=()=>{}
             const actualVersion=currentVersion(command,head);
             if (command.expectedVersion.mode!==(actualVersion===null?'create-if-absent':'exact') || !matchesVersion(command.expectedVersion,actualVersion)) fail('version-conflict');
             boundary('validated');
-            let sequence=null,value,records=[],coreMutation=true;
+            let sequence=null,value,records=[],coreMutation=true,narratorBound=false;
             if (['draft.begin','draft.begin-attempt','draft.finish','draft.select','draft.edit','draft.interrupt','draft.discard'].includes(command.kind)) {
                 if (command.kind==='draft.begin' && command.payload.set?.expectedHead!==head.token) fail('draft-head-conflict');
                 if (command.kind==='draft.begin' && (command.payload.set.state!=='streaming' || command.payload.set.revisions.length!==0 || command.payload.set.attempts.length!==1 || command.payload.set.attempts[0].status!=='streaming' || command.payload.set.attempts[0].kind!=='initial')) fail('invalid-draft-begin');
                 const loaded=command.kind==='draft.begin'?drafts.insert(command.payload.set):drafts.update(command.payload.set,command.payload.expectedLifecycleVersion);
+                let narratorBinding=null;
+                if(command.kind==='draft.begin') {
+                    const narrator=new NarratorRepository(db,campaign);
+                    narratorBinding=narrator.bind(command,preparedBinding,boundary);
+                    narratorBound=true;
+                }
                 db.prepare('UPDATE campaign_storage SET lifecycle_version=lifecycle_version+1 WHERE campaign=?').run(campaign);
                 for(const message of command.payload.messageBindings ?? []) {
                     if(message.replaceDiscarded) {
@@ -81,7 +112,7 @@ export function createMutationService({ db,authorize=()=>false,guardWrite=()=>{}
                 if(command.payload.visibleAttempt && db.prepare('UPDATE draft_attempts SET visible_abort_text=? WHERE campaign=? AND id=? AND draft=?').run(command.payload.visibleAttempt.text,campaign,command.payload.visibleAttempt.id,loaded.set.id).changes!==1) fail('missing-visible-attempt');
                 db.prepare("UPDATE working_message_links SET revision_id=?,display_revision_id=?,attempt_id=? WHERE campaign=? AND draft_id=? AND role='assistant'").run(loaded.set.selectedRevisionId ?? null,loaded.set.displayedRevisionId ?? null,loaded.set.attempts.at(-1)?.id ?? null,campaign,loaded.set.id);
                 if(command.payload.legacySteps?.length) new AcceptanceRepository(db,campaign).commitEffects(command,{ inputs:canonical({ legacySteps:command.payload.legacySteps }) });
-                value={ setId:loaded.set.id,lifecycleVersion:loaded.version,...(command.payload.hostResult?{ hostResult:command.payload.hostResult }:{}) }; records=[{ domain:'draft-messages',id:command.payload.set.id,token:loaded.version }];
+                value={ setId:loaded.set.id,lifecycleVersion:loaded.version,...(command.payload.hostResult?{ hostResult:command.payload.hostResult }:{}) ,...(narratorBinding?{ narratorBinding }:{}) }; records=[{ domain:'draft-messages',id:command.payload.set.id,token:loaded.version }];
             } else if(command.kind==='state.save') {
                 if(!Array.isArray(command.payload.operations) || !Array.isArray(command.payload.legacySteps)) fail('closed-state-save-required');
                 coreMutation=command.payload.operations.length>0;
@@ -129,6 +160,7 @@ export function createMutationService({ db,authorize=()=>false,guardWrite=()=>{}
             boundary('dirty');
             value={ ...value,head:headAfter,changeSet };
             outcomes.record(command,value,version); boundary('outcome');
+            if(narratorBound) { new NarratorRepository(db,campaign).latch(command); boundary('narrator-latch'); }
             if(coreMutation) {
                 authority.latch(command.commandId,sequence); boundary('latch');
                 if(authority.rows()[0].stage==='sqlite') authority.transition('retire',{ sourceDigest:actualBinding.adoptionDigest });

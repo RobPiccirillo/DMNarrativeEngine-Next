@@ -616,7 +616,7 @@ export function buildWorld(opts: {
     }
 
     if (opts.historicalEvidence) {
-        const historicalSources = new Set(['Archive Recall', 'Recent Scene Events', 'Dynamic Elevation', 'Slotted RAG', 'Deep Archive Context']);
+        const historicalSources = new Set(['Archive Recall', 'Recent Scene Events', 'Dynamic Elevation', 'Slotted RAG', 'Deep Archive Context','RAG Lore','Raw Lore (Legacy)','Semantic Facts']);
         for (const block of worldBlocks) {
             if (!historicalSources.has(block.source)) continue;
             block.content = renderHistoricalEvidence(block.content, 'archive', block.source);

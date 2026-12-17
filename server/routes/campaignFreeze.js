@@ -38,7 +38,7 @@ export function campaignFreezeRequestScope(freeze) {
         if((!mutation && category!=='backup') || req.path.startsWith('/authority/')) return next();
         // Named core services look up consumed commands before admission and
         // recheck the host fence at their transaction/file sink after any yield.
-        if(req.path.startsWith('/core/')) return freeze.withRequest(scope,next);
+        if(req.path.startsWith('/core/') || req.path==='/narrator/commands') return freeze.withRequest(scope,next);
         if(req.path==='/lifecycle' || req.path.startsWith('/acceptance/')) return freeze.withRequest({ ...scope,category:'acceptance' },next);
         try {
             return freeze.withRequest(scope,()=>freeze.track(campaign,category,()=>new Promise(resolve=>{

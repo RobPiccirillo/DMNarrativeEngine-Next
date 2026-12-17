@@ -5,8 +5,9 @@ import { recoveryState } from './BackupRepository.js';
 import { CampaignRepository } from './CampaignRepository.js';
 import { CORE_OWNERS,canonical,digest,fail } from './value.js';
 import { preserveLegacyReplayEnvelopes } from './LegacyReplayRepository.js';
+import { restoreNarratorMetadata } from './NarratorRecoveryRepository.js';
 
-export function mergeRestoreOperationalHistory({ restored,displaced,generation,nonce=randomUUID(),parentBackupDigest }) {
+export function mergeRestoreOperationalHistory({ restored,displaced,generation,nonce=randomUUID(),parentBackupDigest,narratorImported=false,lifecycleOperation }) {
     const target=recoveryState(restored),previous=recoveryState(displaced);
     if (target.campaign!==previous.campaign || target.adoptionDigest!==previous.adoptionDigest || target.storage.incarnation!==previous.storage.incarnation) fail('restore-identity-conflict');
     const legacyTarget=target.legacyAdapter && target.control.every(row=>row.stage==='legacy');
@@ -14,6 +15,14 @@ export function mergeRestoreOperationalHistory({ restored,displaced,generation,n
     if (!eligible(target) || !eligible(previous)) fail('restore-requires-explicit-authority-decision');
     if(legacyTarget && previous.control.some(row=>row.first_write)) fail('restore-legacy-after-new-owner-write-prohibited');
     if (!generation || generation===target.storage.generation || generation===previous.storage.generation || !nonce || nonce===target.storage.nonce || nonce===previous.storage.nonce || !parentBackupDigest) fail('restore-currentness-must-rotate');
+    // This is the private, digest-checked lifecycle record, never an HTTP policy
+    // flag. Rename is admitted only for the exact current snapshot and planned
+    // generation. A genuine restore (including continuation) keeps expiration.
+    const storageRename=Boolean(lifecycleOperation?.newStorageKey);
+    if(storageRename && (narratorImported || lifecycleOperation.format!=='whole-generation-restore-v1' || lifecycleOperation.timestamp!=='storage-rename'
+        || lifecycleOperation.parentBackupDigest!==parentBackupDigest || lifecycleOperation.nextBinding?.generation!==generation || lifecycleOperation.nextBinding?.nonce!==nonce
+        || lifecycleOperation.oldBinding?.campaignId!==target.campaign || lifecycleOperation.oldBinding?.generation!==previous.storage.generation
+        || lifecycleOperation.oldState?.semanticDigest!==previous.semanticDigest || target.semanticDigest!==previous.semanticDigest)) fail('rename-snapshot-not-current');
     return liveTransaction(restored,()=>{
         const campaign=target.campaign;
         for (const commit of displaced.prepare('SELECT * FROM commits WHERE campaign=? ORDER BY sequence').all(campaign)) {
@@ -83,6 +92,7 @@ export function mergeRestoreOperationalHistory({ restored,displaced,generation,n
             if (old && (old.semantic!==fence.semantic || old.semantic_format!==fence.semantic_format)) fail('restore-intent-conflict');
             if (!old) restored.prepare('INSERT INTO command_fences VALUES (?,?,?,?,?,?,?)').run(campaign,fence.domain,fence.mode,fence.logical_key,fence.semantic_format,fence.semantic,fence.disposition);
         }
+        if(!storageRename) restoreNarratorMetadata({ restored,displaced,campaign,generation,parentBackupDigest,imported:narratorImported });
         const first=previous.control[0].first_write?previous.control[0]:target.control[0],epoch=Math.max(target.control[0].epoch,previous.control[0].epoch)+1,controlGeneration=Math.max(target.control[0].control_generation,previous.control[0].control_generation)+1;
         if (target.control[0].first_write && previous.control[0].first_write && target.control[0].first_command!==previous.control[0].first_command) fail('restore-first-write-evidence-conflict');
         for (const row of target.control) restored.prepare('UPDATE domain_authority SET stage=?,owner=?,epoch=?,control_generation=?,first_write=?,first_command=?,first_commit=? WHERE campaign=? AND domain=?').run(legacyTarget?'legacy':first.first_write?'retired':'sqlite',legacyTarget?'legacy-runtime':CORE_OWNERS[row.domain],epoch,controlGeneration,first.first_write,first.first_command,first.first_commit,campaign,row.domain);
@@ -112,7 +122,7 @@ export async function createRestoreGeneration({ sourceFile,displaced,generation,
 }
 
 /** Host-owned handles; exact planned currentness makes a lost commit resumable. */
-export function mergeStagedRestore({ file,displacedFile,binding,nextBinding,parentBackupDigest,assertCurrent }) {
+export function mergeStagedRestore({ file,displacedFile,binding,nextBinding,parentBackupDigest,assertCurrent,narratorImported=false,lifecycleOperation }) {
     if(typeof assertCurrent!=='function') fail('restore-fence-required');
     const inspection=openLiveCampaignDb({ file,mode:'inspect-readonly' }); let actual;
     try { actual=new CampaignRepository(inspection).binding(); } finally { inspection.close(); }
@@ -130,7 +140,7 @@ export function mergeStagedRestore({ file,displacedFile,binding,nextBinding,pare
             return state;
         }
         return liveTransaction(restored,()=>{
-            const state=mergeRestoreOperationalHistory({ restored,displaced,generation:nextBinding.generation,nonce:nextBinding.nonce,parentBackupDigest });
+            const state=mergeRestoreOperationalHistory({ restored,displaced,generation:nextBinding.generation,nonce:nextBinding.nonce,parentBackupDigest,narratorImported,lifecycleOperation });
             assertCurrent(); return state;
         });
     } finally { restored.close(); displaced.close(); }
