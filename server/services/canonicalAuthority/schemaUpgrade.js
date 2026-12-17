@@ -42,7 +42,7 @@ export function createSchemaUpgradeLifecycle({ dataRoot,lifetimeLease,authority,
         if(!storage || fields.some(key=>storage[key]!==entry.binding[key]) || entry.portable.nonce!==storage.nonce) fail('schema-upgrade-currentness-conflict');
         if(entry.binding.phase!=='ready') fail('schema-upgrade-requires-ready-generation');
         const inventory=inspectSchemaUpgradeSource({ file:entry.dbFile,binding:storage });
-        if(inventory.version>=22) fail('schema-upgrade-not-required');
+        if(inventory.version>=23) fail('schema-upgrade-not-required');
         if(inventory.storage.gate!=='ready' || inventory.unresolved.some(Boolean)) fail('schema-upgrade-operational-recovery-required');
         return { entry,inventory };
     }
@@ -75,7 +75,7 @@ export function createSchemaUpgradeLifecycle({ dataRoot,lifetimeLease,authority,
             else { fs.mkdirSync(path.dirname(to),{ recursive:true }); publishDurable(to,bytes); }
         }
     }
-    function publicStatus(record) { return { requestId:record.requestId,storageKey:record.storageKey,stage:record.stage,storage:record.binding,nextStorage:record.nextBinding,fromVersion:record.inventory.version,toVersion:22,freezeToken:record.resumePending?.token ?? record.freezeToken }; }
+    function publicStatus(record) { return { requestId:record.requestId,storageKey:record.storageKey,stage:record.stage,storage:record.binding,nextStorage:record.nextBinding,fromVersion:record.inventory.version,toVersion:23,freezeToken:record.resumePending?.token ?? record.freezeToken }; }
     function status(id,{ requestId }) { owned(); const record=read(locate(id,requestId).file); if(!record) fail('unknown-schema-upgrade-operation'); return publicStatus(record); }
     async function upgrade(id,{ requestId,storage,freezeToken }) {
         if(!enabled) fail('schema-upgrade-disabled'); owned(); const files=locate(id,requestId),lease=acquireCampaignOperationLease(root,id);

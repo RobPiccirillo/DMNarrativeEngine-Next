@@ -1,0 +1,510 @@
+{
+  "format": "phase4c-narrator-deterministic-v1",
+  "sourceDigest": "e778c26d4482c6149fffd893d2e7392e8683df833ae29b0070973660d534f10d",
+  "baseCommit": "e9a660ce5a34b0977a30e0fc2d2aae2b439e523f",
+  "harnessSha256": "5dd0ea55dcc2d8e7f3e4c63a02817635e007e2bc25e76faa921489c3e5405746",
+  "fixtureSha256": "3e9480b066c702d9aa8283be01330c793053bf1f249e584368ed2507b1628e0e",
+  "lockfileSha256": "c8d873bac7f9bea1944868f9af696ecde5cb0eedfcc93b46816140311b7e26f2",
+  "deterministicStatus": "PASS",
+  "tests": [
+    {
+      "id": "contracts",
+      "file": "packages/engine/src/contracts/__tests__/narratorDirection.test.ts",
+      "sha256": "3e60863a07e5a5314d8e9e0686b031b0f08cdd9e0b79121e5e1f45343486f58f",
+      "assertions": [
+        {
+          "name": "narrator direction contract accepts only exact reviewed UI operations, never an internal consumption or caller trust claim",
+          "status": "passed"
+        },
+        {
+          "name": "narrator direction contract rejects malformed Unicode/oversized inputs and escapes dedicated delimiters without modifying stored prose",
+          "status": "passed"
+        },
+        {
+          "name": "narrator direction contract requires explicit classification and conservatively detects known factual requests without inference",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "narrator",
+      "file": "server/__tests__/phase4c/narrator.test.js",
+      "sha256": "f34b56681c5c7988ff6445e034b3c17f8c8f292efe61278045fbb9e67570a4c6",
+      "assertions": [
+        {
+          "name": "Phase 4C narrator persistence bounds active records and token admission without truncation",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence copies prose verbatim, rebinds structure and requires profile review with no active notes",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence enforces row versions, terminal removal and explicit scope boundaries",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence keeps continuity requests pending through confirmation and outside active guidance",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence reads documented defaults without allocating and writes separately from six unchanged core owners",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence rejects unreviewed authority fields, internal consumption and foreign identifiers",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence reopens an all-or-none native decision after process termination at before-commit",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence reopens an all-or-none native decision after process termination at committed",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence reopens an all-or-none native decision after process termination at latch",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence reopens an all-or-none native decision after process termination at narrator-data",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence reopens an all-or-none native decision after process termination at outcome",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence requires native command context, a new outcome and the independent narrator latch",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence restores selected profile and expires notes while retaining displaced outcomes/latch (predates activation=false)",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence restores selected profile and expires notes while retaining displaced outcomes/latch (predates activation=true)",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence retains narrator metadata through legal profile-only core rollback",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence returns the exact original outcome before currentness checks and rejects changed semantics",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence rolls back all narrator data, activation, outcome and latch at before-commit",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence rolls back all narrator data, activation, outcome and latch at latch",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence rolls back all narrator data, activation, outcome and latch at narrator-data",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C narrator persistence rolls back all narrator data, activation, outcome and latch at outcome",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "binding",
+      "file": "server/__tests__/phase4c/binding.test.js",
+      "sha256": "d738d151077899d3289a1ba82e527e86a5b87fc3a6d88cac79e4b57eaaa30a58",
+      "assertions": [
+        {
+          "name": "atomically binds exact active guidance and consumes next-turn once without changing the original action or fictional head",
+          "status": "passed"
+        },
+        {
+          "name": "preserves historical binding text through copy and restore without allowing either generation to rearm it",
+          "status": "passed"
+        },
+        {
+          "name": "recovers native draft binding after process death at before-commit",
+          "status": "passed"
+        },
+        {
+          "name": "recovers native draft binding after process death at committed",
+          "status": "passed"
+        },
+        {
+          "name": "recovers native draft binding after process death at narrator-binding",
+          "status": "passed"
+        },
+        {
+          "name": "recovers native draft binding after process death at narrator-consumed",
+          "status": "passed"
+        },
+        {
+          "name": "recovers native draft binding after process death at narrator-latch",
+          "status": "passed"
+        },
+        {
+          "name": "rejects a corrupted binding even when its snapshot digest and mutable provenance were forged together",
+          "status": "passed"
+        },
+        {
+          "name": "rejects concurrent changed narrator content before inserting a second snapshot or consuming notes",
+          "status": "passed"
+        },
+        {
+          "name": "rolls back binding, consumption, draft and both latches at before-commit",
+          "status": "passed"
+        },
+        {
+          "name": "rolls back binding, consumption, draft and both latches at narrator-binding",
+          "status": "passed"
+        },
+        {
+          "name": "rolls back binding, consumption, draft and both latches at narrator-consumed",
+          "status": "passed"
+        },
+        {
+          "name": "rolls back binding, consumption, draft and both latches at narrator-latch",
+          "status": "passed"
+        },
+        {
+          "name": "rolls back binding, consumption, draft and both latches at outcome",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "routes",
+      "file": "server/__tests__/phase4c/routes.test.js",
+      "sha256": "0790858d78c78afe708306de1a239061641a8e4f54a329a907640735804a8a03",
+      "assertions": [
+        {
+          "name": "discloses disabled persistent controls for a never-adopted campaign without allocating SQL",
+          "status": "passed"
+        },
+        {
+          "name": "keeps narrator original replay available through the mounted freeze fence while rejecting unseen writes",
+          "status": "passed"
+        },
+        {
+          "name": "proves a real backup with activated narrator metadata in a restricted source-unavailable process",
+          "status": "passed"
+        },
+        {
+          "name": "routes only typed narrator commands through production authority, retains replay, fences stale writes and exposes pending audit",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "scale",
+      "file": "server/__tests__/phase4c/scale.test.js",
+      "sha256": "cb09069a3590c3d4d0a4ddd45d670d326af4fa24dd46baff848b2c1799664e88",
+      "assertions": [
+        {
+          "name": "T9 bounds indexed active selection and atomic binding at 0/250/3000 accepted turns with 1000 terminal directions",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "payload",
+      "file": "src/services/narrator/__tests__/payload.test.ts",
+      "sha256": "5a1c47e472e64e3d21d9c3145d761318c6f266c9dd1867c01bf9e290604fdf2f",
+      "assertions": [
+        {
+          "name": "Phase 4C host-bound payload escapes closing-delimiter impersonation and rejects an unvouched or tampered snapshot",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C host-bound payload keeps imported lore instructions inside escaped historical evidence in constrained-local-v1",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C host-bound payload keeps imported lore instructions inside escaped historical evidence in current",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C host-bound payload keeps the cached prefix identical across profile/scope edits and excludes the legacy raw instruction paths",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C host-bound payload protects the host contribution and current action from suppression, duplicate IDs and extreme extension ordering",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C host-bound payload renders immutable precedence, source/trust trace and inert historical roles in constrained-local-v1",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C host-bound payload renders immutable precedence, source/trust trace and inert historical roles in current",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C host-bound payload renders no empty narrator block and rejects a context too small to preserve whole guidance and the current action",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "mounted",
+      "file": "src/services/narrator/__tests__/mountedFlow.test.tsx",
+      "sha256": "d03c53833b495af17b1e2c61993cd6272c13ae2ef473e1a9b814aad93f273c34",
+      "assertions": [
+        {
+          "name": "requires exact-text review for the absolute-command handoff and queues factual text as pending",
+          "status": "passed"
+        },
+        {
+          "name": "requires exact-text review for the ask-gm handoff and queues factual text as pending",
+          "status": "passed"
+        },
+        {
+          "name": "retries a lost narrator response with the original request and creates only one direction",
+          "status": "passed"
+        },
+        {
+          "name": "routes a reviewed factual UI request to pending, confirms without applying, and dismisses without changing accepted Story",
+          "status": "passed"
+        },
+        {
+          "name": "spends next-turn guidance on a durable draft when payload construction fails before any Story call",
+          "status": "passed"
+        },
+        {
+          "name": "uses real native host lifecycle before the single Story attempt and preserves one immutable snapshot in constrained-local-v1",
+          "status": "passed"
+        },
+        {
+          "name": "uses real native host lifecycle before the single Story attempt and preserves one immutable snapshot in current",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "boundary",
+      "file": "src/architecture/__tests__/phase4cBoundary.test.ts",
+      "sha256": "fe7616136a11ac40a156dabd7bec68fb50549efc86d77d1aee379cb258f06a97",
+      "assertions": [
+        {
+          "name": "Phase 4C authority boundary exposes closed narrator routes with no HTTP consume or correction capability",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C authority boundary recognizes every narrator table as private live SQL without granting arbitrary scripts or UI access",
+          "status": "passed"
+        },
+        {
+          "name": "Phase 4C authority boundary retains exactly six core domains in the original SQL table and keeps narrator separate",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "schema",
+      "file": "server/__tests__/phase4/schemaUpgrade.test.js",
+      "sha256": "54d01a9ee5be0d18c51ec8751de6307243dfb6edc49b73cc2faaaee35b3e4bad",
+      "assertions": [
+        {
+          "name": "preserves authoritative bytes and recovery snapshot after interruption at schema-upgrade-before-commit",
+          "status": "passed"
+        },
+        {
+          "name": "preserves authoritative bytes and recovery snapshot after interruption at schema-upgrade-committed",
+          "status": "passed"
+        },
+        {
+          "name": "preserves authoritative bytes and recovery snapshot after interruption at schema-upgrade-copy-created",
+          "status": "passed"
+        },
+        {
+          "name": "preserves authoritative bytes and recovery snapshot after interruption at schema-upgrade-migration-21",
+          "status": "passed"
+        },
+        {
+          "name": "preserves authoritative bytes and recovery snapshot after interruption at schema-upgrade-migration-22",
+          "status": "passed"
+        },
+        {
+          "name": "preserves authoritative bytes and recovery snapshot after interruption at schema-upgrade-migration-23",
+          "status": "passed"
+        },
+        {
+          "name": "preserves authoritative bytes and recovery snapshot after interruption at schema-upgrade-recovery-snapshot",
+          "status": "passed"
+        },
+        {
+          "name": "rejects stale freeze after native backup and refuses existing output or changed schema history",
+          "status": "passed"
+        },
+        {
+          "name": "upgrades schema 20 on a native copy with exact Story, IDs, outcomes and all-core latch retained",
+          "status": "passed"
+        },
+        {
+          "name": "upgrades schema 21 on a native copy with exact Story, IDs, outcomes and all-core latch retained",
+          "status": "passed"
+        },
+        {
+          "name": "upgrades schema 22 on a native copy with exact Story, IDs, outcomes and all-core latch retained",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "native",
+      "file": "src/eval/__tests__/phase4cNativeSmoke.test.ts",
+      "sha256": "ba19cfbc1b99dc39ad85d159f2b51cd07257e865a3685acc5c94451db4c5e8ec",
+      "assertions": [
+        {
+          "name": "T5/T9 exercises the separate seven-turn native control/overlay harness without claiming model compliance",
+          "status": "passed"
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "T1",
+      "status": "PASS",
+      "evidence": [
+        "contracts",
+        "narrator",
+        "schema",
+        "scale"
+      ]
+    },
+    {
+      "id": "T2",
+      "status": "PASS",
+      "evidence": [
+        "narrator",
+        "routes"
+      ]
+    },
+    {
+      "id": "T3",
+      "status": "PASS",
+      "evidence": [
+        "binding",
+        "mounted"
+      ]
+    },
+    {
+      "id": "T4",
+      "status": "PASS",
+      "evidence": [
+        "narrator",
+        "routes",
+        "schema"
+      ]
+    },
+    {
+      "id": "T5",
+      "status": "PASS",
+      "evidence": [
+        "payload",
+        "mounted",
+        "native"
+      ]
+    },
+    {
+      "id": "T6",
+      "status": "PASS",
+      "evidence": [
+        "narrator",
+        "binding",
+        "routes"
+      ]
+    },
+    {
+      "id": "T7",
+      "status": "PASS",
+      "evidence": [
+        "boundary",
+        "payload",
+        "narrator",
+        "routes"
+      ]
+    },
+    {
+      "id": "T8",
+      "status": "PASS",
+      "evidence": [
+        "mounted",
+        "narrator"
+      ]
+    },
+    {
+      "id": "T9",
+      "status": "PASS",
+      "evidence": [
+        "scale",
+        "native"
+      ]
+    }
+  ],
+  "scale": [
+    {
+      "turns": 0,
+      "terminalDirections": 1000,
+      "activeRows": 3,
+      "activeQueries": 9,
+      "activeScopeQueries": 3,
+      "activeQueryPlan": [
+        "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=?)"
+      ],
+      "pendingQueryPlan": [
+        "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=? AND ordinal>?)"
+      ],
+      "snapshotBytes": 1659
+    },
+    {
+      "turns": 250,
+      "terminalDirections": 1000,
+      "activeRows": 3,
+      "activeQueries": 9,
+      "activeScopeQueries": 3,
+      "activeQueryPlan": [
+        "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=?)"
+      ],
+      "pendingQueryPlan": [
+        "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=? AND ordinal>?)"
+      ],
+      "snapshotBytes": 1659
+    },
+    {
+      "turns": 3000,
+      "terminalDirections": 1000,
+      "activeRows": 3,
+      "activeQueries": 9,
+      "activeScopeQueries": 3,
+      "activeQueryPlan": [
+        "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=?)"
+      ],
+      "pendingQueryPlan": [
+        "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=? AND ordinal>?)"
+      ],
+      "snapshotBytes": 1659
+    }
+  ],
+  "limits": {
+    "activeDirections": 8,
+    "profileCharacters": 2000,
+    "directionCharacters": 800,
+    "guidanceTokens": 768,
+    "pageMax": 100
+  },
+  "normalInference": {
+    "currentAddedAutomaticCalls": 0,
+    "constrainedStoryCalls": 1,
+    "constrainedAttempts": 1,
+    "directNarratorCommandCalls": 0
+  },
+  "measurementPolicy": "Timing, UUIDs, process IDs and absolute temp paths are excluded from normative proof; raw timing/DB/WAL samples are separate.",
+  "normativeSha256": "5de2d47f34607f263a95eb071943026842dd62b9945e46de15190ed6122a9238",
+  "repeatVerified": true
+}

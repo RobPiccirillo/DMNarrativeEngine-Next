@@ -15,10 +15,11 @@ export function recoveryState(db) {
     tables.push('shadow_operations','shadow_refreshes','shadow_identity_bindings','shadow_collection_holders','candidate_initial_payload','generation_readiness');
     tables.push('canonical_genesis');
     tables.push('legacy_owner_anchors','legacy_replay_envelopes');
+    tables.push('narrator_authority','narrator_profiles','narrator_directions','narrator_scope_state','narrator_turn_bindings');
     const contents={};
     for (const table of tables) contents[table]=db.prepare(`SELECT * FROM ${table} WHERE campaign=?`).all(campaign.id).map(canonical).sort();
     const legacyAdapter=['legacy','shadow'].includes(control[0]?.stage) && contents.adopted_legacy_control.length>0;
-    return { campaign:campaign.id,adoptionDigest:campaign.adoption_digest,storage,head,control,legacyAdapter,semanticDigest:digest(contents) };
+    return { narratorControl:db.prepare('SELECT * FROM narrator_authority WHERE campaign=?').get(campaign.id) ?? null,campaign:campaign.id,adoptionDigest:campaign.adoption_digest,storage,head,control,legacyAdapter,semanticDigest:digest(contents) };
 }
 export class BackupRepository {
     constructor(db) { this.db=db; }

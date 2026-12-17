@@ -1,0 +1,342 @@
+{
+  "format": "phase4c-remediation-validation-v1",
+  "sourceDigest": "b3ec6a10867ba3dc1f9afa56084efe3c1210622b8d99e5699dcb33083f8c61f2",
+  "deterministicStatus": "PASS",
+  "evaluatorSha256": "6cabaf3caf4f35c76af8a1505c34832953086435e6caa6ecadf9d4b03556afb3",
+  "scope": "Targeted independent-review remediation C1/C2. No full application-suite or live-model rerun.",
+  "findings": [
+    {
+      "id": "C1",
+      "disposition": "implemented-and-tested; narrow independent re-review pending",
+      "cause": "Storage rename reused snapshot restore narrator expiration despite validating a current-snapshot private operation.",
+      "fix": "Only the validated private storage-rename lifecycle record with matching current snapshot and planned binding skips narrator restoration transforms. Genuine restore and import retain expiration."
+    },
+    {
+      "id": "C2",
+      "disposition": "implemented-and-tested; narrow independent re-review pending",
+      "fix": "One event-driven projection refresh per new usable durable binding. Async publication is fenced by request ordering, campaign selection and storage identity; audit pages require the same projection reference."
+    }
+  ],
+  "reports": [
+    {
+      "path": ".eval-output/phase4c/remediation-phase4c.json",
+      "sha256": "a2ef7fc090b188f00801257f8605492260e5fa218cd3c1a6b9f40789e1f580a6",
+      "passed": 73,
+      "failed": 0,
+      "excludedOrSkipped": 0
+    },
+    {
+      "path": ".eval-output/phase4c/remediation-phase4.json",
+      "sha256": "9e72203cf18863d73143dfeeb0ea002bd0a03bb76bb87cdf6edc70c318eaf5cf",
+      "passed": 39,
+      "failed": 0,
+      "excludedOrSkipped": 0
+    },
+    {
+      "path": ".eval-output/phase4c/remediation-process.json",
+      "sha256": "03a825264d45086c5567bc4c69a323071e83b1de535429e0f57cbf6005db5375",
+      "passed": 8,
+      "failed": 0,
+      "excludedOrSkipped": 31
+    },
+    {
+      "path": ".eval-output/phase4c/remediation-architecture.json",
+      "sha256": "88107c8059214ea3631bc12c410f28afd3c3b44261f316fbf09802783e8329f6",
+      "passed": 157,
+      "failed": 0,
+      "excludedOrSkipped": 0
+    },
+    {
+      "path": ".eval-output/phase4c/remediation-ui.json",
+      "sha256": "a92e4f1cd62a2dda55e3a71abfb21744c47140b251f21f5655f19c8b55e02665",
+      "passed": 13,
+      "failed": 0,
+      "excludedOrSkipped": 0
+    },
+    {
+      "path": ".eval-output/phase4c/remediation-gate-focused.json",
+      "sha256": "1bcb9366c881de7d8454f214363d44b9b84ec772659079c9e69fc9f09ea42510",
+      "passed": 14,
+      "failed": 0,
+      "excludedOrSkipped": 0
+    },
+    {
+      "path": ".eval-output/phase4c/remediation-completion.json",
+      "sha256": "bf29ac17282a6b75239e94c6f7c6216a5b610f3cca0c48f9344f35b4300dd512",
+      "passed": 3,
+      "failed": 0,
+      "excludedOrSkipped": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "engine-build",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "-p",
+        "packages/engine/tsconfig.json"
+      ],
+      "code": 0,
+      "error": null,
+      "path": ".eval-output/phase4c/remediation-engine-build.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "contracts",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "-p",
+        "packages/engine/tsconfig.contracts.json"
+      ],
+      "code": 0,
+      "error": null,
+      "path": ".eval-output/phase4c/remediation-contracts.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "writers",
+      "command": [
+        "node",
+        "scripts/architecture/check-writers.mjs",
+        "--write-report"
+      ],
+      "code": 0,
+      "error": null,
+      "path": ".eval-output/phase4c/remediation-writers.log",
+      "sha256": "38e9366b72a6e3a2b6f2ce9579e5a29a9c35c225060ea5a844d301abd446f21f"
+    },
+    {
+      "id": "migration",
+      "command": [
+        "node",
+        "scripts/architecture/check-migration.mjs"
+      ],
+      "code": 0,
+      "error": null,
+      "path": ".eval-output/phase4c/remediation-migration.log",
+      "sha256": "ef4471de5dbeeedbedc2ce36f2e8b2e3330df014e58c7ebdda9886b7bc1e9d72"
+    },
+    {
+      "id": "inference",
+      "command": [
+        "node",
+        "scripts/architecture/check-inference.mjs"
+      ],
+      "code": 0,
+      "error": null,
+      "path": ".eval-output/phase4c/remediation-inference.log",
+      "sha256": "9c23317b2dc83b50d592cc6ab7e8fe256f1bfa1b173a5f56da575a81e68d9b38"
+    },
+    {
+      "id": "architecture",
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "src/architecture/__tests__",
+        "--maxWorkers=2",
+        "--reporter=json",
+        "--outputFile=C:\\Users\\Robert Piccirillo\\Documents\\dev\\DMNarrativeEngine-Next\\.eval-output\\phase4c\\remediation-architecture.json"
+      ],
+      "code": 0,
+      "error": null,
+      "path": ".eval-output/phase4c/remediation-architecture.log",
+      "sha256": "04447a5db5ede444882a44415e0be536279dfd96c7c5a25b4ab416e7fa0ae5e3"
+    },
+    {
+      "id": "typecheck",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "-b"
+      ],
+      "code": 0,
+      "error": null,
+      "path": ".eval-output/phase4c/remediation-typecheck.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "build",
+      "command": [
+        "node",
+        "node_modules/vite/bin/vite.js",
+        "build"
+      ],
+      "code": 0,
+      "error": null,
+      "path": ".eval-output/phase4c/remediation-build.log",
+      "sha256": "d07c7b4ad74645af254b9a5b1c284ae2a325f5f1a2feec01f373d0950a60e694"
+    },
+    {
+      "id": "changed-lint",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "packages/engine/src/contracts/__tests__/narratorDirection.test.ts",
+        "packages/engine/src/contracts/narratorDirection.ts",
+        "packages/engine/typechecks/narratorDirection.ts",
+        "scripts/phase4c/completion-evidence.mjs",
+        "scripts/phase4c/evaluate-narrator-direction.mjs",
+        "server/__tests__/phase4c/binding.test.js",
+        "server/__tests__/phase4c/bindingCrashChild.mjs",
+        "server/__tests__/phase4c/bindingFixture.js",
+        "server/__tests__/phase4c/lifecycle.test.js",
+        "server/__tests__/phase4c/lifecycleFixture.js",
+        "server/__tests__/phase4c/lifecycleProcessChild.mjs",
+        "server/__tests__/phase4c/narrator.test.js",
+        "server/__tests__/phase4c/narratorCrashChild.mjs",
+        "server/__tests__/phase4c/routes.test.js",
+        "server/__tests__/phase4c/scale.test.js",
+        "server/db/live-migrations/023-narrator-direction.js",
+        "server/repositories/live/HostNarratorRepository.js",
+        "server/repositories/live/NarratorHistoryAudit.js",
+        "server/repositories/live/NarratorRecoveryRepository.js",
+        "server/repositories/live/NarratorRepository.js",
+        "server/routes/narratorDirection.js",
+        "src/architecture/__tests__/phase4cBoundary.test.ts",
+        "src/architecture/__tests__/phase4cCompletion.test.ts",
+        "src/components/narrator/NarratorControls.tsx",
+        "src/eval/__tests__/phase4cLive.smoke.ts",
+        "src/eval/__tests__/phase4cNativeSmoke.test.ts",
+        "src/eval/__tests__/support/phase4cScenario.ts",
+        "src/services/narrator/__tests__/mountedFlow.test.tsx",
+        "src/services/narrator/__tests__/payload.test.ts",
+        "src/services/narrator/__tests__/projection.test.ts",
+        "src/services/narrator/binding.ts",
+        "src/services/narrator/client.ts",
+        "src/store/slices/narratorSlice.ts",
+        "vitest.phase4c-live.config.ts",
+        "scripts/architecture/check-migration.mjs",
+        "scripts/phase4/native-smoke-campaign.mjs",
+        "scripts/phase4/schema-upgrade-scenario.mjs",
+        "server.js",
+        "server/__tests__/phase4/continuation.test.js",
+        "server/__tests__/phase4/hostLifecycleCrashChild.mjs",
+        "server/__tests__/phase4/recoveryStatus.test.js",
+        "server/__tests__/phase4/schemaUpgrade.test.js",
+        "server/__tests__/phase4/shadowLifecycle.test.js",
+        "server/db/liveCampaignDb.js",
+        "server/repositories/live/AuthorityRouterRepository.js",
+        "server/repositories/live/BackupRepository.js",
+        "server/repositories/live/CampaignCopyRepository.js",
+        "server/repositories/live/HostDraftRepository.js",
+        "server/repositories/live/MutationRepository.js",
+        "server/repositories/live/RestoreRepository.js",
+        "server/repositories/live/SchemaUpgradeRepository.js",
+        "server/repositories/live/ShadowOperationalHistoryAudit.js",
+        "server/repositories/live/ShadowRepository.js",
+        "server/routes/campaignFreeze.js",
+        "server/services/canonicalAuthority/continuationImport.js",
+        "server/services/canonicalAuthority/generationRestore.js",
+        "server/services/canonicalAuthority/isolatedRuntimeProof.js",
+        "server/services/canonicalAuthority/recoveryStatus.js",
+        "server/services/canonicalAuthority/router.js",
+        "server/services/canonicalAuthority/schemaUpgrade.js",
+        "src/components/AbsoluteCommandButton.tsx",
+        "src/components/ChatArea.tsx",
+        "src/components/hooks/useRetryStoryAI.ts",
+        "src/components/hooks/useSceneContinue.ts",
+        "src/components/hooks/useSwipeVariants.ts",
+        "src/components/ooc/AskGmPanel.tsx",
+        "src/eval/__tests__/support/runScenario.ts",
+        "src/hooks/useChatOperations.ts",
+        "src/i18n/locales/en.ts",
+        "src/services/mods/__tests__/phase53Subtraction.test.ts",
+        "src/services/mods/modTypes.ts",
+        "src/services/payload/contributions/extensions.ts",
+        "src/services/payload/payloadBuilder.ts",
+        "src/services/payload/world.ts",
+        "src/services/turn/drafts/regenerationPayload.ts",
+        "src/services/turn/drafts/runtime.ts",
+        "src/services/turn/pendingCommit.ts",
+        "src/services/turn/sceneContinue.ts",
+        "src/services/turn/swipeGeneration.ts",
+        "src/services/turn/turnContext.ts",
+        "src/services/turn/turnOrchestrator.ts",
+        "src/services/turn/turnStages.ts",
+        "src/store/useAppStore.ts",
+        "src/types/gamecontext.ts"
+      ],
+      "code": 0,
+      "error": null,
+      "path": ".eval-output/phase4c/remediation-changed-lint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "writer-determinism",
+      "command": [
+        "node",
+        "scripts/architecture/check-writers.mjs",
+        "--write-report"
+      ],
+      "code": 0,
+      "error": null,
+      "path": ".eval-output/phase4c/remediation-writer-determinism.log",
+      "sha256": "38e9366b72a6e3a2b6f2ce9579e5a29a9c35c225060ea5a844d301abd446f21f"
+    },
+    {
+      "id": "diff",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "code": 0,
+      "path": ".eval-output/phase4c/remediation-diff.log",
+      "sha256": "0b792ca2feac6019a4bb4dab131edcb5dbb6c78e1969946b7e9387e64eaf2a8e"
+    }
+  ],
+  "evaluator": {
+    "repeatVerified": true,
+    "tests": 88,
+    "mandatorySourceEvidence": [
+      "mounted rename preserving all active scopes/profile/IDs/tokens/text/hash/version/provenance",
+      "fresh-process reopen and stale-currentness/original-command replay",
+      "native process termination after SQL commit and after locator publication, exact operation resume",
+      "mounted genuine restore expiration plus HTTP bypass negatives",
+      "mounted copy and continuation policy",
+      "mounted consumed projection after failed/aborted generation, retry/swipe and new draft",
+      "async response/currentness/campaign/page guards",
+      "negative completion derivation and stale-source refresh rejection"
+    ],
+    "negativeRefresh": {
+      "expectedExitCode": 1,
+      "path": ".eval-output/phase4c/remediation-stale-refresh.log",
+      "sha256": "c70909a38e9fd1b06bbfd8d4f25a3bcc14e25dd794643bafc27149956f8932bb"
+    }
+  },
+  "historicalValidation": {
+    "path": "docs/eval/phase-4c/pre-remediation/validation.json",
+    "sha256": "da0f2477c3e56ba84f96a452e8fdbe4b33a57578db71b39b5c100507f763bbe6",
+    "sourceDigest": "e778c26d4482c6149fffd893d2e7392e8683df833ae29b0070973660d534f10d",
+    "knownGap": "Pre-remediation COMPLETE did not exercise rename with active narrator directions. Its broad validation is retained as historical evidence, not rerun or relabelled current."
+  },
+  "retainedLive": {
+    "path": "docs/eval/phase-4c/live-smoke.json",
+    "sha256": "6d7cb744c7f08e73e9f9ce142303c2e82bf24fd954139da80e58b6322983a2a3",
+    "sourceDigest": "e778c26d4482c6149fffd893d2e7392e8683df833ae29b0070973660d534f10d",
+    "humanQuality": "MIXED",
+    "newLiveRun": false,
+    "reason": "User explicitly prohibits a new live smoke for this narrow lifecycle/UI remediation.",
+    "originalOutputSha256": "b9391f734e8942b7f9b8408409fac4a508bf676f6ce594b690af060987a9ca79"
+  },
+  "previousBaselines": {
+    "disposition": "retained unchanged; no baseline reruns needed for these affected lifecycle/UI seams",
+    "baselineCorpus": {
+      "files": 14,
+      "sha256": "b62155176e528dd01afa719cff39100ab47288bf370829bd72b4a7d754134792",
+      "changed": false
+    }
+  },
+  "limitations": [
+    "Dependency graph script remains absent; attempted command recorded in remediation-graph.log.",
+    "Existing narrative-quality findings remain open and MIXED.",
+    "Retained smoke uses its original source identity; new deterministic/native lifecycle/UI evidence covers remediation.",
+    "Static scans remain syntactic.",
+    "Independent Sol High recheck has not been performed."
+  ],
+  "independentReview": "NOT_PERFORMED",
+  "realCampaignsUsed": false
+}

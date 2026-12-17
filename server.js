@@ -1,3 +1,4 @@
+import { createNarratorDirectionRoutes } from './server/routes/narratorDirection.js';
 import { createAcceptanceRouter } from './server/routes/acceptance.js';
 import { createAuthorityRouter } from './server/services/canonicalAuthority/router.js';
 import { createCanonicalAuthorityRoutes,rejectRetiredLegacyRoutes } from './server/routes/canonicalAuthority.js';
@@ -169,6 +170,7 @@ app.use('/api/campaigns/:id',legacyRemainderRequestScope(CAMPAIGNS_DIR));
 app.use('/api/campaigns/:id',captureLegacyShadowOperations(coreAuthority,{ onFailure:code=>console.warn('[CanonicalShadow]',code) }));
 app.use(portableRoutes);
 app.use(createCanonicalAuthorityRoutes(coreAuthority));
+app.use(createNarratorDirectionRoutes(coreAuthority));
 app.use('/api/campaigns/:id',rejectRetiredLegacyRoutes(coreAuthority));
 app.use('/api/campaigns/:id', acceptanceWriteGuard(CAMPAIGNS_DIR));
 app.use(createLifecycleRouter());

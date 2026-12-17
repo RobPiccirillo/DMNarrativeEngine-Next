@@ -117,6 +117,7 @@ export function useSceneContinue(messageId: string | null) {
                     provider,
                     inferenceProfileId: store.settings.inferenceProfileId,
                     basePayload,
+                    narratorBinding:draftAttempt?.narratorBinding ?? undefined,
                     assistantText,
                     directive,
                     modelName: provider.modelName,
@@ -363,6 +364,7 @@ async function buildFallbackPayload(opts: {
         // the pending GM reply, so history contains it naturally.
         const directive = buildSceneContinueDirective({ pcName, targetWords, allowDiceTool });
         const payloadResult = buildPayload({
+            narratorBinding:store.draftLifecycle?.narratorBinding ?? undefined,
             settings: store.settings,
             context: store.context,
             history: store.messages,

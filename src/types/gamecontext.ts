@@ -373,6 +373,10 @@ export type DebugSection = {
 };
 
 export type PayloadTrace = {
+    authorityClass?: 'working-data';
+    trustClass?: 'active-trusted-ooc-meta-direction';
+    sourceVersion?: string;
+    bindingDigest?: string;
     source: string;
     classification: ContextSourceClassification;
     tokens: number;

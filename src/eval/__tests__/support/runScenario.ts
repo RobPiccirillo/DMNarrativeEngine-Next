@@ -36,6 +36,7 @@ export type RunOptions = {
     retainExtensions?: boolean;
     live?: { provider: SmokeProvider; sampling: SamplingConfig; perCallMs: number; totalMs: number; allowAuxiliary?: boolean };
     now?: () => number;
+    beforeTurn?: (ordinal: number) => Promise<void>;
     afterTurn?: (value: { ordinal: number; draftMs: number; commitMs: number; operationStart: number; draftCompleted: number; commitStart: number; commitEnd: number; quiescent: number; commitOnlyMs: number; gatherStart: number | null; gatherEnd: number | null; acceptanceDiagnostics?: Json }) => void;
     captureCalls?: (calls: ModelCall[], timings: Map<ModelCall, CallTiming[]>) => void;
     nativeCampaign?: { fetch: typeof fetch; initialize: () => Promise<void>; index: () => { sceneId: string }[]; verifyAccepted: (messageId: string) => Promise<void> };
@@ -165,6 +166,7 @@ export async function runScenario(scenario: EvalScenario, options: RunOptions = 
                 const res = await fetch(`/api/campaigns/${FIXTURE_CAMPAIGN_ID}/divergence`);
                 useAppStore.setState({ divergenceRegister: await res.json() });
             }
+            if(options.beforeTurn) await drive(options.beforeTurn(i+1));
             const registerBefore = entries(store().divergenceRegister.entries);
             const s = store(), provider = options.live?.provider ?? fixtureProvider();
             const state: TurnState = {

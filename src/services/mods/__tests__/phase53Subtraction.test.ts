@@ -231,7 +231,10 @@ describe('done-when 2 — the suppressible list is queryable and matches the loa
 
     it('the published set is the complement of PROTECTED_SUPPRESSION_IDS', () => {
         // Every built-in id is either suppressible or protected, never both.
-        const allBuiltins = Object.values(BUILTIN_IDS);
+        // Narrator is host-owned and assembled only from a vouched draft snapshot,
+        // outside the toggleable module registry. It still belongs to the
+        // published protected/suppressible partition.
+        const allBuiltins: string[] = [...Object.values(BUILTIN_IDS), 'narrator.direction'];
         for (const id of allBuiltins) {
             const inSuppressible = SUPPRESSIBLE_BUILTIN_IDS.includes(id);
             const inProtected = PROTECTED_SUPPRESSION_IDS.includes(id);

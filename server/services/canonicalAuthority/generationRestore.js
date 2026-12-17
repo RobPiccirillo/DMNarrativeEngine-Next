@@ -162,7 +162,7 @@ export function createGenerationRestore({ dataRoot,lifetimeLease,authority,freez
                     if(fs.existsSync(file)) { if(!fs.readFileSync(file).equals(bytes)) fail('restore-asset-origin-conflict'); }
                     else publishDurable(file,bytes);
                 }
-                await withCampaignLock(id,()=>mergeStagedRestore({ file:newDb,displacedFile:record.oldDb,binding:record.oldBinding,nextBinding:record.nextBinding,parentBackupDigest:record.parentBackupDigest,assertCurrent }));
+                await withCampaignLock(id,()=>mergeStagedRestore({ file:newDb,displacedFile:record.oldDb,binding:record.oldBinding,nextBinding:record.nextBinding,parentBackupDigest:record.parentBackupDigest,assertCurrent,lifecycleOperation:record }));
                 boundary('restore-sql-committed'); advance('publish-generation');
             }
             if(record.stage==='publish-generation') {

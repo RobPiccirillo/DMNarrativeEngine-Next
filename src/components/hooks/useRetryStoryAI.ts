@@ -65,7 +65,7 @@ export function useRetryStoryAI() {
         }
 
         const reusedPayload = getCachedSwipePayload();
-        const cachedPayload = reusedPayload ?? (kind === 'regenerate' ? await rebuildDraftGenerationPayload(messageId) : null);
+        const cachedPayload = reusedPayload ?? (kind === 'regenerate' || store.draftLifecycle?.binding==='canonical-lifecycle-v1' ? await rebuildDraftGenerationPayload(messageId) : null);
         if (!cachedPayload) {
             toast.error('Context lost — send a new message to regenerate.');
             return;
@@ -116,6 +116,7 @@ export function useRetryStoryAI() {
                     provider,
                     inferenceProfileId: store.settings.inferenceProfileId,
                     cachedPayload,
+                    narratorBinding:draftAttempt?.narratorBinding ?? undefined,
                     modelName: provider.modelName,
                     temperature,
                     abortSignal,

@@ -22,7 +22,9 @@ export async function verifyIsolatedProductionRuntime({ backup,runtime,owner }) 
             const drafts=await authority.inspectDrafts(runtime.storageKey); if(!drafts) fail('isolated-runtime-drafts-missing');
             const page=selected.selection==='sqlite'?authority.readStory(runtime.storageKey,{ after:0,limit:25 }):null;
             if(page && (!Array.isArray(page.rows) || page.rows.length>25)) fail('isolated-runtime-story-page-unbounded');
-            return { ...base,status:'verified-playable-reads',storyLimit:page?25:null,storyHashes:page?page.rows.map(row=>row.hash):[],hydration:'production-service',drafts:'production-service',mutationAuthority:false };
+            const narrator=selected.selection==='sqlite'?authority.readNarrator(runtime.storageKey):null;
+            if(narrator && (!narrator.available || narrator.snapshot.directions.length>8)) fail('isolated-runtime-narrator-read-failed');
+            return { ...base,status:'verified-playable-reads',storyLimit:page?25:null,storyHashes:page?page.rows.map(row=>row.hash):[],narrator:narrator?{ snapshotDigest:digest(narrator.snapshot),sourceVersion:narrator.source.version }:null,hydration:'production-service',drafts:'production-service',mutationAuthority:false };
         }
         let rejection=null;
         try { await authority.hydrate(runtime.storageKey); } catch(error) { rejection=error.code ?? error.message; }

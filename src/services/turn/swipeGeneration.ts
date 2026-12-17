@@ -1,3 +1,5 @@
+import type { NarratorBinding } from '@narrative/engine/contracts/narratorDirection';
+import { boundNarratorGuidance } from '../narrator/binding';
 import type { LLMProvider, SamplingConfig, SwipeVariant } from '../../types';
 import type { EndpointConfig, ProviderConfig } from '../../types';
 import type { OpenAIMessage } from '../llm/llmService';
@@ -15,6 +17,7 @@ export const SWIPE_SYSTEM_LINE =
     'Do not initiate or invent dice rolls or lore lookups; narrate only from results already in history.';
 
 export interface SwipeGenerationOptions {
+    narratorBinding?:NarratorBinding;
     campaignId?: string | null;
     inferenceProfileId?: 'current' | 'constrained-local-v1';
     provider: LLMProvider | EndpointConfig | ProviderConfig;
@@ -42,6 +45,7 @@ export function generateSwipeVariant(
 }
 function generateSwipe(opts: SwipeGenerationOptions,onChunk: (text: string) => void): Promise<SwipeGenerationResult> {
     const { provider, cachedPayload, modelName, temperature, abortSignal, guidance } = opts;
+    if(opts.narratorBinding) { boundNarratorGuidance(opts.narratorBinding); if(guidance?.trim()) throw new Error('narrator-draft-snapshot-immutable'); }
 
     // Sanitize with allowTools=false (swipes 2–5 never get tools).
     const sanitized = sanitizePayloadForApi(cachedPayload, false, modelName);
@@ -57,7 +61,7 @@ function generateSwipe(opts: SwipeGenerationOptions,onChunk: (text: string) => v
         });
     }
 
-    const withSystemLine: OpenAIMessage[] = [...sanitized, ...tailMessages];
+    const withSystemLine: OpenAIMessage[] = opts.narratorBinding?[...sanitized.slice(0,-1),...tailMessages,...sanitized.slice(-1)]:[...sanitized, ...tailMessages];
 
     // Per the locked architecture decision: swipes send { temperature } only.
     // No top_p, no presence_penalty, no max_tokens — let the provider apply defaults.

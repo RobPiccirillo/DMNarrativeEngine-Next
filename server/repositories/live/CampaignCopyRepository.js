@@ -63,18 +63,31 @@ export function createCanonicalCampaignCopy({ sourceFile,destination,incarnation
                 for(const raw of rows) {
                     const row=Object.fromEntries(Object.entries(raw).map(([column,value])=>[column,rewrite(value,column)]));
                     if(table==='campaign_storage') Object.assign(row,{ incarnation,generation,nonce,gate:'recovery',lifecycle_version:row.lifecycle_version+1,state_version:row.state_version+1 });
+                    if(table==='narrator_authority') { row.epoch++; row.control_revision++; }
+                    if(table==='narrator_profiles') row.approved=0;
+                    if(table==='narrator_directions' && ['active','pending'].includes(row.status)) Object.assign(row,{ status:row.kind==='guidance'?'expired':'removed',terminal_reason:'copy-boundary',version:row.version+1 });
+                    if(table==='narrator_turn_bindings') row.snapshot_hash=hash(row.snapshot);
                     if(table==='domain_authority') { row.epoch++; row.control_generation++; }
                     if(table==='canonical_genesis') {
                         const parsed=JSON.parse(row.manifest),{ digest:_old,...body }=parsed;
                         Object.assign(body,{ incarnation,generation,nonce,requestId }); genesis={ ...body,digest:digest(body) };
                         row.manifest=canonical(genesis); row.manifest_digest=genesis.digest; row.operation_key=requestId;
                     }
-                    if(table==='command_outcomes') { row.disposition='historical'; row.semantic_digest=hash(row.semantic); }
+                    if(table==='command_outcomes') {
+                        row.disposition='historical'; row.semantic_digest=hash(row.semantic);
+                        const result=JSON.parse(row.result);
+                        if(result.narratorBinding) { result.narratorBinding.digest=digest(result.narratorBinding.snapshot); row.result=canonical(result); }
+                    }
                     if(table==='adopted_legacy_file_intents') row.semantic_digest=hash(row.semantic);
                     if(table==='legacy_replay_envelopes') row.digest=digest(JSON.parse(row.envelope));
                     const columns=Object.keys(row);
                     target.prepare(`INSERT INTO ${table} (${columns.join(',')}) VALUES (${columns.map(()=>'?').join(',')})`).run(...columns.map(column=>row[column]));
                 }
+            }
+            for(const row of target.prepare('SELECT draft,provenance,snapshot_hash FROM narrator_turn_bindings WHERE campaign=?').all(campaign)) {
+                const evidence=target.prepare('SELECT semantic FROM provenance WHERE campaign=? AND id=?').get(campaign,row.provenance);
+                const semantic={ ...JSON.parse(evidence.semantic),draft:row.draft,snapshotDigest:row.snapshot_hash };
+                target.prepare('UPDATE provenance SET semantic=? WHERE campaign=? AND id=?').run(canonical(semantic),campaign,row.provenance);
             }
             target.prepare('INSERT INTO adoption_decisions VALUES (?,?,?) ON CONFLICT(campaign,id) DO UPDATE SET evidence=excluded.evidence').run(campaign,'canonical-copy',canonical({ sourceCampaign:original.campaign,sourceSemanticDigest:original.semanticDigest,requestId }));
             const mappings=target.prepare('SELECT * FROM identity_adoptions WHERE campaign=? ORDER BY source,locator,kind').all(campaign),decisions=target.prepare('SELECT * FROM adoption_decisions WHERE campaign=? ORDER BY id').all(campaign);
@@ -82,7 +95,7 @@ export function createCanonicalCampaignCopy({ sourceFile,destination,incarnation
             const adoptionDigest=genesis?genesisBindingDigest(genesis):digest({ format:'canonical-adoption-ledger-v1',campaign,manifest:JSON.parse(anchor?.evidence ?? 'null')?.sourceManifest,incarnation,mappings,decisions });
             target.prepare('UPDATE campaigns SET adoption_digest=? WHERE id=?').run(adoptionDigest,campaign);
             const evidenceId=allocator.allocate('evidence',campaign),control=target.prepare('SELECT epoch,control_generation FROM domain_authority WHERE campaign=? LIMIT 1').get(campaign);
-            const manifest={ format:'canonical-campaign-copy-v1',campaignId:campaign,sourceCampaign:original.campaign,sourceSemanticDigest:original.semanticDigest,sourceAdoptionDigest:original.adoptionDigest,sourceArtifactDigest,incarnation,generation,nonce,requestId,idMap:[...map].sort(([a],[b])=>a.localeCompare(b)),commandKeys:[...keys].sort(([a],[b])=>a.localeCompare(b)) };
+            const manifest={ format:'canonical-campaign-copy-v1',campaignId:campaign,sourceCampaign:original.campaign,sourceSemanticDigest:original.semanticDigest,sourceAdoptionDigest:original.adoptionDigest,sourceArtifactDigest,narratorPolicy:'profile-review-required-temporary-inactive',foreignNarratorBindings:(records.get('narrator_turn_bindings') ?? []).map(row=>({ draft:row.draft,digest:row.snapshot_hash })),incarnation,generation,nonce,requestId,idMap:[...map].sort(([a],[b])=>a.localeCompare(b)),commandKeys:[...keys].sort(([a],[b])=>a.localeCompare(b)) };
             const evidence={ ...manifest,digest:digest(manifest) };
             target.prepare('INSERT INTO provenance VALUES (?,?,?,?,?,?)').run(campaign,evidenceId,null,'import','host.campaign-copy',canonical(evidence));
             target.prepare('INSERT INTO core_transitions VALUES (?,?,?,?,?,?)').run(campaign,control.control_generation,'snapshot-restore',sourceArtifactDigest ?? evidence.digest,evidence.digest,evidenceId);

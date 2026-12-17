@@ -522,5 +522,6 @@ export const PROTECTED_SUPPRESSION_IDS: readonly string[] = [
     'user.message',
     'volatile.block',
     'askgm.brief',
+    'narrator.direction',
     'absolute.command',
 ];

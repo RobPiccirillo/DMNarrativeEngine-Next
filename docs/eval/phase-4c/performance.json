@@ -1,0 +1,137 @@
+{
+  "format": "phase4c-performance-v1",
+  "sourceDigest": "b3ec6a10867ba3dc1f9afa56084efe3c1210622b8d99e5699dcb33083f8c61f2",
+  "measurementPolicy": "Repeated current-source native scale measurements. Normative proof excludes timing/file-size variation.",
+  "samples": [
+    {
+      "iteration": 1,
+      "samples": [
+        {
+          "turns": 0,
+          "terminalDirections": 1000,
+          "activeRows": 3,
+          "activeQueries": 9,
+          "activeScopeQueries": 3,
+          "activeQueryPlan": [
+            "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=?)"
+          ],
+          "pendingQueryPlan": [
+            "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=? AND ordinal>?)"
+          ],
+          "snapshotBytes": 1659,
+          "activeMs": 1.3899000000019441,
+          "bindingMs": 10.087200000001758,
+          "databaseBytesBefore": 24047616,
+          "databaseBytesAfter": 24047616,
+          "walBytesBefore": 23393392,
+          "walBytesAfter": 23393392
+        },
+        {
+          "turns": 250,
+          "terminalDirections": 1000,
+          "activeRows": 3,
+          "activeQueries": 9,
+          "activeScopeQueries": 3,
+          "activeQueryPlan": [
+            "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=?)"
+          ],
+          "pendingQueryPlan": [
+            "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=? AND ordinal>?)"
+          ],
+          "snapshotBytes": 1659,
+          "activeMs": 0.8452000000033877,
+          "bindingMs": 11.95339999999851,
+          "databaseBytesBefore": 30183424,
+          "databaseBytesAfter": 30183424,
+          "walBytesBefore": 23694152,
+          "walBytesAfter": 23694152
+        },
+        {
+          "turns": 3000,
+          "terminalDirections": 1000,
+          "activeRows": 3,
+          "activeQueries": 9,
+          "activeScopeQueries": 3,
+          "activeQueryPlan": [
+            "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=?)"
+          ],
+          "pendingQueryPlan": [
+            "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=? AND ordinal>?)"
+          ],
+          "snapshotBytes": 1659,
+          "activeMs": 0.6604000000224914,
+          "bindingMs": 6.00869999997667,
+          "databaseBytesBefore": 96657408,
+          "databaseBytesAfter": 96657408,
+          "walBytesBefore": 26330952,
+          "walBytesAfter": 26330952
+        }
+      ]
+    },
+    {
+      "iteration": 2,
+      "samples": [
+        {
+          "turns": 0,
+          "terminalDirections": 1000,
+          "activeRows": 3,
+          "activeQueries": 9,
+          "activeScopeQueries": 3,
+          "activeQueryPlan": [
+            "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=?)"
+          ],
+          "pendingQueryPlan": [
+            "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=? AND ordinal>?)"
+          ],
+          "snapshotBytes": 1659,
+          "activeMs": 1.3315000000002328,
+          "bindingMs": 10.045900000000984,
+          "databaseBytesBefore": 24121344,
+          "databaseBytesAfter": 24121344,
+          "walBytesBefore": 23467552,
+          "walBytesAfter": 23467552
+        },
+        {
+          "turns": 250,
+          "terminalDirections": 1000,
+          "activeRows": 3,
+          "activeQueries": 9,
+          "activeScopeQueries": 3,
+          "activeQueryPlan": [
+            "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=?)"
+          ],
+          "pendingQueryPlan": [
+            "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=? AND ordinal>?)"
+          ],
+          "snapshotBytes": 1659,
+          "activeMs": 0.39849999999569263,
+          "bindingMs": 6.746800000000803,
+          "databaseBytesBefore": 30257152,
+          "databaseBytesAfter": 30257152,
+          "walBytesBefore": 23747712,
+          "walBytesAfter": 23747712
+        },
+        {
+          "turns": 3000,
+          "terminalDirections": 1000,
+          "activeRows": 3,
+          "activeQueries": 9,
+          "activeScopeQueries": 3,
+          "activeQueryPlan": [
+            "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=?)"
+          ],
+          "pendingQueryPlan": [
+            "SEARCH narrator_directions USING INDEX narrator_active_scope (campaign=? AND status=? AND kind=? AND scope=? AND scope_token=? AND ordinal>?)"
+          ],
+          "snapshotBytes": 1659,
+          "activeMs": 1.0160999999789055,
+          "bindingMs": 7.083699999988312,
+          "databaseBytesBefore": 96792576,
+          "databaseBytesAfter": 96792576,
+          "walBytesBefore": 26368032,
+          "walBytesAfter": 26368032
+        }
+      ]
+    }
+  ]
+}

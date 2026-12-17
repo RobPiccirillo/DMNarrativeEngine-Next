@@ -1,3 +1,4 @@
+import { NarratorControls } from './narrator/NarratorControls';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { X } from 'lucide-react';
@@ -111,9 +112,9 @@ export function ChatArea() {
     const [armedAskGmBrief, setArmedAskGmBrief] = useState<{ campaignId: string; text: string } | null>(null);
 
     // A brief belongs to this in-memory chat session and one campaign only.
-    useEffect(() => {
-        setArmedAskGmBrief(current => current?.campaignId === activeCampaignId ? current : null);
-    }, [activeCampaignId]);
+    useEffect(()=>useAppStore.subscribe((state,prior)=>{
+        if(state.activeCampaignId!==prior.activeCampaignId) setArmedAskGmBrief(current=>current?.campaignId===state.activeCampaignId?current:null);
+    }),[]);
 
     // ── Swipe Generation v1 ──
     // The latest assistant message with pendingCommit=true, or null. Drives the
@@ -135,16 +136,13 @@ export function ChatArea() {
     const betaUi = useAppStore(s => s.settings?.betaUi ?? false);
     const deepArmed = useAppStore(s => s.deepArmed);
     const setDeepArmed = useAppStore(s => s.setDeepArmed);
-    const composerInjection = useAppStore(s => s.composerInjection);
     const consumeComposerInjection = useAppStore(s => s.consumeComposerInjection);
 
-    useEffect(() => {
-        if (composerInjection != null) {
-            setInput(composerInjection);
-            consumeComposerInjection();
-            inputRef.current?.focus();
-        }
-    }, [composerInjection, consumeComposerInjection]);
+    useEffect(()=>{
+        const apply=()=>{ const injection=useAppStore.getState().composerInjection; if(injection!=null) { setInput(injection); consumeComposerInjection(); inputRef.current?.focus(); } };
+        const unsubscribe=useAppStore.subscribe((state,prior)=>{ if(state.composerInjection!==prior.composerInjection) apply(); });
+        queueMicrotask(apply); return unsubscribe;
+    },[consumeComposerInjection]);
     const bottomRef = useRef<HTMLDivElement>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -325,6 +323,7 @@ export function ChatArea() {
             <div className="chat-composer-bar flex-shrink-0 bg-void border-t border-border">
                 <IndexingBanner campaignId={activeCampaignId} />
                 <DraftLifecycleStatus regenerate={retry.regenerateStoryAI} />
+                <NarratorControls />
                 {armedAskGmBrief?.campaignId === activeCampaignId && (
                     <ArmedAskGmNote
                         brief={armedAskGmBrief.text}
@@ -373,10 +372,12 @@ export function ChatArea() {
                         npcLedger,
                         locationLedger,
                     }}
+                    narratorReview={useAppStore.getState().draftLifecycle?.binding==='canonical-lifecycle-v1'}
                     utilityProvider={activeUtilityProvider}
                     hasArmedBrief={armedAskGmBrief?.campaignId === activeCampaignId}
                     onArmBrief={text => {
                         if (!activeCampaignId) return;
+                        if(useAppStore.getState().draftLifecycle?.binding==='canonical-lifecycle-v1') { useAppStore.getState().setNarratorPreview({ campaignId:activeCampaignId,text,source:'ask-gm' }); return; }
                         setArmedAskGmBrief({ campaignId: activeCampaignId, text });
                     }}
                     storyBusy={isStreaming || pipelinePhase !== 'idle'}

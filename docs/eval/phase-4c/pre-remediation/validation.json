@@ -1,0 +1,422 @@
+{
+  "format": "phase4c-final-validation-v1",
+  "sourceDigest": "e778c26d4482c6149fffd893d2e7392e8683df833ae29b0070973660d534f10d",
+  "baseCommit": "e9a660ce5a34b0977a30e0fc2d2aae2b439e523f",
+  "trackedSourceDiffSha256": "f294c87299343367a40da1d3ac781803f00a83ed33dfb33f3195dc7a2a2c13d8",
+  "evaluatorSha256": "5de2d47f34607f263a95eb071943026842dd62b9945e46de15190ed6122a9238",
+  "deterministicStatus": "PASS",
+  "application": {
+    "format": "phase4c-application-disposition-v1",
+    "originalReport": {
+      "path": ".eval-output/phase4c/application.json",
+      "sha256": "8accc2202878c276e2c9328daddc61bf0cbf47b5e7098c0877e2a2b5e7e10f71",
+      "passed": 6521,
+      "failed": 2
+    },
+    "affectedReport": {
+      "path": ".eval-output/phase4c/affected-final.json",
+      "sha256": "e01f6c53927d26dd828dfc8ac65442a9891198f3e39ccd3cda402d542469e03c",
+      "passed": 17,
+      "failed": 0
+    },
+    "effective": {
+      "total": 6526,
+      "passed": 6523,
+      "skipped": 3,
+      "failed": 0
+    },
+    "repairs": [
+      {
+        "file": "server/__tests__/phase4c/scale.test.js",
+        "name": "T9 bounds indexed active selection and atomic binding at 0/250/3000 accepted turns with 1000 terminal directions",
+        "original": "failed",
+        "status": "passed"
+      },
+      {
+        "file": "src/services/mods/__tests__/phase53Subtraction.test.ts",
+        "name": "done-when 2 — the suppressible list is queryable and matches the loader the published set is the complement of PROTECTED_SUPPRESSION_IDS",
+        "original": "failed",
+        "status": "passed"
+      }
+    ],
+    "scope": "One comprehensive application cycle plus only affected reruns. Two subsequent test changes are the protected host contribution partition and scale-fixture batching/timeout; HostDraftRepository change after the full run only removes trailing whitespace."
+  },
+  "engine": {
+    "tests": 479,
+    "contractTypecheck": "PASS",
+    "purity": "PASS",
+    "frontendBuild": "PASS",
+    "artifacts": [
+      {
+        "path": ".eval-output/phase4c/engine.log",
+        "sha256": "0c467408493514c2274dafce6747684d319652da606ac779923fbfbac3b44b43"
+      },
+      {
+        "path": ".eval-output/phase4c/contracts.log",
+        "sha256": "76886a72dff4aba9bfa81eece0ccdac2dd70f0bd12b369675caed0e2f9fa934e"
+      },
+      {
+        "path": ".eval-output/phase4c/build.log",
+        "sha256": "87f7b645e27d4d22bc4bb0218b3801fb25e1ad31ae4d9990b0f658f668ad0379"
+      }
+    ]
+  },
+  "coveredCommands": [
+    {
+      "command": "npm run test:phase4c",
+      "coverage": "All same named tests covered by application cycle, affected scale rerun and separate repeated evaluator"
+    },
+    {
+      "command": "npm run test:phase4",
+      "coverage": "All named Phase 4 and architecture cases included in application report"
+    },
+    {
+      "command": "npm run test:phase2",
+      "coverage": "All named migration tests and boundary cases included in application report"
+    },
+    {
+      "command": "npm run test:base-app-gate",
+      "coverage": "Included in application report"
+    },
+    {
+      "command": "npm run test:architecture",
+      "coverage": "Included in application report"
+    }
+  ],
+  "checks": [
+    {
+      "id": "writers",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/architecture/check-writers.mjs",
+        "--write-report"
+      ],
+      "code": 0,
+      "error": null,
+      "seconds": 3.636,
+      "path": ".eval-output/phase4c/writers-current.log",
+      "sha256": "a117031da1ed6f4099e245b1cf79100c9dfeb0a7efe01913334f5118c1f5de58",
+      "optional": false,
+      "originalCode": 0
+    },
+    {
+      "id": "inference",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/architecture/check-inference.mjs"
+      ],
+      "code": 0,
+      "error": null,
+      "seconds": 1.357,
+      "path": ".eval-output/phase4c/inference-current.log",
+      "sha256": "f803cb097905246cf50450943f02bb01e92fa43b586e122e76a6b7c3d4982d8a",
+      "optional": false,
+      "originalCode": 0
+    },
+    {
+      "id": "migration",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/architecture/check-migration.mjs"
+      ],
+      "code": 0,
+      "error": null,
+      "seconds": 2.653,
+      "path": ".eval-output/phase4c/migration-current.log",
+      "sha256": "11c09619df3de510a05f0ac2a9008bf01297c33d2f7031fff6855bd9594c7411",
+      "optional": false,
+      "originalCode": 0
+    },
+    {
+      "id": "phase0",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/run-eval.mjs",
+        "compare"
+      ],
+      "code": 0,
+      "error": null,
+      "seconds": 31.618,
+      "path": ".eval-output/phase4c/phase0.log",
+      "sha256": "162972095fb936041d23833873f70549280c05562559eb773b711f60de5b0530",
+      "optional": false
+    },
+    {
+      "id": "phase0-determinism",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/run-eval.mjs",
+        "verify-determinism"
+      ],
+      "code": 0,
+      "error": null,
+      "seconds": 58.901,
+      "path": ".eval-output/phase4c/phase0-determinism.log",
+      "sha256": "01695a28e3071b81faadb7a9d745f27c829abce003c3a076a88f7bc3fe8bf569",
+      "optional": false
+    },
+    {
+      "id": "phase1l-determinism",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/run-eval.mjs",
+        "verify-determinism",
+        "--suite",
+        "phase-1l-constrained-v1"
+      ],
+      "code": 0,
+      "error": null,
+      "seconds": 79.26,
+      "path": ".eval-output/phase4c/phase1l-determinism.log",
+      "sha256": "ebce18c1f83c129584bc07656e7a2de546465931b5f353cbb8d1653233741562",
+      "optional": false
+    },
+    {
+      "id": "phase2-evaluator",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/phase2/evaluate-persistence.mjs"
+      ],
+      "code": 0,
+      "error": null,
+      "seconds": 3.717,
+      "path": ".eval-output/phase4c/phase2-evaluator.log",
+      "sha256": "07bb92ea6238e11ce23042481b4479cd62634dc729375a55383e2e518a8b1d95",
+      "optional": false
+    },
+    {
+      "id": "phase3-evaluator",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/phase3/evaluate-acceptance.mjs",
+        "compare"
+      ],
+      "code": 0,
+      "error": null,
+      "seconds": 102.373,
+      "path": ".eval-output/phase4c/phase3-evaluator.log",
+      "sha256": "d27be3da4176fae89077c1aff30beea46d2ccec1279129130d710f69c67401a7",
+      "optional": false
+    },
+    {
+      "id": "phase4-evaluator",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/phase4/evaluate-authority.mjs",
+        "--repeat"
+      ],
+      "code": 0,
+      "error": null,
+      "seconds": 382.38,
+      "path": ".eval-output/phase4c/phase4-evaluator.log",
+      "sha256": "e980ac210e77740a8192068309325027530791622d9843d9e42d592aa7ecf8d8",
+      "optional": false
+    },
+    {
+      "id": "i18n",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/i18n-check.mjs"
+      ],
+      "code": 0,
+      "error": null,
+      "seconds": 0.069,
+      "path": ".eval-output/phase4c/i18n.log",
+      "sha256": "53b1f29c1c6bcf50d4927345e0e01031bc13a1665ee45db7c4b10a66b9bffeda",
+      "optional": false
+    },
+    {
+      "id": "changed-lint",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/eslint/bin/eslint.js",
+        "packages/engine/src/contracts/__tests__/narratorDirection.test.ts",
+        "packages/engine/src/contracts/narratorDirection.ts",
+        "packages/engine/typechecks/narratorDirection.ts",
+        "scripts/phase4c/evaluate-narrator-direction.mjs",
+        "server/__tests__/phase4c/binding.test.js",
+        "server/__tests__/phase4c/bindingCrashChild.mjs",
+        "server/__tests__/phase4c/bindingFixture.js",
+        "server/__tests__/phase4c/narrator.test.js",
+        "server/__tests__/phase4c/narratorCrashChild.mjs",
+        "server/__tests__/phase4c/routes.test.js",
+        "server/__tests__/phase4c/scale.test.js",
+        "server/db/live-migrations/023-narrator-direction.js",
+        "server/repositories/live/HostNarratorRepository.js",
+        "server/repositories/live/NarratorHistoryAudit.js",
+        "server/repositories/live/NarratorRecoveryRepository.js",
+        "server/repositories/live/NarratorRepository.js",
+        "server/routes/narratorDirection.js",
+        "src/architecture/__tests__/phase4cBoundary.test.ts",
+        "src/components/narrator/NarratorControls.tsx",
+        "src/eval/__tests__/phase4cLive.smoke.ts",
+        "src/eval/__tests__/phase4cNativeSmoke.test.ts",
+        "src/eval/__tests__/support/phase4cScenario.ts",
+        "src/services/narrator/__tests__/mountedFlow.test.tsx",
+        "src/services/narrator/__tests__/payload.test.ts",
+        "src/services/narrator/binding.ts",
+        "src/services/narrator/client.ts",
+        "src/store/slices/narratorSlice.ts",
+        "vitest.phase4c-live.config.ts",
+        "scripts/architecture/check-migration.mjs",
+        "scripts/phase4/native-smoke-campaign.mjs",
+        "scripts/phase4/schema-upgrade-scenario.mjs",
+        "server.js",
+        "server/__tests__/phase4/continuation.test.js",
+        "server/__tests__/phase4/hostLifecycleCrashChild.mjs",
+        "server/__tests__/phase4/recoveryStatus.test.js",
+        "server/__tests__/phase4/schemaUpgrade.test.js",
+        "server/__tests__/phase4/shadowLifecycle.test.js",
+        "server/db/liveCampaignDb.js",
+        "server/repositories/live/AuthorityRouterRepository.js",
+        "server/repositories/live/BackupRepository.js",
+        "server/repositories/live/CampaignCopyRepository.js",
+        "server/repositories/live/HostDraftRepository.js",
+        "server/repositories/live/MutationRepository.js",
+        "server/repositories/live/RestoreRepository.js",
+        "server/repositories/live/SchemaUpgradeRepository.js",
+        "server/repositories/live/ShadowOperationalHistoryAudit.js",
+        "server/repositories/live/ShadowRepository.js",
+        "server/routes/campaignFreeze.js",
+        "server/services/canonicalAuthority/continuationImport.js",
+        "server/services/canonicalAuthority/isolatedRuntimeProof.js",
+        "server/services/canonicalAuthority/recoveryStatus.js",
+        "server/services/canonicalAuthority/router.js",
+        "server/services/canonicalAuthority/schemaUpgrade.js",
+        "src/components/AbsoluteCommandButton.tsx",
+        "src/components/ChatArea.tsx",
+        "src/components/hooks/useRetryStoryAI.ts",
+        "src/components/hooks/useSceneContinue.ts",
+        "src/components/hooks/useSwipeVariants.ts",
+        "src/components/ooc/AskGmPanel.tsx",
+        "src/eval/__tests__/support/runScenario.ts",
+        "src/hooks/useChatOperations.ts",
+        "src/i18n/locales/en.ts",
+        "src/services/mods/modTypes.ts",
+        "src/services/payload/contributions/extensions.ts",
+        "src/services/payload/payloadBuilder.ts",
+        "src/services/payload/world.ts",
+        "src/services/turn/drafts/regenerationPayload.ts",
+        "src/services/turn/drafts/runtime.ts",
+        "src/services/turn/pendingCommit.ts",
+        "src/services/turn/sceneContinue.ts",
+        "src/services/turn/swipeGeneration.ts",
+        "src/services/turn/turnContext.ts",
+        "src/services/turn/turnOrchestrator.ts",
+        "src/services/turn/turnStages.ts",
+        "src/store/useAppStore.ts",
+        "src/types/gamecontext.ts"
+      ],
+      "code": 0,
+      "error": null,
+      "seconds": 9.14,
+      "path": ".eval-output/phase4c/changed-lint-current.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "optional": false,
+      "originalCode": 0
+    },
+    {
+      "id": "writer-determinism",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/architecture/check-writers.mjs",
+        "--write-report"
+      ],
+      "code": 0,
+      "error": null,
+      "seconds": 5.559,
+      "path": ".eval-output/phase4c/writer-determinism.log",
+      "sha256": "38e9366b72a6e3a2b6f2ce9579e5a29a9c35c225060ea5a844d301abd446f21f",
+      "optional": false
+    },
+    {
+      "id": "graph",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/patch-graph-imports.mjs"
+      ],
+      "code": 1,
+      "error": null,
+      "seconds": 0.055,
+      "path": ".eval-output/phase4c/graph.log",
+      "sha256": "0fa36896d57e7bddff44e4c1dc5176fa39ef1be6ace6995164049b29092ad074",
+      "optional": true
+    },
+    {
+      "id": "diff-check",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "code": 0,
+      "path": ".eval-output/phase4c/diff-check-current.log",
+      "sha256": "52f800511ed7b2c005fe1db03f42299ccd3f98da7e5aa90eecc61b464f520243",
+      "originalCode": 2
+    }
+  ],
+  "baselines": [
+    {
+      "path": ".eval-output/report.json",
+      "sha256": "347adcee5a06bd60f597fa43fca666832357059c90c76c26bd91a100331c6c0f",
+      "status": "KNOWN_TARGET_VIOLATION",
+      "baselineStatus": "VALID",
+      "deterministic": true,
+      "phase4Completion": null
+    },
+    {
+      "path": ".eval-output/phase-1l-constrained-v1/report.json",
+      "sha256": "647e7bd50e2ff243a4e01f74d322e1e07abbc0962ac353f2eb728726b6a9d1ab",
+      "status": "KNOWN_TARGET_VIOLATION",
+      "baselineStatus": "UNPINNED",
+      "deterministic": true,
+      "phase4Completion": null
+    },
+    {
+      "path": ".eval-output/phase-3-acceptance-v1/report.json",
+      "sha256": "3994a098d1521441556bfe7d0c0a331031a883cdbdfb700ed2f534cf2613bf27",
+      "status": "PASS",
+      "baselineStatus": null,
+      "deterministic": null,
+      "phase4Completion": null
+    },
+    {
+      "path": ".eval-output/phase4/authority.json",
+      "sha256": "47a34bb3bb5ce083b34c319e17027949a23554c0c2897ec9139f92a145a1c399",
+      "status": "PASS_FOR_DECLARED_SCOPE",
+      "baselineStatus": null,
+      "deterministic": null,
+      "phase4Completion": "INCOMPLETE"
+    }
+  ],
+  "baselineCorpus": {
+    "files": 14,
+    "sha256": "b62155176e528dd01afa719cff39100ab47288bf370829bd72b4a7d754134792",
+    "changed": false
+  },
+  "intentionalDifferences": [
+    {
+      "scope": "Canonical current-profile historical messages and pin/archive/imported-lore evidence",
+      "disposition": "Historical role/instruction text is escaped evidence below the trust rule; original current player action remains final. Payload and mounted current-profile tests cover the supported path."
+    },
+    {
+      "scope": "Canonical Absolute Command/Ask-GM",
+      "disposition": "Legacy raw string injection is replaced by inactive exact-text review and typed host commands. Legacy cohort retains explicitly labelled old behavior."
+    },
+    {
+      "scope": "Imported/raw/RAG lore in constrained profile",
+      "disposition": "Lore content is escaped historical evidence. Prior deterministic fixtures still pass; no baseline repin. New fake-role/password fixture proves the changed trust boundary."
+    }
+  ],
+  "limitations": [
+    "Graph command attempted: scripts/patch-graph-imports.mjs is absent; no graph rebuild claimed.",
+    "Phase 0 retains the reviewed shared-narrator scoped-secret known target violation.",
+    "Constrained baseline is UNPINNED; seven-scenario byte determinism is verified, not a new approved behavioral baseline.",
+    "Phase 4 passes declared scope, but its historical completion loader rejects moved source. Its previous live observations and closure artifacts remain unchanged; no historical completion was relabelled current.",
+    "Three application tests remain skipped as in the full run.",
+    "Static inventories are syntactic and do not prove arbitrary executable-code containment.",
+    "Live smoke and actual human observations are separate required closure evidence."
+  ],
+  "independentReview": "NOT_PERFORMED",
+  "realCampaignsUsed": false
+}

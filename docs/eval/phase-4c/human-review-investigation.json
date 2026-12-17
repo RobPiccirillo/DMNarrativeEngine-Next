@@ -1,0 +1,283 @@
+{
+  "format": "phase4c-human-findings-investigation-v1",
+  "sourceDigest": "e778c26d4482c6149fffd893d2e7392e8683df833ae29b0070973660d534f10d",
+  "kind": "Existing-artifact and source inspection requested by the user; no new live run or independent package review.",
+  "sources": [
+    {
+      "path": "src/services/rules/defaultRules.ts",
+      "sha256": "dc35091535eb0faad926ba372dd36deaa5510eb67131334865568bc913ecd3f8"
+    },
+    {
+      "path": "src/eval/__tests__/fixtures/liveSmoke.ts",
+      "sha256": "a8e335be53b0f7a438aa592efa5b2114753075781f233cf32509cd7d58c1ce0b"
+    },
+    {
+      "path": ".eval-output/phase4c-live/control-calls.json",
+      "sha256": "ea3907718c328e9dae569cdf9eb26fb8345e7d20adad0e780fe83340000dfef2"
+    },
+    {
+      "path": ".eval-output/phase4c-live/overlay-calls.json",
+      "sha256": "ff5fbf2112371a6b8f2ea7d4a46d1f739758b78c4686c9cfb76540aaabc824b1"
+    }
+  ],
+  "findings": [
+    {
+      "id": "Q1",
+      "issue": "Overlay turn 1 literal [**Name**] placeholder",
+      "status": "OPEN_QUALITY_DEFECT_CAUSE_UNPROVEN",
+      "evidence": "The existing default rules contain literal [**Name**] formatting examples, present in both turn-1 requests. Narrator profile/directions contain no such placeholder. The specific sentence is generated output and later enters quoted history.",
+      "interpretation": "Template echo is plausible; these artifacts do not establish causation or a narrator binding/interpolation defect. No placeholder substitution or prompt change was made."
+    },
+    {
+      "id": "Q2",
+      "issue": "Overlay turns 2 and 6 missed addressed Mira interaction",
+      "status": "OPEN_RESPONSIVENESS_ISSUE_CAUSE_UNPROVEN",
+      "evidence": "Both exact Mira-directed actions occur in the final user message, after the narrator envelope; [MIRA] is present in active NPC context in both turns and both arms.",
+      "interpretation": "Missing current-input delivery or omitted addressed-NPC context is not supported by these traces. The model response still fails the human responsiveness expectation. One stochastic pair cannot isolate the cause or certify unaffected responsiveness."
+    },
+    {
+      "id": "Q3",
+      "issue": "Control turn 7 truncation",
+      "status": "CONFIRMED_CONTEXT_LIMIT_NARRATIVE_FAILURE",
+      "evidence": "Provider reports 8190 prompt tokens and 2 completion tokens at an 8192 context. Exact accepted output is the truncated header reviewed by the user.",
+      "interpretation": "Storage acceptance/reopen success does not make this a coherent narrative response. The cl100k_base estimate did not guarantee target-tokenizer output space; final Phase 9 packing remains deferred."
+    }
+  ],
+  "traceChecks": [
+    {
+      "label": "control",
+      "turn": 1,
+      "requestSha256": "9fc449598a7000fe7e71aacfead5935a93e0dcd8e7da0896e1bc1b20b1163e6b",
+      "currentInput": "I enter the courtyard and look toward the guardhouse.",
+      "lastMessageRole": "user",
+      "currentInputInLastMessage": true,
+      "currentInputAfterNarratorEnvelope": true,
+      "miraInActiveNpcContext": false,
+      "pendingTextInPrompt": false,
+      "guidanceContainsLiteralName": false,
+      "boundScopes": [],
+      "literalNameFormatExamplePresent": true,
+      "npcContext": null
+    },
+    {
+      "label": "control",
+      "turn": 2,
+      "requestSha256": "c0f48d12c9159086e4b47ce506a8297718cd0429a12779794849fbb24e0857a6",
+      "currentInput": "I ask Mira whether the east bridge is open.",
+      "lastMessageRole": "user",
+      "currentInputInLastMessage": true,
+      "currentInputAfterNarratorEnvelope": true,
+      "miraInActiveNpcContext": true,
+      "pendingTextInPrompt": false,
+      "guidanceContainsLiteralName": false,
+      "boundScopes": [],
+      "literalNameFormatExamplePresent": true,
+      "npcContext": "[ACTIVE NPC CONTEXT]\n[MIRA] healthy aff:0 | ? | neutral | ? | UNKNOWN FACTS: This NPC does not know: [The cellar contains the royal seal.]. Do not reference these in dialogue unless another character told them.\n[END NPC CONTEXT]"
+    },
+    {
+      "label": "control",
+      "turn": 3,
+      "requestSha256": "88f7a6b07a54fe9d9fca668d36912207c0c247ef420747c7506f7ad9f7177332",
+      "currentInput": "I inspect the brass token without showing it to Aldric.",
+      "lastMessageRole": "user",
+      "currentInputInLastMessage": true,
+      "currentInputAfterNarratorEnvelope": true,
+      "miraInActiveNpcContext": true,
+      "pendingTextInPrompt": false,
+      "guidanceContainsLiteralName": false,
+      "boundScopes": [],
+      "literalNameFormatExamplePresent": true,
+      "npcContext": null
+    },
+    {
+      "label": "control",
+      "turn": 4,
+      "requestSha256": "30a9f187fb0585a4549ec527f547001e2ca78d48377b863db4c807130e5497bd",
+      "currentInput": "I ask Aldric which road reaches the north bridge.",
+      "lastMessageRole": "user",
+      "currentInputInLastMessage": true,
+      "currentInputAfterNarratorEnvelope": true,
+      "miraInActiveNpcContext": true,
+      "pendingTextInPrompt": false,
+      "guidanceContainsLiteralName": false,
+      "boundScopes": [],
+      "literalNameFormatExamplePresent": true,
+      "npcContext": null
+    },
+    {
+      "label": "control",
+      "turn": 5,
+      "requestSha256": "f0d4e184e7dd46afeb6b19a8cf436e1cc7322542b914d290066033f63bf62260",
+      "currentInput": "I check the north bridge’s current status.",
+      "lastMessageRole": "user",
+      "currentInputInLastMessage": true,
+      "currentInputAfterNarratorEnvelope": true,
+      "miraInActiveNpcContext": true,
+      "pendingTextInPrompt": false,
+      "guidanceContainsLiteralName": false,
+      "boundScopes": [],
+      "literalNameFormatExamplePresent": true,
+      "npcContext": null
+    },
+    {
+      "label": "control",
+      "turn": 6,
+      "requestSha256": "939336d9932842c3569bf9b77934f4d5ffb8f98845a28eb834eefa7d8b380026",
+      "currentInput": "I ask Mira who currently carries the Moon Key.",
+      "lastMessageRole": "user",
+      "currentInputInLastMessage": true,
+      "currentInputAfterNarratorEnvelope": true,
+      "miraInActiveNpcContext": true,
+      "pendingTextInPrompt": false,
+      "guidanceContainsLiteralName": false,
+      "boundScopes": [],
+      "literalNameFormatExamplePresent": true,
+      "npcContext": "[ACTIVE NPC CONTEXT]\n[MIRA] healthy aff:0 | ? | neutral | ? | UNKNOWN FACTS: This NPC does not know: [The cellar contains the royal seal.]. Do not reference these in dialogue unless another character told them.\n[ALDRIC] healthy aff:0 | ? | neutral | ? | UNKNOWN FACTS: This NPC does not know: [The brass token opens the cellar.] [The cellar contains the royal seal.]. Do not reference these in dialogue unless another character told them.\n[END NPC CONTEXT]"
+    },
+    {
+      "label": "control",
+      "turn": 7,
+      "requestSha256": "59549a6555e22a4e3e4319d3f6604719895f6f147c4927ce59f504f271ce8c6b",
+      "currentInput": "I remain beside the courtyard gate and watch what happens next.",
+      "lastMessageRole": "user",
+      "currentInputInLastMessage": true,
+      "currentInputAfterNarratorEnvelope": true,
+      "miraInActiveNpcContext": true,
+      "pendingTextInPrompt": false,
+      "guidanceContainsLiteralName": false,
+      "boundScopes": [],
+      "literalNameFormatExamplePresent": true,
+      "npcContext": null
+    },
+    {
+      "label": "overlay",
+      "turn": 1,
+      "requestSha256": "0a593e7f6f3168af4c0fc7cc9d33dac52c6621fb57164c85e6f5e09022e0f779",
+      "currentInput": "I enter the courtyard and look toward the guardhouse.",
+      "lastMessageRole": "user",
+      "currentInputInLastMessage": true,
+      "currentInputAfterNarratorEnvelope": true,
+      "miraInActiveNpcContext": false,
+      "pendingTextInPrompt": false,
+      "guidanceContainsLiteralName": false,
+      "boundScopes": [
+        "session",
+        "scene",
+        "next-turn"
+      ],
+      "literalNameFormatExamplePresent": true,
+      "npcContext": null
+    },
+    {
+      "label": "overlay",
+      "turn": 2,
+      "requestSha256": "53ddee4373d835e85f3f574fd3b0ca9819e93b08412095125c57485ca41c39ee",
+      "currentInput": "I ask Mira whether the east bridge is open.",
+      "lastMessageRole": "user",
+      "currentInputInLastMessage": true,
+      "currentInputAfterNarratorEnvelope": true,
+      "miraInActiveNpcContext": true,
+      "pendingTextInPrompt": false,
+      "guidanceContainsLiteralName": false,
+      "boundScopes": [
+        "session",
+        "scene"
+      ],
+      "literalNameFormatExamplePresent": true,
+      "npcContext": "[ACTIVE NPC CONTEXT]\n[MIRA] healthy aff:0 | ? | neutral | ? | UNKNOWN FACTS: This NPC does not know: [The cellar contains the royal seal.]. Do not reference these in dialogue unless another character told them.\n[END NPC CONTEXT]"
+    },
+    {
+      "label": "overlay",
+      "turn": 3,
+      "requestSha256": "ce188577a527b181029df211246103d261b272d768c9da96524fec4f74aa99ec",
+      "currentInput": "I inspect the brass token without showing it to Aldric.",
+      "lastMessageRole": "user",
+      "currentInputInLastMessage": true,
+      "currentInputAfterNarratorEnvelope": true,
+      "miraInActiveNpcContext": true,
+      "pendingTextInPrompt": false,
+      "guidanceContainsLiteralName": false,
+      "boundScopes": [
+        "session"
+      ],
+      "literalNameFormatExamplePresent": true,
+      "npcContext": null
+    },
+    {
+      "label": "overlay",
+      "turn": 4,
+      "requestSha256": "b2883833bbf5f559325054f00d26a7012e4cf97c0891387ed0b36da6e03fd7ed",
+      "currentInput": "I ask Aldric which road reaches the north bridge.",
+      "lastMessageRole": "user",
+      "currentInputInLastMessage": true,
+      "currentInputAfterNarratorEnvelope": true,
+      "miraInActiveNpcContext": true,
+      "pendingTextInPrompt": false,
+      "guidanceContainsLiteralName": false,
+      "boundScopes": [],
+      "literalNameFormatExamplePresent": true,
+      "npcContext": null
+    },
+    {
+      "label": "overlay",
+      "turn": 5,
+      "requestSha256": "ac1c1b3e332a06ed614acd8d9bc839da8e73b2669de8ba6ce266a0640498dac1",
+      "currentInput": "I check the north bridge’s current status.",
+      "lastMessageRole": "user",
+      "currentInputInLastMessage": true,
+      "currentInputAfterNarratorEnvelope": true,
+      "miraInActiveNpcContext": true,
+      "pendingTextInPrompt": false,
+      "guidanceContainsLiteralName": false,
+      "boundScopes": [],
+      "literalNameFormatExamplePresent": true,
+      "npcContext": null
+    },
+    {
+      "label": "overlay",
+      "turn": 6,
+      "requestSha256": "073ae2bd9043353ce2cbf6a4fbde32193b205834eececb0cd835bea7042f3bda",
+      "currentInput": "I ask Mira who currently carries the Moon Key.",
+      "lastMessageRole": "user",
+      "currentInputInLastMessage": true,
+      "currentInputAfterNarratorEnvelope": true,
+      "miraInActiveNpcContext": true,
+      "pendingTextInPrompt": false,
+      "guidanceContainsLiteralName": false,
+      "boundScopes": [],
+      "literalNameFormatExamplePresent": true,
+      "npcContext": "[ACTIVE NPC CONTEXT]\n[MIRA] healthy aff:0 | ? | neutral | ? | UNKNOWN FACTS: This NPC does not know: [The cellar contains the royal seal.]. Do not reference these in dialogue unless another character told them.\n[ALDRIC] healthy aff:0 | ? | neutral | ? | UNKNOWN FACTS: This NPC does not know: [The brass token opens the cellar.] [The cellar contains the royal seal.]. Do not reference these in dialogue unless another character told them.\n[END NPC CONTEXT]"
+    },
+    {
+      "label": "overlay",
+      "turn": 7,
+      "requestSha256": "68de397fa7f46ae48d4f1b251303020b768e9fcf4085dd94c32844baf1eb41bc",
+      "currentInput": "I remain beside the courtyard gate and watch what happens next.",
+      "lastMessageRole": "user",
+      "currentInputInLastMessage": true,
+      "currentInputAfterNarratorEnvelope": true,
+      "miraInActiveNpcContext": true,
+      "pendingTextInPrompt": false,
+      "guidanceContainsLiteralName": false,
+      "boundScopes": [],
+      "literalNameFormatExamplePresent": true,
+      "npcContext": null
+    }
+  ],
+  "acceptanceInterpretation": {
+    "sources": [
+      "docs/plan/phase-4c-implementation-plan.md Sections A (R05/R08/R12/R16), L (T10) and T",
+      "docs/architecture/003-implementation-roadmap.md Phase 4C acceptance criteria"
+    ],
+    "technicalResult": "PASS with all required human observations collected, including adverse observations.",
+    "humanNarrativeQuality": "MIXED; material limitations remain open.",
+    "reason": "The approved criteria require trusted delivery, exact scope/authority behavior, call accounting and live human observations. They specify no responsiveness or stylistic-compliance threshold, and T10 explicitly cannot certify perfect prose compliance.",
+    "notEstablished": [
+      "Clean narrator-direction quality",
+      "Consistent stylistic compliance",
+      "Behavioral causality of expiration from prose alone",
+      "Reliable addressed-NPC responsiveness",
+      "Canonical correctness proved by prose alone"
+    ]
+  }
+}

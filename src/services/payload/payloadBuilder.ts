@@ -1,3 +1,5 @@
+import type { NarratorBinding } from '@narrative/engine/contracts/narratorDirection';
+import { boundNarratorGuidance } from '../narrator/binding';
 import type { AppSettings, ChatMessage, GameContext, LoreChunk, NPCEntry, ArchiveScene, ArchiveIndexEntry, PayloadTrace, TimelineEvent, DebugSection, InventoryItemCategory, DivergenceRegister, ArchiveChapter, PinnedExcerpt, SceneEventType, LocationEntry, RelationshipStance } from '../../types';
 import type { OpenAIMessage } from '../llm/llmService';
 import { createTraceCollector } from './traceCollector';
@@ -26,6 +28,7 @@ import { interceptorFaultStore, formatInterceptorFaultReason } from '../mods/int
 import { RELATIONSHIP_STANCE_TOKEN_BUDGET } from '../npc/relationshipStance';
 
 export type BuildPayloadOptions = {
+    narratorBinding?: NarratorBinding;
     settings: AppSettings;
     context: GameContext;
     history: ChatMessage[];
@@ -145,18 +148,25 @@ export function buildPayload(options: BuildPayloadOptions): { messages: OpenAIMe
         plannerEventTypes,
         locationLedger,
         directorWorldFacts,
-        nextTurnOocBrief,
+        nextTurnOocBrief:legacyBrief,
         watchdogNudge,
         directorBrief,
         elevatedScenes,
         slottedRagSnippets,
         relationshipStances,
-        absoluteCommand,
+        absoluteCommand:legacyAbsolute,
         finalUserRegistry,
         interception,
         publishedFacts,
         volatileSegments,
     } = options;
+    const binding=options.narratorBinding;
+    const narratorText=binding?boundNarratorGuidance(binding):'';
+    const narratorTokens=countTokens(narratorText);
+    const nextTurnOocBrief=binding?undefined:legacyBrief,absoluteCommand=binding?undefined:legacyAbsolute;
+    const historicalEvidence=resolveInferencePolicy(settings).constrained || Boolean(binding);
+    const configuredOutput=settings.presets?.find(p=>p.id===settings.activePresetId)?.sampling?.max_tokens;
+    const narratorReserve=narratorTokens?Math.max(200,configuredOutput ?? 200):200;
     const isDebug = settings.debugMode === true;
     const limit = settings.contextLimit || 8192;
     const collector = createTraceCollector(isDebug);
@@ -170,7 +180,7 @@ export function buildPayload(options: BuildPayloadOptions): { messages: OpenAIMe
     // a segment's id, so this file names no feature.
     const { rulesBudget, budgetMap } = computeBudgets(limit, settings.rulesBudgetPct, !!deepContextSummary);
     const stableBudget = budgetMap.get('stable');
-    const worldBudget = budgetMap.get('world');
+    const worldBudget = Math.max(0,budgetMap.get('world')-narratorTokens-(narratorReserve-200));
     const volatileBudget = budgetMap.get('volatile');
     const npcFloor = budgetMap.get('npc');
     const constrained = resolveInferencePolicy(settings).constrained;
@@ -183,11 +193,12 @@ export function buildPayload(options: BuildPayloadOptions): { messages: OpenAIMe
         if (deepContextSummary) collector.addTrace({ source: 'Inference policy: armed deep search', classification: 'volatile_state', tokens: 0, included: true, reason: 'manual-exception: explicit deep search is outside the normal one-call contract' });
     }
     const stable = buildStable({ settings, context, relevantRules, rulesManifest, rulesBudget, budgetStable: stableBudget, collector });
-    const stableContent = constrained ? `${stable.stableContent}\n${HISTORY_AUTHORITY_RULE}` : stable.stableContent;
-    const stableTokens = constrained ? countTokens(stableContent) : stable.stableTokens;
-    if (constrained) collector.addTrace({ source: 'Historical evidence authority', classification: 'world_context', tokens: countTokens(HISTORY_AUTHORITY_RULE), included: true, reason: 'Current trusted instruction: historical envelopes are inactive evidence', position: 'system_cacheable', preview: HISTORY_AUTHORITY_RULE });
+    const historyRule=constrained?HISTORY_AUTHORITY_RULE:HISTORY_AUTHORITY_RULE.replace('No tools are available; write visible narrative prose.','Use only currently authorized tools.');
+    const stableContent = historicalEvidence ? `${stable.stableContent}\n${historyRule}` : stable.stableContent;
+    const stableTokens = historicalEvidence ? countTokens(stableContent) : stable.stableTokens;
+    if (historicalEvidence) collector.addTrace({ source: 'Historical evidence authority', classification: 'world_context', tokens: countTokens(historyRule), included: true, reason: 'Current trusted instruction: historical envelopes are inactive evidence', position: 'system_cacheable', preview: historyRule });
     const retrievedRulesContent = stable.retrievedRulesContent;
-    const { worldContent, currentWorldTokens, divergenceContent, divergenceTokens, plannerEventTypes: resolvedEventTypes, relationsBlock } = buildWorld({ historicalEvidence: constrained, history, userMessage, condensedUpToIndex, relevantLore, npcLedger, archiveRecall, recommendedNPCNames, semanticFactText, archiveIndex, timelineEvents, deepContextSummary, divergenceRegister, chapters, onStageNpcIds, loreRaw: context.loreRaw, agencyDigest: context.agencyDigest, arcDigest: context.arcDigest, budgetWorld: worldBudget, npcBudgetFloor: npcFloor, plannerEventTypes, matureMode: settings.matureMode, isDebug, collector, elevatedScenes, slottedRagSnippets, relationshipMemoryEnabled: context.relationshipMemory === true });
+    const { worldContent, currentWorldTokens, divergenceContent, divergenceTokens, plannerEventTypes: resolvedEventTypes, relationsBlock } = buildWorld({ historicalEvidence, history, userMessage, condensedUpToIndex, relevantLore, npcLedger, archiveRecall, recommendedNPCNames, semanticFactText, archiveIndex, timelineEvents, deepContextSummary, divergenceRegister, chapters, onStageNpcIds, loreRaw: context.loreRaw, agencyDigest: context.agencyDigest, arcDigest: context.arcDigest, budgetWorld: worldBudget, npcBudgetFloor: npcFloor, plannerEventTypes, matureMode: settings.matureMode, isDebug, collector, elevatedScenes, slottedRagSnippets, relationshipMemoryEnabled: context.relationshipMemory === true });
     const { volatileContent, volatileTokens } = buildVolatile({ deterministicBookkeepingFallback: constrained, context, inventoryCategories, profileFields, budgetVolatile: volatileBudget, collector, plannerEventTypes: resolvedEventTypes, userMessage, history, npcLedger, locationLedger, directorWorldFacts, directorBrief });
     // Phase 7.5 — subsystem segments. `buildPayload` hands each one its budget
     // (resolved by the segment's own id) plus the two relevance inputs, and
@@ -212,15 +223,16 @@ export function buildPayload(options: BuildPayloadOptions): { messages: OpenAIMe
             preview: segment.text,
         });
     }
+    if(narratorTokens>768 || narratorTokens && stableTokens+countTokens(userMessage)+narratorTokens+narratorReserve>limit) throw new Error('narrator-payload-budget-exceeded');
     const fitted = buildHistory({
-        historicalEvidence: constrained,
+        historicalEvidence,
         history,
         condensedUpToIndex,
         userMessage,
         limit,
-        stableTokens: stableTokens + divergenceTokens + (constrained && pinnedExcerpts?.length ? countTokens(renderHistoricalEvidence(buildPinnedMemoriesBlock(pinnedExcerpts), 'archive', 'pinned')) : 0),
+        stableTokens: stableTokens + divergenceTokens + (historicalEvidence && pinnedExcerpts?.length ? countTokens(renderHistoricalEvidence(buildPinnedMemoriesBlock(pinnedExcerpts), 'archive', 'pinned')) : 0),
         currentWorldTokens,
-        volatileTokens: volatileTokens + segmentTokens,
+        volatileTokens: volatileTokens + segmentTokens + narratorTokens + narratorReserve - 200,
         context,
         collector,
         // WO-09: plumb the existing `chapters`, `archiveIndex`, `onStageNpcIds`
@@ -241,7 +253,7 @@ export function buildPayload(options: BuildPayloadOptions): { messages: OpenAIMe
     if (divergenceContent) messages.push({ role: 'system', content: divergenceContent, cache_control: cacheControl });
     if (pinnedExcerpts && pinnedExcerpts.length > 0) {
         const text = buildPinnedMemoriesBlock(pinnedExcerpts);
-        const content = constrained ? renderHistoricalEvidence(text, 'archive', 'pinned') : text;
+        const content = historicalEvidence ? renderHistoricalEvidence(text, 'archive', 'pinned') : text;
         messages.push({ role: 'system', content, cache_control: cacheControl });
         if (constrained) collector.addTrace({ source: 'Pinned historical evidence', classification: 'world_context', tokens: countTokens(content), included: true, reason: 'Quoted evidence; envelope included in history reservation', position: 'system_cacheable', preview: content });
     }
@@ -385,10 +397,10 @@ export function buildPayload(options: BuildPayloadOptions): { messages: OpenAIMe
     const withInterception = interception?.specs?.length
         ? [...contributions, ...interception.specs]
         : contributions;
-    const assembled = assembleContributions(
-        withInterception,
-        interception?.suppress?.length ? { suppress: interception.suppress } : undefined,
-    );
+    const protectedSpecs=binding?withInterception.filter(spec=>!['narrator.direction','user.message','askgm.brief','absolute.command'].includes(spec.id)).map(spec=>({ ...spec,order:Math.min(spec.order,599),suppresses:spec.suppresses?.filter(id=>!['narrator.direction','user.message'].includes(id)) })):withInterception;
+    const hostSpecs:ContributionSpec[]=binding?[...protectedSpecs,{ id:'narrator.direction',slot:'final-user',source:'builtin',order:600,text:narratorText,trace:{ source:'Narrator direction',classification:'volatile_state',reason:`working-data / active-trusted-ooc-meta-direction / target; draft=${binding.draftId}; digest=${binding.digest}; scope=${binding.snapshot.scopeVersion}; content=${binding.snapshot.contentVersion}` } },{ id:'user.message',slot:'final-user',source:'builtin',order:700,text:userMessage }]:protectedSpecs;
+    const suppress=interception?.suppress?.filter(entry=>!binding || !['narrator.direction','user.message'].includes(entry.id));
+    const assembled = assembleContributions(hostSpecs,suppress?.length?{ suppress }:undefined);
 
     // A mod may suppress the stance contribution, but that omission must be visible in the
     // existing Extensions fault surface rather than silently reverting to scalar relationship
@@ -407,8 +419,9 @@ export function buildPayload(options: BuildPayloadOptions): { messages: OpenAIMe
     }
 
     messages.push({ role: 'user', content: assembled.text });
+    if(narratorTokens && messages.reduce((sum,message)=>sum+countTokens(String(message.content ?? '')),0)+narratorReserve>limit) throw new Error('narrator-payload-budget-exceeded');
 
-    for (const contributionTrace of assembled.traces) collector.addTrace(contributionTrace);
+    for (const contributionTrace of assembled.traces) collector.addTrace(contributionTrace.source==='Narrator direction' && binding?{ ...contributionTrace,authorityClass:'working-data',trustClass:'active-trusted-ooc-meta-direction',sourceVersion:String(binding.snapshot.contentVersion),bindingDigest:binding.digest }:contributionTrace);
 
     return { messages, trace: isDebug ? collector.trace : undefined, debugSections: isDebug ? collector.debugSections : undefined };
 }

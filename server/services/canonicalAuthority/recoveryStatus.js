@@ -80,7 +80,7 @@ export function createRecoveryStatus({ dataRoot,freeze }) {
                 catch(error) {
                     if(error.code==='live-schema-history-mismatch') {
                         const old=inspectSchemaUpgradeSource({ file:locator.dbFile,binding });
-                        if(old.version<22) { result.state='schema-upgrade-required'; result.schema={ version:old.version,targetVersion:22,inventoryDigest:old.digest }; }
+                        if(old.version<23) { result.state='schema-upgrade-required'; result.schema={ version:old.version,targetVersion:23,inventoryDigest:old.digest }; }
                     }
                     throw error;
                 }

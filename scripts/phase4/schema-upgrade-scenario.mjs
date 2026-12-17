@@ -22,7 +22,8 @@ export async function evaluateSchemaUpgrade(assert) {
         const storage=authority.resolve('new').storage,file=createStorageCatalog(root).inspect('new').dbFile;
         authority.close();
         const db=new Database(file);
-        db.exec('DROP INDEX legacy_outcome_candidate; DROP TABLE legacy_replay_envelopes; DROP TABLE legacy_owner_anchors;');
+        db.exec('DROP INDEX narrator_activation; DROP TRIGGER IF EXISTS narrator_activation_retained_update; DROP TRIGGER IF EXISTS narrator_activation_retained_delete; DROP TABLE narrator_turn_bindings; DROP TABLE narrator_directions; DROP TABLE narrator_profiles; DROP TABLE narrator_scope_state; DROP TABLE narrator_authority; DROP INDEX legacy_outcome_candidate; DROP TABLE legacy_replay_envelopes; DROP TABLE legacy_owner_anchors;');
+    db.prepare('DELETE FROM provenance WHERE writer IN (?,?)').run('host.narrator-activation','host.narrator-binding');
         db.prepare('DELETE FROM live_schema_migrations WHERE version>20').run(); db.pragma('user_version = 20'); db.close();
         const before=hash(fs.readFileSync(file)),app=express(); app.use(express.json());
         app.use(createCanonicalSchemaUpgradeRoutes(createSchemaUpgradeLifecycle({ dataRoot:root,lifetimeLease:lease,authority,freeze,enabled:true })));
@@ -37,7 +38,7 @@ export async function evaluateSchemaUpgrade(assert) {
         const retry=await request(app).post('/api/campaigns/new/authority/upgrade/resume').send(body);
         assert(retry.status===200 && canonical(retry.body)===canonical(result.body),'upgrade-eval-retry-conflict');
         authority.close(); assert(authority.resolve('new').storage.generation===current.storage.generation,'upgrade-eval-reopen-conflict');
-        return { fixture:'mounted-schema-upgrade-publication',fromVersion:20,toVersion:22,sourceBytes:'unchanged',identity:'preserved',currentness:'rotated',recovery:'two-native-isolated-proofs',publication:'ready-after-proof',retry:'original-result',reopen:'same-generation',firstWriteLatch:false,modelCalls:0,vectorCalls:0 };
+        return { fixture:'mounted-schema-upgrade-publication',fromVersion:20,toVersion:23,sourceBytes:'unchanged',identity:'preserved',currentness:'rotated',recovery:'two-native-isolated-proofs',publication:'ready-after-proof',retry:'original-result',reopen:'same-generation',firstWriteLatch:false,modelCalls:0,vectorCalls:0 };
     } finally {
         authority.close(); lease.release();
         for(const [family,fields] of [['empty-campaign-operations',['proofWorkspace']],['schema-upgrade-operations',['preWorkspace','upgradeWorkspace']]]) {

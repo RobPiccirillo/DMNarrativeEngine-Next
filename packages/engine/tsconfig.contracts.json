@@ -5,6 +5,14 @@
     "rootDir": ".",
     "types": []
   },
-  "include": ["src/**/*.ts", "typechecks/contracts.ts", "typechecks/canonicalCore.ts"],
-  "exclude": ["src/**/__tests__/**", "src/**/*.test.ts"]
+  "include": [
+    "src/**/*.ts",
+    "typechecks/contracts.ts",
+    "typechecks/canonicalCore.ts",
+    "typechecks/narratorDirection.ts"
+  ],
+  "exclude": [
+    "src/**/__tests__/**",
+    "src/**/*.test.ts"
+  ]
 }

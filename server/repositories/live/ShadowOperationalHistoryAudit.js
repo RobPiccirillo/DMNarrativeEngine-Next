@@ -1,6 +1,7 @@
 import { canonical,hash,digest } from './value.js';
 import { parseStableId,getStableIdCampaign } from '@narrative/engine/contracts/identity';
 import { assertLegacyRemainder } from '../../services/canonicalAuthority/remainderFields.js';
+import { auditNarratorHistory } from './NarratorHistoryAudit.js';
 
 /** Independently explain retained non-Story outcomes. None of these receipts
  * authorizes a new core change or contributes fictional values to comparison. */
@@ -12,6 +13,10 @@ export function auditShadowOperationalHistory({ db,campaign,add }) {
             if(hash(row.semantic)!==row.semantic_digest) throw new Error('semantic-digest');
             const semantic=JSON.parse(row.semantic),result=JSON.parse(row.result);
             if(canonical(semantic)!==row.semantic || canonical(result)!==row.result) throw new Error('noncanonical-receipt');
+            if(row.domain==='narrator-direction') {
+                auditNarratorHistory({ db,campaign,row,semantic,result,provenance,changeSets });
+                continue;
+            }
             if(row.semantic_format==='mutation-command-v1') {
                 const command=semantic.command,request=command?.payload?.hostRequest,writer=command?.provenance?.writerId;
                 if(semantic.schema!=='mutation-command-v1' || command?.campaignId!==campaign || command.domainId!=='identity-control' || command.kind!=='state.save' || command.provenance?.origin!=='deterministic-engine' || !['host.checked-state-save','host.checked-collection-save'].includes(writer) || command.idempotency?.mode!=='caller-key' || command.idempotency.key!==row.logical_key || row.domain!=='identity-control' || row.mode!=='caller-key' || row.applied_owner!=='sqlite.identity' || !parseStableId(row.command_id,'command') || getStableIdCampaign(row.command_id)!==campaign || !Number.isSafeInteger(row.applied_epoch) || row.applied_epoch<1 || !request || !/^[a-f0-9-]{36}$/.test(request.requestId) || row.logical_key!==(writer==='host.checked-state-save'?'state-save:':'collection-save:')+request.requestId) throw new Error('native-save-binding');

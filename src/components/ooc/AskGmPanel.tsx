@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n/useTranslation';
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Search, Send, Square, X } from 'lucide-react';
 import { answerOocQuestion } from '../../services/ooc/oocService';
@@ -10,6 +11,7 @@ type Props = {
     utilityProvider?: OocCampaignSnapshot['provider'];
     storyBusy: boolean;
     hasArmedBrief: boolean;
+    narratorReview?:boolean;
     onBusyChange: (busy: boolean) => void;
     onArmBrief: (brief: string) => void;
     onClose: () => void;
@@ -20,7 +22,8 @@ function hasCompletedConversation(messages: OocMessage[]) {
         && messages.some(message => message.role === 'assistant' && message.content.trim());
 }
 
-export function AskGmPanel({ snapshot, utilityProvider, storyBusy, hasArmedBrief, onBusyChange, onArmBrief, onClose }: Props) {
+export function AskGmPanel({ snapshot, utilityProvider, storyBusy, hasArmedBrief, onBusyChange, onArmBrief, onClose,narratorReview }: Props) {
+    const { t }=useTranslation();
     const [input, setInput] = useState('');
     const [messages, setMessages] = useState<OocMessage[]>([]);
     const [error, setError] = useState<string | null>(null);
@@ -92,7 +95,7 @@ export function AskGmPanel({ snapshot, utilityProvider, storyBusy, hasArmedBrief
                     <div className="whitespace-pre-wrap">{message.content || <Loader2 size={14} className="animate-spin mt-1" />}</div>
                     {message.role === 'assistant' && message.sources && message.sources.length > 0 && <details className="mt-2 text-[10px] text-text-dim"><summary>{message.archiveSearched ? 'Sources - archive searched' : 'Sources'}</summary><ul className="mt-1 space-y-1">{message.sources.slice(0, 8).map(source => <li key={`${source.kind}-${source.id}`}><span className="text-terminal">{source.label}:</span> {source.excerpt}</li>)}</ul></details>}
                 </div>)}
-                {preview !== null && <div className="border border-terminal/40 bg-terminal/5 p-3 space-y-2"><p className="text-xs text-terminal">This will be sent to the Story AI with your next turn:</p><textarea aria-label="Ask GM brief preview" value={preview} maxLength={ASK_GM_BRIEF_MAX_CHARS} onChange={event => setPreview(event.target.value)} className="w-full min-h-28 resize-y bg-void border border-border p-2 text-sm outline-none focus:border-terminal" /><div className="flex justify-end gap-2"><button onClick={() => setPreview(null)} className="text-xs text-text-dim hover:text-text-primary">Cancel</button><button onClick={() => { const brief = preview.trim(); if (brief) { onArmBrief(brief); setPreview(null); } }} disabled={!preview.trim()} className="text-xs text-terminal disabled:opacity-40">{hasArmedBrief ? 'Replace armed note' : 'Confirm'}</button></div></div>}
+                {preview !== null && <div className="border border-terminal/40 bg-terminal/5 p-3 space-y-2"><p className="text-xs text-terminal">{narratorReview?t('narrator.handoffReview'):'This will be sent to the Story AI with your next turn:'}</p><textarea aria-label="Ask GM brief preview" value={preview} maxLength={ASK_GM_BRIEF_MAX_CHARS} onChange={event => setPreview(event.target.value)} className="w-full min-h-28 resize-y bg-void border border-border p-2 text-sm outline-none focus:border-terminal" /><div className="flex justify-end gap-2"><button onClick={() => setPreview(null)} className="text-xs text-text-dim hover:text-text-primary">Cancel</button><button onClick={() => { const brief = preview.trim(); if (brief) { onArmBrief(brief); setPreview(null); } }} disabled={!preview.trim()} className="text-xs text-terminal disabled:opacity-40">{narratorReview?t('narrator.handoffReview'):hasArmedBrief ? 'Replace armed note' : 'Confirm'}</button></div></div>}
                 {error && <p role="alert" className="text-red-400 text-xs">{error}</p>}
             </div>
             <div className="border-t border-border p-3 space-y-2">

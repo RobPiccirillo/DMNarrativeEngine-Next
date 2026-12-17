@@ -126,6 +126,16 @@ export function useChatOperations({
         if ((!textToUse && !imageOnly) || isStreaming || oocBusy) return;
         try {
             if (activeCampaignId && useAppStore.getState().draftLifecycle?.campaignId !== activeCampaignId) await loadDraftLifecycle(activeCampaignId);
+            const current=useAppStore.getState();
+            if(activeCampaignId && current.draftLifecycle?.binding==='canonical-lifecycle-v1') {
+                const legacyBrief=armedAskGmBrief?.campaignId===activeCampaignId?armedAskGmBrief.text:undefined;
+                const text=current.armedAbsoluteCommand || legacyBrief;
+                if(text) {
+                    current.setNarratorPreview({ campaignId:activeCampaignId,text,source:current.armedAbsoluteCommand?'absolute-command':'ask-gm' });
+                    if(current.armedAbsoluteCommand) current.setArmedAbsoluteCommand(null); else setArmedAskGmBrief(null);
+                    return;
+                }
+            }
             assertDraftMutationReady();
             await commitPendingTurn();
             assertDraftMutationReady();
@@ -195,7 +205,7 @@ ${textToUse}` : attachmentBlock)
         // armedOneShot. Fires exactly once; the command block travels as a
         // buildPayload parameter (placed after userMessage), never on
         // historyInput so it never persists in chat history.
-        const useAbsoluteCommand = useAppStore.getState().armedAbsoluteCommand;
+        const useAbsoluteCommand = useAppStore.getState().draftLifecycle?.binding==='canonical-lifecycle-v1'?null:useAppStore.getState().armedAbsoluteCommand;
         useAppStore.getState().setArmedAbsoluteCommand(null);
 
         if (!overrideText) {
@@ -237,7 +247,7 @@ ${textToUse}` : attachmentBlock)
 
         const storyProvider = storeSnapshot.getActiveStoryEndpoint();
         if (!storyProvider) return;
-        const useAskGmBrief = armedAskGmBrief?.campaignId === activeCampaignId ? armedAskGmBrief.text : undefined;
+        const useAskGmBrief = useAppStore.getState().draftLifecycle?.binding==='canonical-lifecycle-v1'?undefined:armedAskGmBrief?.campaignId === activeCampaignId ? armedAskGmBrief.text : undefined;
         // Consume only as the real story run begins. runTurn builds once, so retries reuse this payload.
         if (useAskGmBrief) {
             setArmedAskGmBrief(null);

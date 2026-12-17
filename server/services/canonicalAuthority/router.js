@@ -422,6 +422,25 @@ export function createAuthorityRouter({ dataRoot,guardWrite=()=>{},remainderFami
         reconcileEffects(storageKey,connection);
         return { ...result,saveToken:stateToken(storageKey) };
     }); }
+    function readNarrator(storageKey) {
+        const selected=resolve(storageKey);
+        if(selected.adopted && selected.selection!=='sqlite') return connections.get(storageKey).repository.suspendedNarrator();
+        if(selected.selection!=='sqlite') return { available:false,reason:'canonical-adoption-required',defaultPolicy:'empty-additive',source:{ owner:'legacy-runtime' } };
+        return connections.get(storageKey).repository.readNarrator();
+    }
+    function narratorRecords(storageKey,options) {
+        const selected=resolve(storageKey); if(selected.selection!=='sqlite') fail('narrator-canonical-required');
+        if(!options || options.generation!==selected.storage.generation || options.nonce!==selected.storage.nonce || !Number.isSafeInteger(options.scopeVersion)) fail('stale-storage-currentness');
+        const { generation:_generation,nonce:_nonce,...page }=options;
+        return connections.get(storageKey).repository.narratorRecords(page);
+    }
+    function commandNarrator(storageKey,request,storage) { return serial(storageKey,()=>{
+        const selected=resolve(storageKey),connection=connections.get(storageKey);
+        const historical=selected.adopted?connection.repository.replayNarrator(request):null; if(historical) return historical;
+        if(selected.selection!=='sqlite') fail('narrator-canonical-required');
+        connection.repository.assertOrdinaryWrite();
+        return connection.repository.commandNarrator(request,storage);
+    }); }
     function setControl(storageKey,request,token) { return serial(storageKey,()=>{
         const selected=resolve(storageKey),connection=connections.get(storageKey);
         const historical=selected.adopted?connection.repository.replayControl(request):null; if(historical) return historical;
@@ -540,5 +559,5 @@ export function createAuthorityRouter({ dataRoot,guardWrite=()=>{},remainderFami
     function closeCampaign(storageKey) { const connection=connections.get(storageKey); if(connection?.pins) fail('campaign-connection-in-use'); connection?.repository.close(); connections.delete(storageKey); }
     function shutdown() { for(const value of connections.values()) value.repository.close(); connections.clear(); }
     const isLegacyListingLocator=id=>{ const document=catalog.read(),entry=document?.entries.find(row=>row.storageKey===id); return entry?!entry.campaignId && entry.phase==='legacy-known':!document?.entries.some(row=>row.campaignId); };
-    return Object.freeze({ resolve,campaignMetadata,isLegacyListingLocator,legacySourceOwner,withCampaignConnection,connectionStatus:()=>({ limit:maxConnections,open:connections.size,pinned:[...connections.values()].reduce((sum,value)=>sum+value.pins,0) }),observeShadow,refreshShadow,verifyShadow,manageBackup,backupCurrent,backupGeneration,exportStory,exportState,assertQuiescent,readControl,setControl,removeArchive,renameArchive,claimDerivedRecall,derivedRecallCurrent,recordDerivedRecall,readAsset,readStory,storyStatus,archiveIndex,readScenes,editArchive,projection,hydrate,stateToken,saveState,readFamily,saveCollection,saveCollectionSync,assertCheckedLegacyWrite,openAcceptance,inspectDrafts,transitionDraft,replayDraft,dispatch,assertLegacyCoreAccess,closeCampaign,close,shutdown });
+    return Object.freeze({ readNarrator,narratorRecords,commandNarrator,resolve,campaignMetadata,isLegacyListingLocator,legacySourceOwner,withCampaignConnection,connectionStatus:()=>({ limit:maxConnections,open:connections.size,pinned:[...connections.values()].reduce((sum,value)=>sum+value.pins,0) }),observeShadow,refreshShadow,verifyShadow,manageBackup,backupCurrent,backupGeneration,exportStory,exportState,assertQuiescent,readControl,setControl,removeArchive,renameArchive,claimDerivedRecall,derivedRecallCurrent,recordDerivedRecall,readAsset,readStory,storyStatus,archiveIndex,readScenes,editArchive,projection,hydrate,stateToken,saveState,readFamily,saveCollection,saveCollectionSync,assertCheckedLegacyWrite,openAcceptance,inspectDrafts,transitionDraft,replayDraft,dispatch,assertLegacyCoreAccess,closeCampaign,close,shutdown });
 }

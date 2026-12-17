@@ -462,6 +462,14 @@ export function runFactPublication(
 // the assembled payload + trace + debugSections on the bus. Attaches the
 // debug payload to the user message when debugMode is on. Sets up the
 // pushToolTrace helper used by the generation stage's tool-call loop.
+export async function prepareTurnDraft(ctx:TurnContext,state:TurnState,callbacks:TurnCallbacks):Promise<void> {
+    if(!callbacks.drafts || ctx.initialDraft) return;
+    const messageId=uid();
+    callbacks.addMessage({ id:messageId,role:'assistant',content:'',timestamp:Date.now() });
+    const handle=await callbacks.drafts.begin(messageId,'initial',movementPositionKey(state.context));
+    ctx.initialDraft={ messageId,handle };
+}
+
 export function buildTurnPayload(
     ctx: TurnContext,
     state: TurnState,
@@ -470,6 +478,7 @@ export function buildTurnPayload(
     const { settings, context, messages, condenser, npcLedger, archiveIndex } = state;
 
     const payloadResult = buildPayload({
+        narratorBinding:ctx.initialDraft?.handle?.narratorBinding ?? undefined,
         settings,
         context,
         history: messages,
@@ -624,20 +633,20 @@ export async function runGenerationStage(
         text.replace(/^Scene\s*#\d+\s*\|?\s*/i, '');
 
     let accumulatedContent = '';
-    let draftAttempt: import('./drafts/runtime').DraftAttemptHandle | null = null;
+    let draftAttempt: import('./drafts/runtime').DraftAttemptHandle | null = ctx.initialDraft?.handle ?? null;
     const armed = state.armedRoll;
 
-    const executeTurn = async (currentPayload: any[], toolCallCount = 0, apiRetryCount = 0, existingMsgId?: string) => {
+    const executeTurn = async (currentPayload: import('../llm/llmService').OpenAIMessage[], toolCallCount = 0, apiRetryCount = 0, existingMsgId?: string) => {
         if (abortController.signal.aborted) return;
 
-        const assistantMsgId = existingMsgId ?? uid();
-        if (!existingMsgId) {
+        const assistantMsgId = existingMsgId ?? ctx.initialDraft?.messageId ?? uid();
+        if (!existingMsgId && !ctx.initialDraft) {
             callbacks.addMessage({ id: assistantMsgId, role: 'assistant' as const, content: '', timestamp: Date.now() });
         } else if (apiRetryCount > 0) {
             // Error retry: clear any error message shown in the bubble
             callbacks.updateLastAssistant('');
         }
-        if (callbacks.drafts && (!existingMsgId || apiRetryCount > 0)) {
+        if (callbacks.drafts && ((!existingMsgId && !ctx.initialDraft) || apiRetryCount > 0)) {
             if (draftAttempt) await callbacks.drafts.finish(draftAttempt, 'failed');
             draftAttempt = await callbacks.drafts.begin(assistantMsgId, existingMsgId ? 'retry' : 'initial', movementPositionKey(state.context));
         }

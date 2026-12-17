@@ -7,8 +7,12 @@ import { saveCampaignState } from '../../../store/campaignStore';
 import { API_BASE } from '../../../lib/apiBase';
 import { rememberStateSaveToken,canonicalStorageHeaders,captureStateSaveToken,drainStateSaves } from '../../../store/campaignStateTransport';
 import type { StateSaveToken } from '../../../store/campaignStateTransport';
+import type { NarratorBinding } from '@narrative/engine/contracts/narratorDirection';
+import { receiveNarratorBinding } from '../../narrator/binding';
 
 export interface LifecycleView {
+    narratorBinding?: NarratorBinding | null;
+    narratorVersion?:{ contentVersion:number; scopeVersion:number };
     binding?: 'canonical-lifecycle-v1';
     campaignId: string;
     managed: boolean;
@@ -25,7 +29,7 @@ export interface LifecycleView {
     unsavedRequest?: Record<string, unknown>;
 }
 
-export interface DraftAttemptHandle { campaignId: string; setId: DraftRef | StableId<'draft'>; attemptId: AttemptRef | StableId<'generation-attempt'>; kind: AttemptKind; selectionVersion?: string; displayEpoch?: number }
+export interface DraftAttemptHandle { campaignId: string; setId: DraftRef | StableId<'draft'>; attemptId: AttemptRef | StableId<'generation-attempt'>; kind: AttemptKind; selectionVersion?: string; displayEpoch?: number; narratorBinding?: NarratorBinding | null }
 const displayEpochs = new Map<string, number>();
 const displayKey = (campaign: string, set: string) => campaign + ':' + set;
 export function ownsDraftDisplay(handle: DraftAttemptHandle): boolean {
@@ -84,7 +88,7 @@ async function transport(id: string, body?: Record<string, unknown>): Promise<Li
     const value = await response.json();
     if (!response.ok) throw Object.assign(new Error(value.code ?? `HTTP ${response.status}`), { code: value.code, status: response.status });
     rememberStateSaveToken(id, value.saveToken);
-    return { ...value, campaignId: id, status: 'ready' };
+    return { ...value,...(value.narratorBinding?{ narratorBinding:await receiveNarratorBinding({ ...value.narratorBinding,usable:value.narratorBinding.usable && value.narratorBinding.generation===value.storage?.generation }) }:{}), campaignId: id, status: 'ready' };
 }
 
 export async function loadDraftLifecycle(id: string, restore = false): Promise<LifecycleView> {
@@ -147,10 +151,17 @@ export async function beginDraftAttempt(messageId: string, kind: AttemptKind, ge
     if (!source) throw new Error('missing-draft-source');
     await saveCampaignState(id, { context: store.context, messages: store.messages, condenser: store.condenser, pinnedExcerpts: store.pinnedExcerpts });
     if (!store.draftLifecycle || store.draftLifecycle.campaignId !== id) await loadDraftLifecycle(id);
-    const result = await mutate(id, { action: 'begin', kind, assistantMessageId: messageId, sourceMessageId: source.id,
+    const current=useAppStore.getState(),projection=current.narratorProjection,lifecycle=current.draftLifecycle;
+    const liveVersion=lifecycle?.narratorVersion;
+    const token=captureStateSaveToken(id);
+    const projectionCurrent=projection?.campaignId===id && token?.format==='canonical-state-save-token-v1' && projection.source.storage?.generation===token.storage.generation && projection.source.storage.nonce===token.storage.nonce;
+    const expected=projectionCurrent && projection?.snapshot && (!liveVersion || projection.snapshot.contentVersion>liveVersion.contentVersion)?{ contentVersion:projection.snapshot.contentVersion,scopeVersion:projection.snapshot.scopeVersion }:liveVersion;
+    const result = await mutate(id, { action: 'begin', kind,...(lifecycle?.binding==='canonical-lifecycle-v1' && !activeDraft(lifecycle) && expected?{ narratorExpected:expected }:{}), assistantMessageId: messageId, sourceMessageId: source.id,
         archivedUserText: source.displayContent ?? source.content, profileId: store.settings.inferenceProfileId ?? 'current', ...(generationPosition ? { generationPosition } : {}) }, false);
     const set = activeDraft(result)!;
-    return { campaignId: id, setId: set.id, attemptId: result.attempt!.id, kind, selectionVersion: set.selectionVersion, displayEpoch: displayEpochs.get(displayKey(id, set.id)) ?? 0 };
+    if(result.binding==='canonical-lifecycle-v1' && !set?.attempts.some(attempt=>attempt.id===result.attempt?.id && attempt.status==='streaming')) throw new Error('draft-attempt-not-current');
+    if(result.binding==='canonical-lifecycle-v1' && (!result.narratorBinding?.usable || result.narratorBinding.draftId!==set.id)) throw new Error('narrator-binding-required');
+    return { campaignId: id, setId: set.id, attemptId: result.attempt!.id, kind, selectionVersion: set.selectionVersion, displayEpoch: displayEpochs.get(displayKey(id, set.id)) ?? 0,narratorBinding:result.narratorBinding };
 }
 
 export async function finishDraftAttempt(handle: DraftAttemptHandle | null, status: 'completed' | 'failed' | 'aborted',

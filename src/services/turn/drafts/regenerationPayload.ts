@@ -16,7 +16,7 @@ export async function rebuildDraftGenerationPayload(messageId: string) {
         input: source.content, displayInput: set.archivedUserText, messages: history, getMessages: () => history };
     const gathered = await gatherContext(state, source.content, { chapters: store.chapters ?? [], pinnedChapterIds: store.pinnedChapterIds,
         clearPinnedChapters: () => {}, deepSearchThisTurn: false });
-    return buildPayload({ settings: store.settings, context: store.context, history, userMessage: source.content,
+    return buildPayload({ narratorBinding:store.draftLifecycle?.narratorBinding ?? undefined,settings: store.settings, context: store.context, history, userMessage: source.content,
         condensedUpToIndex: store.condenser.condensedUpToIndex, ...gathered,
         inventoryCategories: gathered.inventoryCategories as (import('../../../types').InventoryItemCategory | 'equipped')[] | undefined,
         npcLedger: store.npcLedger, archiveIndex: store.archiveIndex, chapters: store.chapters, onStageNpcIds: store.onStageNpcIds,

@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n/useTranslation';
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
@@ -34,10 +35,14 @@ export function AbsoluteCommandButton() {
     const setArmedAbsoluteCommand = useAppStore(s => s.setArmedAbsoluteCommand);
 
     const [modalOpen, setModalOpen] = useState(false);
+    const canonical=useAppStore(s=>s.draftLifecycle?.binding==='canonical-lifecycle-v1');
+    const campaignId=useAppStore(s=>s.activeCampaignId);
+    const { t }=useTranslation();
 
     const isStreaming = pipelinePhase !== 'idle';
     const armed = armedAbsoluteCommand !== null;
 
+    if(canonical && campaignId) return <button type="button" disabled={isStreaming} title={t('narrator.handoffReview')} onClick={()=>useAppStore.getState().setNarratorPreview({ campaignId,text:armedAbsoluteCommand ?? '',source:'absolute-command' })}>{t('narrator.absolute')}</button>;
     return (
         <>
             <div className="inline-flex shrink-0 h-[32px] whitespace-nowrap">
@@ -57,8 +62,8 @@ export function AbsoluteCommandButton() {
                 >
                     {/* size is HEIGHT; the traced seal is 3.11:1, so 14 -> ~44px wide. */}
                     <CommandSealIcon size={14} />
-                    <span className="hidden xs:inline">Absolute: Command</span>
-                    <span className="inline xs:hidden">Absolute</span>
+                    <span className="hidden xs:inline">{t('narrator.legacyAbsolute')}</span>
+                    <span className="inline xs:hidden">{t('narrator.legacyAbsolute')}</span>
                 </button>
                 {armed && (
                     <button
